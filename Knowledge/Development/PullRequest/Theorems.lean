@@ -1,0 +1,56 @@
+import Knowledge.Development.PullRequest.Writer
+import Knowledge.Documentation.Model
+
+/-! # PRの文書についての定理
+
+書き手の側（内容がPRを表す）と、文書・読者の側の性質を合わせて言えること。 -/
+
+namespace Knowledge.Development
+
+open Knowledge.Documentation
+
+/-- 逸脱があるPRを表す内容を、書き手が意味を保ち種類に従って節にした文書には、逸脱の理由の節がある。
+種類では省いてよい節が、PRを表すことで必須になる。 -/
+theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest} {content : Content}
+    {sections : List Section} (h : p.Describes c content)
+    (hf : (PullRequest.writer content).Faithful (PullRequest.document sections))
+    (hc : (PullRequest.writer content).Follows (PullRequest.document sections))
+    (hd : p.deviations c ≠ []) :
+    PullRequest.Move.deviation.name ∈ sections.map (·.heading) := by
+  obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil _ hd
+  have hx : PullRequest.Part.deviation j ∈ p.parts c := by simp [PullRequest.parts, hj]
+  obtain ⟨q, hq, _, htop⟩ := h.complete _ hx
+  obtain ⟨s, hs, hqs⟩ := hf.1 q hq
+  obtain ⟨m, ⟨hm, hname⟩, hp⟩ := hc.2.2.2.2 s hs q hqs
+  simp only [htop, PullRequest.Part.topic] at hp
+  simp only [PullRequest.document, PullRequest.genre, List.mem_cons, List.not_mem_nil, or_false] at hm
+  refine List.mem_map.mpr ⟨s, hs, ?_⟩
+  rw [← hname]
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl <;> first | rfl |
+    simp [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope,
+      PullRequest.Move.change, PullRequest.Move.verification, PullRequest.Topic.summary, PullRequest.Topic.approval,
+      PullRequest.Topic.scope, PullRequest.Topic.change, PullRequest.Topic.estimate, PullRequest.Topic.verification,
+      PullRequest.Topic.deviation] at hp
+
+/-- PRを表す内容を理解したモデルは、承認者の目的を果たせる。内容が伝えるべき部分ごとに、その話題に答える事柄を持つので、
+それを理解すれば、承認者が必要とする話題を網羅する。 -/
+theorem PullRequest.Describes.fulfilled {c : CognitiveCost} {p : PullRequest} {content : Content}
+    (h : p.Describes c content) {K : MentalModel} (hu : K.Understands (PullRequest.writer content)) :
+    (PullRequest.approver c p).Fulfilled K := by
+  intro g hg t ht
+  simp only [PullRequest.approver, List.mem_cons, List.not_mem_nil, or_false] at hg
+  subst hg
+  obtain ⟨x, hx, rfl⟩ := ht
+  obtain ⟨q, hq, _, htop⟩ := h.complete x hx
+  exact ⟨q, hu q hq, htop⟩
+
+/-- PRを表す内容を理解できる承認者は、目的を果たせる。読み終えたモデルが内容を理解していれば、
+受け入れの条件の「目的を果たせる」が成り立つ。 -/
+theorem PullRequest.Describes.fulfills {c : CognitiveCost} {p : PullRequest} {content : Content}
+    {sections : List Section} (h : p.Describes c content) {R : Reader} (hr : R.role = PullRequest.approver c p)
+    (hk : ∃ K, R.reads (PullRequest.document sections) K ∧ K.Understands (PullRequest.writer content)) :
+    R.Fulfills (PullRequest.writer content) (PullRequest.document sections) := by
+  obtain ⟨K, hrd, hu⟩ := hk
+  exact ⟨K, hrd, hu, hr ▸ h.fulfilled hu⟩
+
+end Knowledge.Development
