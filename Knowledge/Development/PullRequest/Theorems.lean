@@ -28,9 +28,11 @@ theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest
   rw [← hname]
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl <;> first | rfl |
     simp [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope,
-      PullRequest.Move.change, PullRequest.Move.verification, PullRequest.Approver.Question.summary, PullRequest.Approver.Question.approval,
-      PullRequest.Approver.Question.scope, PullRequest.Approver.Question.change, PullRequest.Approver.Question.estimate, PullRequest.Approver.Question.verificationScope, PullRequest.Approver.Question.verified,
-      PullRequest.Approver.Question.unverified,
+      PullRequest.Move.change, PullRequest.Move.verification,
+      PullRequest.Approver.Question.summary, PullRequest.Approver.Question.approval,
+      PullRequest.Approver.Question.scope, PullRequest.Approver.Question.change,
+      PullRequest.Approver.Question.estimate, PullRequest.Approver.Question.verificationScope,
+      PullRequest.Approver.Question.verified, PullRequest.Approver.Question.unverified,
       PullRequest.Approver.Question.deviation] at hp
 
 /-- PRを表す内容を理解したモデルは、承認者の目的を果たせる。内容が伝えるべき部分ごとに、その話題に答える事柄を持つので、
