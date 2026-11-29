@@ -5,7 +5,7 @@ description: 認知コストを一つの物差しで測り、既定路線から�
 tags: [development, cost, deviation, approval, roi]
 sources:
   - resource: ./Model.lean
-  - resource: ./Approval.lean
+  - resource: ../PullRequest/Approver.lean
   - resource: ../Justification/Deviation.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 ---
