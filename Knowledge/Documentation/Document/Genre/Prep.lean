@@ -7,12 +7,12 @@ namespace Knowledge.Documentation
 /-- 結論。言いたいことを述べる。新しい語を導入せずに言い切る。 -/
 def Prep.Move.conclusion : Move where
   name := "結論"
-  style s := s.sentences.Assertive ∧ s.diction.NoNewWords
+  style s := s.constructions.Assertive ∧ s.diction.NoNewWords
 
 /-- 理由。結論を支える。結論とのつながりを示す。 -/
 def Prep.Move.reason : Move where
   name := "理由"
-  style s := s.sentences.Connective
+  style s := s.constructions.Connective
 
 /-- 具体例。結論を具体的な事例で示す。具体的に書く。 -/
 def Prep.Move.example : Move where
