@@ -1,4 +1,5 @@
 import Knowledge.Development.Justification.Model
+import Knowledge.Development.Requirement.Model
 
 /-! # 成果物のモデル -/
 
@@ -11,25 +12,6 @@ opaque Implementation : Type
 structure Behavior where
   RealizedBy : List Implementation → Prop  -- 実装全体が振る舞いを実現する
 
-/-- 葉の命題。成果物について成り立つか成り立たないかが決まる。実装できる程度にはっきりしていて、形式的に検証できる。
-中身（何を言っているか）は扱わない。 -/
-opaque Proposition : Type
-
-/-- 要件。葉の命題を、論理結合子でつないだ論理式。要件が満たされたかは、振る舞いに置き換えずに、要件の言葉で書く。
-上の要件（「使いやすくする」など）は、下に分けていくと、どこかで葉の命題に行き着く。 -/
-inductive Requirement where
-  | atom (p : Proposition)            -- 葉の命題（要件一つ）
-  | and (r₁ r₂ : Requirement)         -- かつ
-  | or (r₁ r₂ : Requirement)          -- または
-  | not (r : Requirement)             -- でない
-
-/-- 葉の要件（要件一つ）の並び。 -/
-def Requirement.atoms : Requirement → List Proposition
-  | .atom p => [p]
-  | .and r₁ r₂ => r₁.atoms ++ r₂.atoms
-  | .or r₁ r₂ => r₁.atoms ++ r₂.atoms
-  | .not r => r.atoms
-
 /-- 設計ルール。実装が従う決まり。要件でも振る舞いでもない。
 ルールは各実装の書き方についての決まりなので、振る舞いと違い実装一つずつを相手にする。 -/
 structure Rule where
@@ -37,7 +19,7 @@ structure Rule where
 
 /-- 成果物。開発者が作り、保守するもの。設計ルールも含める。 -/
 structure Artifact where
-  requirements : List Requirement        -- 要件
+  requirements : List Requirement        -- 取り込まれた要件
   behaviors : List Behavior              -- 振る舞い
   implementations : List Implementation  -- 実装
   rules : List Rule                      -- 設計ルール

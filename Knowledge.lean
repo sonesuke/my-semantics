@@ -1,4 +1,5 @@
 import Knowledge.Development.Justification.Model
+import Knowledge.Development.Requirement.Model
 import Knowledge.Development.Artifact.Model
 import Knowledge.Development.Verification.Model
 import Knowledge.Development.Issue.Model
