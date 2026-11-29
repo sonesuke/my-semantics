@@ -93,20 +93,24 @@ def PullRequest.genre : Genre where
   style ss := Diction.NoRephrasing (ss.map (·.diction))
   place := PullRequest.place
 
+/-- PRの文書。種類をPRの文書の種類に固定し、内容と節の並びだけを決める。 -/
+def PullRequest.document (content : Content) (sections : List Section) : Document :=
+  ⟨content, PullRequest.genre, sections⟩
+
 /-- 検算。逸脱がなければ、逸脱の理由の節を省いてよい。 -/
-example (ss : List Section) (h : ss.map (·.move.name) = ["要約", "判断してほしいこと", "範囲", "変更", "検証"]) :
-    PullRequest.genre.Ordered ss := by
-  simp only [Genre.Ordered, PullRequest.genre, h]; decide
+example (c : Content) (ss : List Section) (h : ss.map (·.move.name) = ["要約", "判断してほしいこと", "範囲", "変更", "検証"]) :
+    (PullRequest.document c ss).Ordered := by
+  simp only [Document.Ordered, PullRequest.document, PullRequest.genre, h]; decide
 
 /-- 検算。検証の節は省けない。 -/
-example (ss : List Section) (h : ss.map (·.move.name) = ["要約", "判断してほしいこと", "範囲", "変更"]) :
-    ¬PullRequest.genre.Ordered ss := by
-  simp only [Genre.Ordered, PullRequest.genre, h]; decide
+example (c : Content) (ss : List Section) (h : ss.map (·.move.name) = ["要約", "判断してほしいこと", "範囲", "変更"]) :
+    ¬(PullRequest.document c ss).Ordered := by
+  simp only [Document.Ordered, PullRequest.document, PullRequest.genre, h]; decide
 
 /-- 検算。判断は範囲より前に置く。 -/
-example (ss : List Section) (h : ss.map (·.move.name) = ["要約", "範囲", "判断してほしいこと", "変更", "検証"]) :
-    ¬PullRequest.genre.Ordered ss := by
-  simp only [Genre.Ordered, PullRequest.genre, h]; decide
+example (c : Content) (ss : List Section) (h : ss.map (·.move.name) = ["要約", "範囲", "判断してほしいこと", "変更", "検証"]) :
+    ¬(PullRequest.document c ss).Ordered := by
+  simp only [Document.Ordered, PullRequest.document, PullRequest.genre, h]; decide
 
 /-! ## 文書がPRを表す -/
 
@@ -137,10 +141,6 @@ def PullRequest.Part.topic : PullRequest.Part → Topic
 /-- 伝えるべき部分。逸脱は、承認で理由を読まなければならないものをすべて含む。 -/
 noncomputable def PullRequest.parts (c : CognitiveCost) (p : PullRequest) : List PullRequest.Part :=
   [.title, .approval, .scope, .change, .estimate, .verification] ++ (p.deviations c).map .deviation
-
-/-- PRの文書。種類をPRの文書の種類に固定し、内容と節の並びだけを決める。 -/
-def PullRequest.document (content : Content) (sections : List Section) : Document :=
-  ⟨content, PullRequest.genre, sections⟩
 
 /-- 内容がPRを表す。伝えるべき部分のそれぞれを述べる事柄を含み、どの部分も述べない事柄を含まない。
 事柄の話題は、それが述べる部分の話題である。内容を書き手が選ぶのでなく、PRから決まるようにし、
