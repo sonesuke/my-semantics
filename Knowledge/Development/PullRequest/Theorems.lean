@@ -30,7 +30,9 @@ theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest
     simp [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope,
       PullRequest.Move.change, PullRequest.Move.verification,
       PullRequest.Approver.Question.summary, PullRequest.Approver.Question.approval,
-      PullRequest.Approver.Question.scope, PullRequest.Approver.Question.change,
+      PullRequest.Approver.Question.requested, PullRequest.Approver.Question.covered,
+      PullRequest.Approver.Question.uncovered, PullRequest.Approver.Question.added,
+      PullRequest.Approver.Question.change,
       PullRequest.Approver.Question.estimate, PullRequest.Approver.Question.verificationScope,
       PullRequest.Approver.Question.verified, PullRequest.Approver.Question.unverified,
       PullRequest.Approver.Question.deviation] at hp
