@@ -22,7 +22,7 @@ structure Section where
 noncomputable opaque Section.style : Section → Style
 
 /-- `s.States p` は「節 `s` の本文が、事柄 `p` を述べている」。言い換えで条件や留保が落ちれば述べていない。
-読み手によらず、文章そのものについて決まる（読み手が理解するかは `Reader.Understands`）。 -/
+読み手によらず、文章そのものについて決まる（読み手が理解するかは `MentalModel.Understands`）。 -/
 opaque Section.States : Section → Point → Prop
 
 /-- `s.ReadAs g m` は「種類 `g` のもとで、節 `s` を働き `m` の節として読める」。見出しと同じ名前の働きが種類の中にある。 -/
