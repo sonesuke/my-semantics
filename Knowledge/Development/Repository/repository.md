@@ -5,7 +5,7 @@ description: 最初の成果物と、承認された PR の履歴。今の成果
 tags: [development, repository]
 sources:
   - resource: ./Model.lean
-  - resource: ../Justification/Deviation.lean
+  - resource: ../Developer/Deviation.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 ---
 
@@ -24,4 +24,4 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 マージの条件に正しさは求めない。逸脱があれば PR が理由を示し、受け入れるかは承認で判断する。
 
-見積もりを超えない PR だけを積み重ねれば、どの時点でもリポジトリの費用は、直前の PR の既定路線を超えない（`Repository.cost_le_default`、[費用](../Cost/cost.md)）。
+見積もりを超えない PR だけを積み重ねれば、どの時点でもリポジトリの費用は、直前の PR の既定路線を超えない（`Repository.cost_le_default`、[開発者](../Developer/developer.md)）。

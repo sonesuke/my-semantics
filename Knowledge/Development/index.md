@@ -14,6 +14,6 @@
   - [Issue](./Issue/issue.md) — 変更要件を持ち、変更を求める
   - [PR](./PullRequest/pull-request.md) — 変更を引き受け、承認を求める。承認者が読む PR の文書も扱う
   - [リポジトリ](./Repository/repository.md) — 承認された PR の履歴
-- [費用](./Cost/cost.md) — 認知コスト、既定路線からの逸脱、承認の費用と ROI
+- [開発者](./Developer/developer.md) — これからコードを読む人。ルールと実装の費用、既定路線と逸脱、積み重ね
 
 PR の文書は、文章の知識（[Documentation](../Documentation/index.md)）の考え方を PR に当てはめたものである。

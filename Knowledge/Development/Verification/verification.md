@@ -21,4 +21,4 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 証明は動作確認を伴って成立するので、確かめたなら証拠（`Evidence`）と、それが実際に得られたこと（`Evidence.Observed`）が要る。CI のように自動で確かめられた証拠は、書き写さずにすべてで使える。
 
-確かめない部分がなければ、変更後の振る舞いはすべて実現され、ルールに適合する（`Verification.realizes_of_uncovered_nil`）。確かめない部分の理由は、PR の逸脱として承認の費用に加わる（[費用](../Cost/cost.md)）。
+確かめない部分がなければ、変更後の振る舞いはすべて実現され、ルールに適合する（`Verification.realizes_of_uncovered_nil`）。確かめない部分の理由は、PR の逸脱として承認の費用に加わる（[開発者](../Developer/developer.md)）。

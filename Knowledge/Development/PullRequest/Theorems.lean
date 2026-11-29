@@ -11,7 +11,7 @@ open Knowledge.Documentation
 
 /-- 逸脱があるPRを表す内容を、書き手が意味を保ち種類に従って節にした文書には、逸脱の理由の節がある。
 種類では省いてよい節が、PRを表すことで必須になる。 -/
-theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest} {content : Content}
+theorem PullRequest.Describes.deviation_mem {c : Developer} {p : PullRequest} {content : Content}
     {sections : List Section} (h : p.Describes c content)
     (hf : (PullRequest.writer content).Faithful (PullRequest.document sections))
     (hc : (PullRequest.writer content).Follows (PullRequest.document sections))
@@ -52,7 +52,7 @@ theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest
 
 /-- PRを表す内容を理解したモデルは、承認者の目的を果たせる。内容が伝えるべき部分ごとに、その話題に答える事柄を持つので、
 それを理解すれば、承認者が必要とする話題を網羅する。 -/
-theorem PullRequest.Describes.fulfilled {c : CognitiveCost} {p : PullRequest} {content : Content}
+theorem PullRequest.Describes.fulfilled {c : Developer} {p : PullRequest} {content : Content}
     (h : p.Describes c content) {K : MentalModel} (hu : K.Understands (PullRequest.writer content)) :
     (PullRequest.approver c p).Fulfilled K := by
   intro g hg t ht
@@ -64,16 +64,16 @@ theorem PullRequest.Describes.fulfilled {c : CognitiveCost} {p : PullRequest} {c
 
 /-- PRを表す内容を理解できる承認者は、目的を果たせる。読み終えたモデルが内容を理解していれば、
 受け入れの条件の「目的を果たせる」が成り立つ。 -/
-theorem PullRequest.Describes.fulfills {c : CognitiveCost} {p : PullRequest} {content : Content}
-    {sections : List Section} (h : p.Describes c content) {R : Reader} (hr : R.role = PullRequest.approver c p)
+theorem PullRequest.Describes.fulfills {c : Developer} {p : PullRequest} {content : Content}
+    {sections : List Section} (h : p.Describes c content) {R : Reader} (hr : PullRequest.ReadsAsApprover R c p)
     (hk : ∃ K, R.reads (PullRequest.document sections) K ∧ K.Understands (PullRequest.writer content)) :
     R.Fulfills (PullRequest.writer content) (PullRequest.document sections) := by
   obtain ⟨K, hrd, hu⟩ := hk
-  exact ⟨K, hrd, hu, hr ▸ h.fulfilled hu⟩
+  exact ⟨K, hrd, hu, hr.1 ▸ h.fulfilled hu⟩
 
 /-- 逸脱がある PR の文書は、承認の費用に、逸脱の理由の節を読む費用が加わる。
 逸脱の理由の節があること（`deviation_mem`）から導く。 -/
-theorem PullRequest.Describes.approvalCost_of_deviation {c : CognitiveCost} {p : PullRequest} {content : Content}
+theorem PullRequest.Describes.approvalCost_of_deviation {c : Developer} {p : PullRequest} {content : Content}
     {sections : List Section} (h : p.Describes c content)
     (hf : (PullRequest.writer content).Faithful (PullRequest.document sections))
     (hc : (PullRequest.writer content).Follows (PullRequest.document sections))
