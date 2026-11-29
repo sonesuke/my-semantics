@@ -1,5 +1,6 @@
 import Knowledge.Documentation.Document.Model
 import Knowledge.Documentation.Reader.Role.Model
+import Knowledge.Documentation.Reader.MentalModel.Model
 
 /-! # 読者のモデル
 

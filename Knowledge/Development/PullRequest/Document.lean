@@ -145,9 +145,9 @@ noncomputable def PullRequest.parts (c : CognitiveCost) (p : PullRequest) : List
 逸脱の理由を書かずに済ませられないようにする。内容を節にするのは書き手（意味を保つ、種類に従って書く）の仕事。 -/
 structure PullRequest.Describes (c : CognitiveCost) (p : PullRequest) (content : Content) : Prop where
   complete : ∀ x ∈ p.parts c, ∃ q ∈ content.points,
-    p.States x q ∧ content.topic q = x.topic                     -- 部分ごとに、述べる事柄がある
+    p.States x q ∧ q.topic = x.topic                             -- 部分ごとに、述べる事柄がある
   sound : ∀ q ∈ content.points, ∃ x ∈ p.parts c,
-    p.States x q ∧ content.topic q = x.topic                     -- どの事柄も、どれかの部分を述べる
+    p.States x q ∧ q.topic = x.topic                             -- どの事柄も、どれかの部分を述べる
 
 /-- 逸脱があるPRを表す内容を、書き手が意味を保ち種類に従って節にした文書には、逸脱の理由の節がある。
 種類では省いてよい節が、PRを表すことで必須になる。 -/
@@ -162,7 +162,7 @@ theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest
   obtain ⟨q, hq, _, htop⟩ := h.complete _ hx
   obtain ⟨s, hs, hqs⟩ := hf.1 q hq
   obtain ⟨m, ⟨hm, hname⟩, hp⟩ := hc.2.2 s hs q hqs
-  simp only [PullRequest.writer, htop, PullRequest.Part.topic] at hp
+  simp only [htop, PullRequest.Part.topic] at hp
   simp only [PullRequest.document, PullRequest.genre, List.mem_cons, List.not_mem_nil, or_false] at hm
   refine List.mem_map.mpr ⟨s, hs, ?_⟩
   rw [← hname]

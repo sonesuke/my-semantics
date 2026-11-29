@@ -14,4 +14,4 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 読む前のモデルが知らず、文書の中で導入もされていない語（`Document.unfamiliar`）があれば、一つごとに調べる費用がかかる（[情報伝達](../../communication.md)）。新しい概念なら、新しい語を導入して定義すればよい。
 
-モデルが事柄を持つ（`MentalModel.Holds`）かどうかで、読み手が書き手の内容を理解しているかを表す（`MentalModel.Understands`）。モデルが[役割](../Role/role.md)の目的に十分に応答できれば、目的を果たせる（`Role.Fulfilled`）。
+モデルが事柄を持つ（`MentalModel.Holds`）かどうかで、読み手が書き手の内容を理解しているかを表す（`MentalModel.Understands`）。モデルが[役割](../Role/role.md)の必要とする話題を網羅していれば、目的を果たせる（`Role.Fulfilled`）。
