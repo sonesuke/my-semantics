@@ -9,9 +9,11 @@ namespace Knowledge.Documentation
 /-- 事柄。結論、理由、条件、具体例など、伝えたい一つのこと。 -/
 opaque Point : Type
 
-/-- 内容。伝えたい事柄と、それぞれが何についての話か。 -/
+/-- 事柄の話題。その事柄が、読む人のどの問いに答えるか。事柄そのものの性質で、誰が持っていても変わらない。 -/
+opaque Point.topic : Point → Topic
+
+/-- 内容。伝えたい事柄。 -/
 structure Content where
-  points : List Point     -- 伝えたい事柄
-  topic : Point → Topic   -- 事柄ごとの話題：その事柄が、読む人のどの問いに答えるか
+  points : List Point  -- 伝えたい事柄
 
 end Knowledge.Documentation

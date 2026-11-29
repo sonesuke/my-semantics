@@ -18,6 +18,11 @@ opaque MentalModel.Holds : MentalModel → Point → Prop
 def MentalModel.Understands (K : MentalModel) (w : Writer) : Prop :=
   ∀ q ∈ w.content.points, K.Holds q
 
+/-- 目的を果たせる。頭の中のモデル `K` が、役割の目的が必要とするどの話題についても、その話題に答える事柄を持つ。
+役割が必要とする話題を、モデルが網羅している。 -/
+def Role.Fulfilled (r : Role) (K : MentalModel) : Prop :=
+  ∀ g ∈ r.purposes, ∀ t, g.Needs t → ∃ p, K.Holds p ∧ p.topic = t
+
 /-! ## 受け入れの条件 -/
 
 /-- 意味を保つ。書き手の内容のどの事柄も、どこかの節の本文が述べ、内容にない事柄を述べる節がない。
@@ -27,8 +32,8 @@ def Writer.Faithful (w : Writer) (d : Document) : Prop :=
     ∀ s ∈ d.sections, ∀ p, s.States p → p ∈ w.content.points
 
 /-- 目的を果たせる。読者が文書を読み終えたモデルで、書き手の内容を理解し、その上で役割の目的を果たせることがある。
-理解しないまま、もともと知っていたことや誤解で目的を果たしても、文書が伝えたことにはならない。
-理解することと目的を果たすことは、同じ読み終えたモデルで満たす。 -/
+理解すると、モデルに書き手の内容の事柄が加わる。そのモデルが、役割が必要とする話題を網羅していればよい。
+理解しないまま、もともと知っていたことや誤解で目的を果たしても、文書が伝えたことにはならない。 -/
 def Reader.Fulfills (R : Reader) (w : Writer) (d : Document) : Prop :=
   ∃ K, R.reads d K ∧ K.Understands w ∧ R.role.Fulfilled K
 
@@ -45,7 +50,7 @@ def Document.Acceptable (w : Writer) (R : Reader) (d : Document) : Prop :=
 どの節が述べる事柄も、その話題（問い）に答える働きの節にある。 -/
 def Writer.Follows (w : Writer) (d : Document) : Prop :=
   d.genre = w.genre ∧ d.Conforms ∧
-    ∀ s ∈ d.sections, ∀ p, s.States p → ∃ m, s.Indicates d.genre m ∧ m.answers (w.content.topic p)
+    ∀ s ∈ d.sections, ∀ p, s.States p → ∃ m, s.Indicates d.genre m ∧ m.answers p.topic
 
 open Classical in
 /-- 種類の費用。読者が知っている種類の文書が、種類に従っていなければかかる。 -/
