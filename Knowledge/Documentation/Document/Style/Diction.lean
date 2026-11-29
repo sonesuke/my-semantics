@@ -26,6 +26,9 @@ opaque Diction.introduces : Diction → List Word
 /-- 具体的な言葉遣い。例・数値・固有の事柄を選ぶ。 -/
 opaque Diction.Concrete : Diction → Prop
 
+/-- 番号で参照する。PR や Issue を `#123` のように番号で参照する言葉遣い。GitHub では番号が展開されて表示される。 -/
+opaque Diction.References : Diction → Prop
+
 /-- 新しい語を導入しない。それまでに出てきた言葉だけで書く。結論や判断を求める節で、
 読者がいちばん大事なところで立ち止まらないようにする。語は背景や説明の節で導入しておく。 -/
 def Diction.NoNewWords (d : Diction) : Prop :=

@@ -25,12 +25,12 @@ def PullRequest.Move.decision : Move where
   style s := s.constructions.Requesting ∧ s.constructions.YesNo ∧ s.diction.NoNewWords
 
 /-- 範囲。承認したら何を受け入れるかの境界を示す。Issueが求めていること、そのうち引き受けたもの、
-引き受けなかったもの、Issueになく足したものを示す。具体的に書く。 -/
+引き受けなかったもの、Issueになく足したものを示す。具体的に、箇条書きで書く。 -/
 def PullRequest.Move.scope : Move where
   name := "範囲"
   answers t := t = PullRequest.Approver.Question.requested ∨ t = PullRequest.Approver.Question.covered ∨
     t = PullRequest.Approver.Question.uncovered ∨ t = PullRequest.Approver.Question.added
-  style s := s.diction.Concrete
+  style s := s.diction.Concrete ∧ s.format.Bulleted
 
 /-- 変更。実装の変更の要点を示す。見積もりは実装の費用の基準なので、ここで示す。具体的に、箇条書きで書く。 -/
 def PullRequest.Move.change : Move where
@@ -45,13 +45,13 @@ def PullRequest.Move.verification : Move where
     t = PullRequest.Approver.Question.unverified
   style s := s.diction.Concrete ∧ s.constructions.Connective ∧ s.format.Tabular
 
-/-- 逸脱の理由。既定路線から外れてよい理由を示す（範囲・確かめない部分・見積もりの超過）。つながりを示す。
+/-- 逸脱の理由。既定路線から外れてよい理由を示す（範囲・確かめない部分・見積もりの超過）。つながりを示し、理由を一つずつ箇条書きで書く。
 逸脱がないPRもあるので、省いてよい。 -/
 def PullRequest.Move.deviation : Move where
   name := "逸脱の理由"
   answers t := t = PullRequest.Approver.Question.rescopeReason ∨ t = PullRequest.Approver.Question.unverifiedReason ∨
     t = PullRequest.Approver.Question.overrunReason
-  style s := s.constructions.Connective
+  style s := s.constructions.Connective ∧ s.format.Bulleted
   optional := true
 
 /-! ## 種類 -/
@@ -59,12 +59,14 @@ def PullRequest.Move.deviation : Move where
 /-- PRの文書の種類。レビュアーに、承認するかを判断してもらう文書。判断は承認するかしないかの二値なので、
 承認したら何を受け入れたことになるかを、範囲・変更・検証で過不足なく書く。
 判断してほしいことは要約の直後に置き、レビュアーが何を判断するために読むのかを先に知らせる。
-逸脱の理由は逸脱があるときだけ、最後に置く。Issueと同じ語を使い、言い直さない。 -/
+逸脱の理由は逸脱があるときだけ、最後に置く。Issueと同じ語を使い、言い直さない。
+全体に箇条書きを使って構造的に書く。PRやIssueを番号で参照する節は箇条書きにする。GitHubが番号を展開するので、
+地の文の中に書くと文書が長くなるため。 -/
 def PullRequest.genre : Genre where
   moves :=
     [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope, PullRequest.Move.change,
       PullRequest.Move.verification, PullRequest.Move.deviation]
-  style ss := Diction.NoRephrasing (ss.map (·.diction))
+  style ss := Diction.NoRephrasing (ss.map (·.diction)) ∧ ∀ s ∈ ss, s.diction.References → s.format.Bulleted
 
 /-- PRの文書。PRの文書の種類の文書として出し、節の並びだけを決める。 -/
 def PullRequest.document (sections : List Section) : Document :=
