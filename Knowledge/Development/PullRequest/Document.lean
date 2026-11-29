@@ -55,17 +55,17 @@ def PullRequest.Move.scope : Move where
   answers t := t = PullRequest.Topic.scope
   style s := s.diction.Concrete
 
-/-- 変更。実装の変更の要点を示す。見積もりは実装の費用の基準なので、ここで示す。具体的に書く。 -/
+/-- 変更。実装の変更の要点を示す。見積もりは実装の費用の基準なので、ここで示す。具体的に、箇条書きで書く。 -/
 def PullRequest.Move.change : Move where
   name := "変更"
   answers t := t = PullRequest.Topic.change ∨ t = PullRequest.Topic.estimate
-  style s := s.diction.Concrete
+  style s := s.diction.Concrete ∧ s.format.Bulleted
 
-/-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。 -/
+/-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。確かめたことと状態を表で示す。 -/
 def PullRequest.Move.verification : Move where
   name := "検証"
   answers t := t = PullRequest.Topic.verification
-  style s := s.diction.Concrete ∧ s.constructions.Connective
+  style s := s.diction.Concrete ∧ s.constructions.Connective ∧ s.format.Tabular
 
 /-- 逸脱の理由。既定路線から外れてよい理由を示す（範囲・確かめない部分・見積もりの超過）。つながりを示す。
 逸脱がないPRもあるので、省いてよい。 -/

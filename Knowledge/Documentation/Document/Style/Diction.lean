@@ -1,6 +1,6 @@
 /-! # 言葉遣い
 
-節全体の語の選び方。読者が知っている語で書かれているか（`Document.Familiar`）に関わるので、文の組み立てと分けて持つ。 -/
+節全体の語の選び方。読者が知らない語（`Document.unfamiliar`）の費用に関わるので、文の組み立てと分けて持つ。 -/
 
 namespace Knowledge.Documentation
 
