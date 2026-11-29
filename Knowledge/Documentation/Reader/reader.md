@@ -5,7 +5,7 @@ description: ある役割で文書を読み、頭の中にモデルを作る人�
 tags: [documentation, reader, distance]
 sources:
   - resource: ./Model.lean
-  - resource: ./Theorems.lean
+  - resource: ../Theorems.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 ---
 
@@ -13,11 +13,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 読者（`Reader`）は、ある[役割](./Role/role.md)（`Reader.role`）で文書を読む人。読む前の[頭の中のモデル](./MentalModel/mental-model.md)（`Reader.initial`）と、閲覧条件のもとでの読み進め方と、その費用を持つ。何のために読み、何に答えが要るかは役割（期待）が持ち、読者は実際に読む人の側を持つ。平易さは読者と文書の関係で決まり、専門家には専門用語が近く、初心者には身近な例が近いことがある。
 
-情報伝達としての文書は、[書き手](../Writer/writer.md)が内容を種類に従って節にし、読者がその節を読み取って頭の中にモデルを作るものである。
-
-## 伝わる
-
-読み進めた後の頭の中のモデルが、書き手の内容のどの事柄も持つとき、伝わる（`Reader.Receives`）という。書き手が意味を保つ（`Writer.Faithful`）は文章そのものについて決まるのに対し、伝わるかは読み手の頭の中で決まる。同じ文書でも、語を知らない読み手には伝わらないことがある。
+書き手・文書と読者の間に成り立つ性質（理解する、知っている語で書かれている、など）は、[情報伝達](../communication.md)で説明する。
 
 ## 理解までの距離
 
