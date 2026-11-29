@@ -16,10 +16,9 @@ noncomputable def Repository.rewrite (s : Repository) (i j : Issue) : Repository
   open Classical in
   { s with issues := s.issues.map fun k => if k = i then j else k }
 
-/-- Issue の書き換えを、順に当てたリポジトリ。 -/
-noncomputable def Repository.rewriteAll (s : Repository) : List (Issue × Issue) → Repository
-  | [] => s
-  | (i, j) :: rs => (s.rewrite i j).rewriteAll rs
+/-- Issue を足したリポジトリ。 -/
+def Repository.addIssue (s : Repository) (i : Issue) : Repository :=
+  { s with issues := s.issues ++ [i] }
 
 /-- リポジトリが変わる一歩。確かめる時点になる。 -/
 inductive Repository.Step : Repository → Repository → Prop
@@ -56,6 +55,48 @@ def Repository.Ready (s : Repository) (i : Issue) : Prop :=
 def Repository.Retrospected (s : Repository) : Prop :=
   ∀ b ∈ s.branches, b.issue.DoneAt s.artifact → ∃ pp : ParentPullRequest, pp.branch = b
 
+/-- 流れている。済んでいない Issue が残っていれば、取りかかれる Issue か、開いている PR がある。仕事が止まっていない。 -/
+def Repository.Flowing (s : Repository) : Prop :=
+  (∃ i, s.OpenIssue i ∧ ¬i.DoneAt s.artifact) → (∃ i, s.Ready i) ∨ ∃ p, s.OpenPullRequest p
+
+/-- 作業可能でない理由。開いていて、済んでおらず、leaf で、応える PR もない Issue が、取りかかれないなら、
+詰め終わっていないか、Blocked かのどちらか。 -/
+theorem Repository.not_ready_cases (s : Repository) {i : Issue} (ho : s.OpenIssue i)
+    (hd : ¬i.DoneAt s.artifact) (hl : i.Leaf) (hp : ¬∃ p, s.OpenPullRequest p ∧ p.issue = i)
+    (hn : ¬s.Ready i) : ¬i.Refined ∨ i.BlockedAt s.artifact := by
+  by_cases hr : i.Refined
+  · by_cases hb : i.BlockedAt s.artifact
+    · exact .inr hb
+    · exact absurd ⟨ho, ⟨hd, hl, hr, hb⟩, hp⟩ hn
+  · exact .inl hr
+
+/-! ## 手当て
+
+作業可能でない Issue への手当て。どれも Issue の書き換えか、Issue を足すことで、実装や PR には手を入れない。 -/
+
+/-- 手当て。 -/
+inductive ProjectManager.Remedy where
+  | split (i : Issue) (cs : List Issue)                  -- 分解する：大きすぎる Issue を、子に分ける
+  | refine (i : Issue) (cr : Artifact.ChangeRequest)     -- 詰める：詰め終わっていない Issue の変更要件を詰める
+  | prerequisite (j : Issue)                             -- 前提の Issue を立てる：誰も提案していない前提を提案する
+  | rewrite (i j : Issue)                                -- そのほかの書き換え（親から要件を外すなど）
+
+/-- 手当てを当てたリポジトリ。分解では、子の Issue も足す。 -/
+noncomputable def Repository.remedy (s : Repository) : ProjectManager.Remedy → Repository
+  | .split i cs => (cs.foldl Repository.addIssue s).rewrite i { i with children := cs }
+  | .refine i cr => s.rewrite i { i with changeRequest := cr }
+  | .prerequisite j => s.addIssue j
+  | .rewrite i j => s.rewrite i j
+
+/-- 手当てを、順に当てたリポジトリ。 -/
+noncomputable def Repository.remedyAll (s : Repository) : List ProjectManager.Remedy → Repository
+  | [] => s
+  | r :: rs => (s.remedy r).remedyAll rs
+
+/-- 分解した Issue は、子を持てば、もう leaf ではない。その子に取りかかる。 -/
+theorem ProjectManager.split_not_leaf (i : Issue) {cs : List Issue} (h : cs ≠ []) :
+    ¬({ i with children := cs } : Issue).Leaf := h
+
 /-! ## Project Manager -/
 
 /-- Project Manager。Issue の構造を健全に保ち、仕掛り可能な仕事をキックし続ける役割。
@@ -64,12 +105,14 @@ structure ProjectManager where
   kicked : Repository → Issue → Prop  -- その状態で、Issue をキックしている（誰かに取りかかるよう促している）
 
 /-- 務めを果たしている。Issue の構造が健全で、範囲を変えてマージされた PR の引き受けなかった要件に行き先があり、
-済んだ親 Issue は振り返っていて、取りかかれる Issue をどれもキックしている。 -/
+済んだ親 Issue は振り返っていて、仕事が流れていて、取りかかれる Issue をどれもキックしている。 -/
 def ProjectManager.Keeps (pm : ProjectManager) (s : Repository) : Prop :=
-  s.Healthy ∧ (∀ p, s.Merged p → p.Rescoped → s.Rehomed p) ∧ s.Retrospected ∧ ∀ i, s.Ready i → pm.kicked s i
+  s.Healthy ∧ (∀ p, s.Merged p → p.Rescoped → s.Rehomed p) ∧ s.Retrospected ∧ s.Flowing ∧
+    ∀ i, s.Ready i → pm.kicked s i
 
-/-- 確かめる時点ごとに、務めを取り戻す。リポジトリが一歩変わったら、Issue の書き換えだけで、務めを果たしている状態に戻す。 -/
+/-- 確かめる時点ごとに、務めを取り戻す。リポジトリが一歩変わったら、手当て（分解する・詰める・前提の Issue を立てる・書き換える）
+だけで、務めを果たしている状態に戻す。取りかかれる Issue がなくなれば、手当てで作り出す。 -/
 def ProjectManager.Responds (pm : ProjectManager) : Prop :=
-  ∀ s t, Repository.Step s t → pm.Keeps s → ∃ rs, pm.Keeps (t.rewriteAll rs)
+  ∀ s t, Repository.Step s t → pm.Keeps s → ∃ rs, pm.Keeps (t.remedyAll rs)
 
 end Knowledge.Development

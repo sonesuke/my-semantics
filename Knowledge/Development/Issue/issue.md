@@ -151,12 +151,13 @@ Issue は、親子に分かれることがある。要件の木のある節目�
 | 先に済んでいなければならない（`Issue.Precedes`） | ある Issue が前提とする要件を、別の Issue が提案している | Issue どうしの要件 | 構造 |
 | 済んだ（`Issue.DoneAt`） | 提案する要件が、どれも成果物に取り込まれている | Issue と、今の成果物 | 状態 |
 | Blocked（`Issue.BlockedAt`） | 前提とする要件のどれかが、成果物にまだ取り込まれていない | Issue と、今の成果物 | 状態 |
-| 仕掛り可能（`Issue.StartableAt`） | 済んでおらず、leaf で、Blocked でない | Issue と、今の成果物 | 状態 |
+| 仕掛り可能（`Issue.StartableAt`） | 済んでおらず、leaf で、詰め終わっていて、Blocked でない | Issue と、今の成果物 | 状態 |
 
 - 順番は、Issue どうしに直接張らず、前提とする要件から導く。
 - 先に済んでいなければならない Issue の要件が、どれもまだ取り込まれていなければ、後の Issue は Blocked（`Issue.blockedAt_of_precedes`）。
 - 済んだ・Blocked・仕掛り可能は、成果物が変わる（PR がマージされる）たびに変わる。本文には書かず、導く。GitHub では、sub-issue の開閉と、blocked by の開いた相手の数がこれに当たる。
 - 仕掛り可能な仕事も、並行して進められるかも、書かなくても Blocked から分かる。
+- なぜだけの Issue は、何を作ればよいかが決まっていないので、仕掛り可能ではない。詰めるか、分解する（[Project Manager](../ProjectManager/project-manager.md)）。
 
 ### 良い親 Issue
 
@@ -170,7 +171,7 @@ Issue は、親子に分かれることがある。要件の木のある節目�
 
 - 子の順番に循環がなく（`Issue.Acyclic`）、前提が閉じていれば（`Issue.PrerequisitesClosed`：どの子の前提も、成果物にあるか、子のどれかが提案している）、進められる（`Issue.progressingAt_of_acyclic`）。Blocked な子は、まだ済んでいない前の子を持つので、順番をさかのぼると、循環がないかぎり、Blocked でない子に行き着く。
 - 循環があれば、互いに前提にしているので、一つの Issue に束ねるべきだった。前提が閉じていなければ、親の外の Issue を待つ子がいる。
-- 良い親 Issue で、子がどれも leaf なら、済んでいない子があるかぎり、仕掛り可能な子がある（`Issue.HealthyAt.exists_startable`）。
+- 良い親 Issue で、子がどれも詰め終わった leaf なら、済んでいない子があるかぎり、仕掛り可能な子がある（`Issue.HealthyAt.exists_startable`）。
 - 良い親 Issue であることは、一度満たせば終わりではない。子の PR のマージ、範囲を変えた PR（引き受けなかった要件の行き先がなくなる）、Issue の書き換えのたびに確かめ、崩れていれば構造を直す。これは [Project Manager](../ProjectManager/project-manager.md) の務めである。
 - 段取りは、本文で分かりやすく示す。ただし、図は構造だけを示し、済んだか・Blocked かは書かない。状態を本文に書くと、二か所に書くことになり、どちらかが古くなる（下の「親 Issue の文書」）。
 - 順番の辺の理由（どの要件が前提か）は、子の本文に「前提」として書く。
