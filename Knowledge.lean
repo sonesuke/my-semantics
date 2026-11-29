@@ -12,7 +12,6 @@ import Knowledge.Documentation.Document.Style.Model
 import Knowledge.Documentation.Document.Style.Format
 import Knowledge.Documentation.Document.Style.Diction
 import Knowledge.Documentation.Document.Style.Construction
-import Knowledge.Documentation.Document.Genre.Move
 import Knowledge.Documentation.Document.Genre.Model
 import Knowledge.Documentation.Document.Model
 import Knowledge.Documentation.Document.Genre.Proposal
