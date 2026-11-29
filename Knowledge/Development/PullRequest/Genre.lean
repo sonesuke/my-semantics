@@ -49,7 +49,8 @@ def PullRequest.Move.verification : Move where
 逸脱がないPRもあるので、省いてよい。 -/
 def PullRequest.Move.deviation : Move where
   name := "逸脱の理由"
-  answers t := t = PullRequest.Approver.Question.deviation
+  answers t := t = PullRequest.Approver.Question.rescopeReason ∨ t = PullRequest.Approver.Question.unverifiedReason ∨
+    t = PullRequest.Approver.Question.overrunReason
   style s := s.constructions.Connective
   optional := true
 

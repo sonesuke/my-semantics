@@ -18,15 +18,27 @@ theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest
     (hd : p.deviations c ≠ []) :
     PullRequest.Move.deviation.name ∈ sections.map (·.heading) := by
   obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil _ hd
-  have hx : PullRequest.Approver.Part.deviation j ∈ PullRequest.Approver.parts c p := by simp [PullRequest.Approver.parts, hj]
+  -- 逸脱の理由は、範囲・確かめない部分・見積もりの超過のどれかの理由の部分として、承認者が読む部分にある
+  have hx : ∃ x ∈ PullRequest.Approver.parts c p, x.topic = PullRequest.Approver.Question.rescopeReason ∨
+      x.topic = PullRequest.Approver.Question.unverifiedReason ∨ x.topic = PullRequest.Approver.Question.overrunReason := by
+    simp only [PullRequest.deviations, List.mem_append] at hj
+    rcases hj with (hj | hj) | hj
+    · exact ⟨.rescopeReason j, by simp [PullRequest.Approver.parts, hj], by simp [PullRequest.Approver.Part.topic]⟩
+    · exact ⟨.unverifiedReason j, by simp [PullRequest.Approver.parts, hj], by simp [PullRequest.Approver.Part.topic]⟩
+    · by_cases ho : p.OverEstimate c
+      · exact ⟨.overrunReason p.body.implementationJustification, by simp [PullRequest.Approver.parts, ho],
+          by simp [PullRequest.Approver.Part.topic]⟩
+      · simp [ho] at hj
+  obtain ⟨x, hx, hxt⟩ := hx
   obtain ⟨q, hq, _, htop⟩ := h.complete _ hx
   obtain ⟨s, hs, hqs⟩ := hf.1 q hq
   obtain ⟨m, ⟨hm, hname⟩, hp⟩ := hc.2.2.2.2 s hs q hqs
-  simp only [htop, PullRequest.Approver.Part.topic] at hp
+  rw [htop] at hp
   simp only [PullRequest.document, PullRequest.genre, List.mem_cons, List.not_mem_nil, or_false] at hm
   refine List.mem_map.mpr ⟨s, hs, ?_⟩
   rw [← hname]
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl <;> first | rfl |
+    rcases hxt with hxt | hxt | hxt <;> rw [hxt] at hp <;>
     simp [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope,
       PullRequest.Move.change, PullRequest.Move.verification,
       PullRequest.Approver.Question.summary, PullRequest.Approver.Question.approval,
@@ -35,7 +47,8 @@ theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest
       PullRequest.Approver.Question.change,
       PullRequest.Approver.Question.estimate, PullRequest.Approver.Question.verificationScope,
       PullRequest.Approver.Question.verified, PullRequest.Approver.Question.unverified,
-      PullRequest.Approver.Question.deviation] at hp
+      PullRequest.Approver.Question.rescopeReason, PullRequest.Approver.Question.unverifiedReason,
+      PullRequest.Approver.Question.overrunReason] at hp
 
 /-- PRを表す内容を理解したモデルは、承認者の目的を果たせる。内容が伝えるべき部分ごとに、その話題に答える事柄を持つので、
 それを理解すれば、承認者が必要とする話題を網羅する。 -/

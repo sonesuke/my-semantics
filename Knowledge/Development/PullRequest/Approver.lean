@@ -26,10 +26,10 @@ def PullRequest.Approver.Question.requested : Topic := ⟨"Issueは何を求め�
 /-- そのうち、このPRが引き受けたのは何か（`scope` の変更要件のうち、Issueにあるもの） -/
 def PullRequest.Approver.Question.covered : Topic := ⟨"そのうち、このPRが引き受けたのは何か"⟩
 
-/-- 引き受けなかったのは何か（Issueにあるが、`scope` の変更要件にないもの）。引き受けない理由は「なぜ外れてよいのか」で問う。 -/
+/-- 引き受けなかったのは何か（Issueにあるが、`scope` の変更要件にないもの）。引き受けない理由は「なぜ範囲を変えてよいのか」で問う。 -/
 def PullRequest.Approver.Question.uncovered : Topic := ⟨"引き受けなかったのは何か"⟩
 
-/-- Issueにないのに、このPRが足したのは何か（`scope` の変更要件のうち、Issueにないもの）。足した理由は「なぜ外れてよいのか」で問う。 -/
+/-- Issueにないのに、このPRが足したのは何か（`scope` の変更要件のうち、Issueにないもの）。足した理由は「なぜ範囲を変えてよいのか」で問う。 -/
 def PullRequest.Approver.Question.added : Topic := ⟨"Issueにないのに、このPRが足したのは何か"⟩
 
 /-- 実装をどう変えたか（`base` から `implementations` への差） -/
@@ -44,17 +44,24 @@ def PullRequest.Approver.Question.verificationScope : Topic := ⟨"動作を保�
 /-- 実際に確かめたのは何か（`verification` の確かめた部分） -/
 def PullRequest.Approver.Question.verified : Topic := ⟨"実際に確かめたのは何か"⟩
 
-/-- 何を確かめなかったのか（`verification` の確かめない部分）。確かめない理由は「なぜ外れてよいのか」で問う。 -/
+/-- 何を確かめなかったのか（`verification` の確かめない部分）。確かめない理由は「なぜ確かめなくてよいのか」で問う。 -/
 def PullRequest.Approver.Question.unverified : Topic := ⟨"何を確かめなかったのか"⟩
 
-/-- なぜ外れてよいのか（範囲を変えた理由（引き受けなかった・足した理由）、確かめない理由、見積もりを超えたときの実装の理由） -/
-def PullRequest.Approver.Question.deviation : Topic := ⟨"なぜ外れてよいのか"⟩
+/-- なぜ範囲を変えてよいのか。引き受けなかったものや足したものがあるときの理由。 -/
+def PullRequest.Approver.Question.rescopeReason : Topic := ⟨"なぜ範囲を変えてよいのか"⟩
+
+/-- なぜ確かめなくてよいのか。確かめなかったものごとの理由。 -/
+def PullRequest.Approver.Question.unverifiedReason : Topic := ⟨"なぜ確かめなくてよいのか"⟩
+
+/-- なぜ見積もりを超えてよいのか。実装の費用が見積もりを超えたときの理由。 -/
+def PullRequest.Approver.Question.overrunReason : Topic := ⟨"なぜ見積もりを超えてよいのか"⟩
 
 /-! ## PRの部分
 
 承認者が読まなければならない、PRの部分。 -/
 
-/-- PRの部分。承認者が読まなければならないものの単位で、文書で伝える事柄のもとになる。逸脱の理由は一つずつ読むので、理由ごとに分ける。 -/
+/-- PRの部分。承認者が読まなければならないものの単位で、文書で伝える事柄のもとになる。
+外れてよい理由は一つずつ読むので、理由ごとに、どの外れ方の理由かを分けて持つ。 -/
 inductive PullRequest.Approver.Part where
   | title                         -- タイトル
   | approval                      -- 承認を求めること
@@ -67,7 +74,9 @@ inductive PullRequest.Approver.Part where
   | verificationScope             -- 確かめないといけない範囲（変更後のすべての振る舞いとルール）
   | verified                      -- 確かめた部分
   | unverified                    -- 確かめない部分
-  | deviation (j : Justification)  -- 逸脱の理由一つ
+  | rescopeReason (j : Justification)     -- 範囲を変えた理由
+  | unverifiedReason (j : Justification)  -- 確かめない理由一つ
+  | overrunReason (j : Justification)     -- 見積もりを超えた理由
 
 /-- 部分の話題。その部分を述べる事柄が答える、承認者の問い。 -/
 def PullRequest.Approver.Part.topic : PullRequest.Approver.Part → Topic
@@ -82,17 +91,24 @@ def PullRequest.Approver.Part.topic : PullRequest.Approver.Part → Topic
   | .verificationScope => PullRequest.Approver.Question.verificationScope
   | .verified => PullRequest.Approver.Question.verified
   | .unverified => PullRequest.Approver.Question.unverified
-  | .deviation _ => PullRequest.Approver.Question.deviation
+  | .rescopeReason _ => PullRequest.Approver.Question.rescopeReason
+  | .unverifiedReason _ => PullRequest.Approver.Question.unverifiedReason
+  | .overrunReason _ => PullRequest.Approver.Question.overrunReason
 
-/-- 承認者が読まなければならない部分。引き受けなかった部分・足した部分・確かめない部分がなくても、ないことを伝える。逸脱は、承認で理由を読まなければならないものをすべて含む。 -/
+open Classical in
+/-- 承認者が読まなければならない部分。引き受けなかった部分・足した部分・確かめない部分がなくても、ないことを伝える。
+外れてよい理由は、承認で読まなければならないもの（`PullRequest.deviations`）をすべて、どの外れ方の理由かを分けて含む。 -/
 noncomputable def PullRequest.Approver.parts (c : CognitiveCost) (p : PullRequest) : List PullRequest.Approver.Part :=
   [.title, .approval, .requested, .covered, .uncovered, .added, .change, .estimate,
-    .verificationScope, .verified, .unverified] ++ (p.deviations c).map .deviation
+    .verificationScope, .verified, .unverified] ++
+    p.body.scope.justifications.map .rescopeReason ++
+    p.body.verification.uncovered.map .unverifiedReason ++
+    (if p.OverEstimate c then [.overrunReason p.body.implementationJustification] else [])
 
 /-! ## 承認者 -/
 
 /-- 承認するかを判断する目的。PRの伝えるべき部分の話題に、答えが要る。
-逸脱があれば「外れてよい理由」が加わるので、PRに依存する。 -/
+外れ方があれば、その理由の問いが加わるので、PRに依存する。 -/
 noncomputable def PullRequest.Approver.purpose (c : CognitiveCost) (p : PullRequest) : Purpose where
   needs t := ∃ x ∈ PullRequest.Approver.parts c p, x.topic = t
 
