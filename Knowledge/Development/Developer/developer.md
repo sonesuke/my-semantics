@@ -12,7 +12,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 # 開発者
 
-開発者（`Developer`）は、これからコードを読む人。ルールと実装を読む費用は、開発者が払い、コードが読まれるたびにかかる。承認者（[PR](../PullRequest/pull-request.md)）は、開発者たちのゲートキーパーで、PR の文書を一度読み、この変更を入れても開発者たちの読む費用が不当に増えないかを、開発者たちに代わって判断する。承認者自身も開発者の一人で、リポジトリのルールを知った上で PR の文書を読む（`PullRequest.ReadsAsApprover`）。Issue の構造を保つのは、別の役割の [Project Manager](../ProjectManager/project-manager.md) である。
+開発者（`Developer`）は、これからコードを読む人。ルールと実装を読む費用は、開発者が払い、コードが読まれるたびにかかる。承認者（[PR](../PullRequest/pull-request.md)）は、開発者たちのゲートキーパーで、PR の文書を一度読み、この変更を入れても開発者たちの読む費用が不当に増えないかを、開発者たちに代わって判断する。承認者自身も開発者の一人で、リポジトリのルールを知った上で PR の文書を読む（`PullRequest.ReadsAsApprover`）。Issue を書き、その構造を保つのは、別の役割の [Requestor](../Requestor/requestor.md) である。開発者は、Requestor が書いた Issue を読んで、PR を書く。
 
 ## 開発者が持つもの
 

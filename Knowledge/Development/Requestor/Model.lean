@@ -1,15 +1,16 @@
 import Knowledge.Development.PullRequest.Parent
 
-/-! # Project Manager のモデル
+/-! # Requestor のモデル
 
-開発には、PR を書く開発者と、PR を受け入れるかを判断する承認者のほかに、Issue の構造を保つ役割がいる。
-Project Manager は、マージや Issue の書き換えのたびに、Issue の構造が健全かを確かめて直し、仕掛り可能な仕事をキックし続ける。 -/
+Requestor は、Issue の書き手。PR の書き手が開発者で、読者が承認者であるのと並んで、Issue の書き手が Requestor で、
+読者が実装する人（開発者）と承認者である。Requestor は、なぜ（要求の価値）を持ち、要件を書き、詰め、分解する。
+マージや Issue の書き換えのたびに、Issue の構造が健全かを確かめて書き直し、取りかかれる Issue をキックし続ける。 -/
 
 namespace Knowledge.Development
 
 /-! ## 確かめる時点
 
-リポジトリが変わるとき。Project Manager は、そのたびに Issue の構造を確かめる。 -/
+リポジトリが変わるとき。Requestor は、そのたびに Issue の構造を確かめる。 -/
 
 /-- Issue を書き換えたリポジトリ。`i` を `j` に置き換える。 -/
 noncomputable def Repository.rewrite (s : Repository) (i j : Issue) : Repository :=
@@ -75,44 +76,45 @@ theorem Repository.not_ready_cases (s : Repository) {i : Issue} (ho : s.OpenIssu
 作業可能でない Issue への手当て。どれも Issue の書き換えか、Issue を足すことで、実装や PR には手を入れない。 -/
 
 /-- 手当て。 -/
-inductive ProjectManager.Remedy where
+inductive Requestor.Remedy where
   | split (i : Issue) (cs : List Issue)                  -- 分解する：大きすぎる Issue を、子に分ける
   | refine (i : Issue) (cr : Artifact.ChangeRequest)     -- 詰める：詰め終わっていない Issue の変更要件を詰める
   | prerequisite (j : Issue)                             -- 前提の Issue を立てる：誰も提案していない前提を提案する
   | rewrite (i j : Issue)                                -- そのほかの書き換え（親から要件を外すなど）
 
 /-- 手当てを当てたリポジトリ。分解では、子の Issue も足す。 -/
-noncomputable def Repository.remedy (s : Repository) : ProjectManager.Remedy → Repository
+noncomputable def Repository.remedy (s : Repository) : Requestor.Remedy → Repository
   | .split i cs => (cs.foldl Repository.addIssue s).rewrite i { i with children := cs }
   | .refine i cr => s.rewrite i { i with changeRequest := cr }
   | .prerequisite j => s.addIssue j
   | .rewrite i j => s.rewrite i j
 
 /-- 手当てを、順に当てたリポジトリ。 -/
-noncomputable def Repository.remedyAll (s : Repository) : List ProjectManager.Remedy → Repository
+noncomputable def Repository.remedyAll (s : Repository) : List Requestor.Remedy → Repository
   | [] => s
   | r :: rs => (s.remedy r).remedyAll rs
 
 /-- 分解した Issue は、子を持てば、もう leaf ではない。その子に取りかかる。 -/
-theorem ProjectManager.split_not_leaf (i : Issue) {cs : List Issue} (h : cs ≠ []) :
+theorem Requestor.split_not_leaf (i : Issue) {cs : List Issue} (h : cs ≠ []) :
     ¬({ i with children := cs } : Issue).Leaf := h
 
-/-! ## Project Manager -/
+/-! ## Requestor -/
 
-/-- Project Manager。Issue の構造を健全に保ち、仕掛り可能な仕事をキックし続ける役割。
-開発者（PR を書き、費用を持つ）や承認者（PR を受け入れるかを判断する）と違い、PR ではなく Issue の構造を相手にする。 -/
-structure ProjectManager where
+/-- Requestor。Issue の書き手で、なぜ（要求の価値）を持つ。Issue を書き、構造を健全に保ち、取りかかれる Issue をキックし続ける。
+開発者（PR を書き、費用を持つ）や承認者（PR を受け入れるかを判断する）と違い、PR ではなく Issue を相手にする。
+キックと流れを見ることも、自分の要求を進めることなので、Requestor の務めに含める。 -/
+structure Requestor where
   kicked : Repository → Issue → Prop  -- その状態で、Issue をキックしている（誰かに取りかかるよう促している）
 
 /-- 務めを果たしている。Issue の構造が健全で、範囲を変えてマージされた PR の引き受けなかった要件に行き先があり、
 済んだ親 Issue は振り返っていて、仕事が流れていて、取りかかれる Issue をどれもキックしている。 -/
-def ProjectManager.Keeps (pm : ProjectManager) (s : Repository) : Prop :=
+def Requestor.Keeps (rq : Requestor) (s : Repository) : Prop :=
   s.Healthy ∧ (∀ p, s.Merged p → p.Rescoped → s.Rehomed p) ∧ s.Retrospected ∧ s.Flowing ∧
-    ∀ i, s.Ready i → pm.kicked s i
+    ∀ i, s.Ready i → rq.kicked s i
 
 /-- 確かめる時点ごとに、務めを取り戻す。リポジトリが一歩変わったら、手当て（分解する・詰める・前提の Issue を立てる・書き換える）
 だけで、務めを果たしている状態に戻す。取りかかれる Issue がなくなれば、手当てで作り出す。 -/
-def ProjectManager.Responds (pm : ProjectManager) : Prop :=
-  ∀ s t, Repository.Step s t → pm.Keeps s → ∃ rs, pm.Keeps (t.remedyAll rs)
+def Requestor.Responds (rq : Requestor) : Prop :=
+  ∀ s t, Repository.Step s t → rq.Keeps s → ∃ rs, rq.Keeps (t.remedyAll rs)
 
 end Knowledge.Development
