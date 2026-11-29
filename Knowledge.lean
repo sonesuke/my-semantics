@@ -16,6 +16,8 @@ import Knowledge.Documentation.Document.Genre.Model
 import Knowledge.Documentation.Document.Model
 import Knowledge.Documentation.Document.Genre.Proposal
 import Knowledge.Documentation.Document.Genre.Prep
+import Knowledge.Documentation.Reader.MentalModel.Model
+import Knowledge.Documentation.Reader.Role.Model
 import Knowledge.Documentation.Reader.Model
 import Knowledge.Documentation.Reader.Theorems
 import Knowledge.Documentation.Writer.Content.Model
