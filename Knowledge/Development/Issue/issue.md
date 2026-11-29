@@ -12,13 +12,15 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 Issue（`Issue`）は、変更を求めるもの。実装の変更は持たない。実装の変更は PR が持つ（[PR](../PullRequest/pull-request.md)）。
 
-このページの前半は、今のモデルが表していること、後半は、良い Issue の形を述べる。後半のうち、要件の構造・詰め終わった Issue・要求の充足の根拠はモデルにあり（[成果物](../Artifact/artifact.md)・[検証](../Verification/verification.md)）、それ以外は説明にとどめている。
+このページの前半は、今のモデルが表していること、後半は、良い Issue の形を述べる。後半のうち、要件の構造・詰め終わった Issue・要求の充足の根拠・親子と順番・良い親 Issue はモデルにあり（[成果物](../Artifact/artifact.md)・[検証](../Verification/verification.md)）、それ以外は説明にとどめている。
 
 ## Issue が持つもの
 
 | 持つもの | 意味 |
 | --- | --- |
 | 変更要件（`Issue.changeRequest`） | 提案する要件と、要件・振る舞い・設計ルールの変え方と、なぜその変更を求めるかの理由（[成果物](../Artifact/artifact.md)） |
+| 前提とする要件（`Issue.prerequisites`） | 作った時点の成果物が、取り込んでいなければならない要件 |
+| 子の Issue（`Issue.children`） | 親の要件の一部を引き受ける Issue（下の「構造化」） |
 
 Issue が提案する要件（`Issue.requirements`）は、変更要件の提案する要件である。その葉の命題の並びが、Issue の要件一つずつ（`Issue.atoms`）になる。PR で取り込まれるまでは、提案された状態にある（[要件](../Requirement/requirement.md)）。PR が Issue を解決するなら、提案した要件は、変更後の成果物で成り立つ（`PullRequest.Resolves.requirements_hold`）。
 
@@ -136,7 +138,40 @@ Issue は、親子に分かれることがある。要件の木のある節目�
 ```
 
 - 子 Issue のなぜは、親の要件と、この要件を満たせば親にどう効くか。
-- 葉の要件まで分かれている Issue を、leaf の Issue と呼ぶ。leaf の Issue は、葉の要件をいくつか束ねたもので、PR はこれに応える。
+- 子を持たない Issue を、leaf の Issue（`Issue.Leaf`）と呼ぶ。leaf の Issue は、葉の要件をいくつか束ねたもので、作業の単位になり、PR はこれに応える。
+- 親の要件一つずつが、どれも、いずれかの子の要件一つであるとき、子が親の要件を覆う（`Issue.Covered`）。覆っていれば、子の要件がすべて成り立つとき、親の要件もすべて成り立つ（`Issue.requirements_hold_of_children`）。
+
+### 順番と状態
+
+子の Issue には、どの順番でやるかがある。要件の木はすべてのかつで順番を持たないので、順番は木とは別のところ、作った時点の成果物から来る。ある子の PR は、別の子の要件が既に取り込まれた成果物でないと作れないことがある。
+
+| | 何か | 何で決まるか | 種類 |
+| --- | --- | --- | --- |
+| 先に済んでいなければならない（`Issue.Precedes`） | ある Issue が前提とする要件を、別の Issue が提案している | Issue どうしの要件 | 構造 |
+| 済んだ（`Issue.DoneAt`） | 提案する要件が、どれも成果物に取り込まれている | Issue と、今の成果物 | 状態 |
+| Blocked（`Issue.BlockedAt`） | 前提とする要件のどれかが、成果物にまだ取り込まれていない | Issue と、今の成果物 | 状態 |
+| 仕掛り可能（`Issue.StartableAt`） | 済んでおらず、leaf で、Blocked でない | Issue と、今の成果物 | 状態 |
+
+- 順番は、Issue どうしに直接張らず、前提とする要件から導く。
+- 先に済んでいなければならない Issue の要件が、どれもまだ取り込まれていなければ、後の Issue は Blocked（`Issue.blockedAt_of_precedes`）。
+- 済んだ・Blocked・仕掛り可能は、成果物が変わる（PR がマージされる）たびに変わる。本文には書かず、導く。GitHub では、sub-issue の開閉と、blocked by の開いた相手の数がこれに当たる。
+- 仕掛り可能な仕事も、並行して進められるかも、書かなくても Blocked から分かる。
+
+### 良い親 Issue
+
+親は、要件の分け方と段取りを持つ。良い親 Issue（`Issue.HealthyAt`）は、次を満たす。
+
+| 条件 | 中身 |
+| --- | --- |
+| 分け方 | 子が親の要件を覆う（`Issue.Covered`） |
+| 段取り | 子の順番が、子の前提とする要件から導ける（`Issue.Precedes`） |
+| 進められる | 済んでいない子があれば、その中に Blocked でない子がある（`Issue.ProgressingAt`） |
+
+- 子の順番に循環がなければ、進められる。循環があれば、互いに前提にしているので、一つの Issue に束ねるべきだった。
+- 良い親 Issue で、子がどれも leaf なら、済んでいない子があるかぎり、仕掛り可能な子がある（`Issue.HealthyAt.exists_startable`）。
+- 良い親 Issue であることは、一度満たせば終わりではない。子の PR のマージ、範囲を変えた PR（引き受けなかった要件の行き先がなくなる）、Issue の書き換えのたびに確かめ、崩れていれば構造を直す。
+- 段取りは、本文で分かりやすく示す。ただし、図は構造だけを示し、済んだか・Blocked かは書かない。状態を本文に書くと、二か所に書くことになり、どちらかが古くなる。
+- 順番の辺の理由（どの要件が前提か）は、子の本文に「前提」として書く。
 
 ### 束ね方
 
