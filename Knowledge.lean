@@ -7,7 +7,10 @@ import Knowledge.Development.Repository.Model
 import Knowledge.Development.Cost.Model
 import Knowledge.Development.Justification.Deviation
 import Knowledge.Development.Cost.Approval
-import Knowledge.Development.PullRequest.Document
+import Knowledge.Development.PullRequest.Approver
+import Knowledge.Development.PullRequest.Genre
+import Knowledge.Development.PullRequest.Writer
+import Knowledge.Development.PullRequest.Theorems
 import Knowledge.Documentation.Document.Style.Model
 import Knowledge.Documentation.Document.Style.Format
 import Knowledge.Documentation.Document.Style.Diction
