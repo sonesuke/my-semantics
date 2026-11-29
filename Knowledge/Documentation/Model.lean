@@ -21,7 +21,7 @@ def MentalModel.Understands (K : MentalModel) (w : Writer) : Prop :=
 /-- 目的を果たせる。頭の中のモデル `K` が、役割の目的が必要とするどの話題についても、その話題に答える事柄を持つ。
 役割が必要とする話題を、モデルが網羅している。 -/
 def Role.Fulfilled (r : Role) (K : MentalModel) : Prop :=
-  ∀ g ∈ r.purposes, ∀ t, g.Needs t → ∃ p, K.Holds p ∧ p.topic = t
+  ∀ g ∈ r.purposes, ∀ t, g.needs t → ∃ p, K.Holds p ∧ p.topic = t
 
 /-! ## 受け入れの条件 -/
 

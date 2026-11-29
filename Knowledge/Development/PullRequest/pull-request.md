@@ -71,3 +71,9 @@ PR の内容の話題は、承認する人が答えを知りたい問いで、PR
 - 内容には、どの部分も述べない事柄がない。
 
 内容を節にするのは書き手（`PullRequest.writer`）の仕事で、意味を保つこと（`Writer.Faithful`）と種類に従って書くこと（`Writer.Follows`）で確かめる。逸脱がある PR を表す内容を、書き手が意味を保ち種類に従って節にした文書には、逸脱の理由の節がある（`PullRequest.Describes.deviation_mem`）。種類の並びでは省いてよい節が、PR を表すことで必須になる。
+
+### 承認者
+
+PR の文書の読者は、承認者という[役割](../../Documentation/Reader/Role/role.md)（`PullRequest.approver`）である。承認者の目的は、承認するかを判断すること（`PullRequest.approval`）で、PR の伝えるべき部分の話題に答えが要る。逸脱がある PR では「外れてよい理由」が加わるので、承認者の役割は PR ごとに決まる。
+
+PR を表す内容は、伝えるべき部分ごとに、その話題に答える事柄を持つ。そのため、内容を理解したモデルは、承認者が必要とする話題を網羅し、目的を果たせる（`PullRequest.Describes.fulfilled`）。承認者が文書を読み終えたモデルで内容を理解できれば、[情報伝達](../../Documentation/communication.md)の受け入れの条件の「目的を果たせる」が成り立つ（`PullRequest.Describes.fulfills`）。書き手の側の性質（内容が PR を表す）と、読者の側の性質（目的を果たせる）が、こうしてつながる。
