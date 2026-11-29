@@ -46,11 +46,9 @@ def Document.Acceptable (w : Writer) (R : Reader) (d : Document) : Prop :=
 種類に従って書き、種類を期待して読むこと、読者が知っていそうな語で書き、語彙を広げながら読むことは、
 情報伝達のコストを下げる。 -/
 
-/-- 種類に従って書く。文書が書き手の種類の文書として出され、種類に従い、
-どの節が述べる事柄も、その話題（問い）に答える働きの節にある。 -/
+/-- 種類に従って書く。文書が書き手の種類の文書として出され、種類に従う。 -/
 def Writer.Follows (w : Writer) (d : Document) : Prop :=
-  d.genre = w.genre ∧ d.Conforms ∧
-    ∀ s ∈ d.sections, ∀ p, s.States p → ∃ m, s.Indicates d.genre m ∧ m.answers p.topic
+  d.genre = w.genre ∧ d.Conforms
 
 open Classical in
 /-- 種類の費用。読者が知っている種類の文書が、種類に従っていなければかかる。 -/

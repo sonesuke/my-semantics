@@ -161,7 +161,7 @@ theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest
   have hx : PullRequest.Part.deviation j ∈ p.parts c := by simp [PullRequest.parts, hj]
   obtain ⟨q, hq, _, htop⟩ := h.complete _ hx
   obtain ⟨s, hs, hqs⟩ := hf.1 q hq
-  obtain ⟨m, ⟨hm, hname⟩, hp⟩ := hc.2.2 s hs q hqs
+  obtain ⟨m, ⟨hm, hname⟩, hp⟩ := hc.2.2.2.2 s hs q hqs
   simp only [htop, PullRequest.Part.topic] at hp
   simp only [PullRequest.document, PullRequest.genre, List.mem_cons, List.not_mem_nil, or_false] at hm
   refine List.mem_map.mpr ⟨s, hs, ?_⟩
