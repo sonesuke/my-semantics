@@ -74,9 +74,10 @@ theorem Issue.blockedAt_of_precedes {i j : Issue} {a : Artifact} (h : i.Precedes
   obtain ⟨r, hrj, hri⟩ := h
   exact ⟨r, hrj, hn r hri⟩
 
-/-- 仕掛り可能。済んでおらず、leaf で、Blocked でない。順番や並行して進められるかは、書かなくてもここから分かる。 -/
+/-- 仕掛り可能。済んでおらず、leaf で、詰め終わっていて、Blocked でない。順番や並行して進められるかは、書かなくてもここから分かる。
+なぜだけの Issue は、何を作ればよいかが決まっていないので、仕掛り可能ではない。 -/
 def Issue.StartableAt (i : Issue) (a : Artifact) : Prop :=
-  ¬i.DoneAt a ∧ i.Leaf ∧ ¬i.BlockedAt a
+  ¬i.DoneAt a ∧ i.Leaf ∧ i.Refined ∧ ¬i.BlockedAt a
 
 /-! ## 良い親 Issue -/
 
@@ -113,11 +114,11 @@ theorem Issue.progressingAt_of_acyclic {i : Issue} {a : Artifact} (hw : i.Acycli
 def Issue.HealthyAt (i : Issue) (a : Artifact) : Prop :=
   i.Covered ∧ i.ProgressingAt a
 
-/-- 良い親 Issue で、子がどれも leaf なら、済んでいない子があるかぎり、仕掛り可能な子がある。 -/
+/-- 良い親 Issue で、子がどれも詰め終わった leaf なら、済んでいない子があるかぎり、仕掛り可能な子がある。 -/
 theorem Issue.HealthyAt.exists_startable {i : Issue} {a : Artifact} (h : i.HealthyAt a)
-    (hl : ∀ c ∈ i.children, c.Leaf) (hu : ∃ c ∈ i.children, ¬c.DoneAt a) :
-    ∃ c ∈ i.children, c.StartableAt a := by
+    (hl : ∀ c ∈ i.children, c.Leaf) (hr : ∀ c ∈ i.children, c.Refined)
+    (hu : ∃ c ∈ i.children, ¬c.DoneAt a) : ∃ c ∈ i.children, c.StartableAt a := by
   obtain ⟨c, hc, hd, hb⟩ := h.2 hu
-  exact ⟨c, hc, hd, hl c hc, hb⟩
+  exact ⟨c, hc, hd, hl c hc, hr c hc, hb⟩
 
 end Knowledge.Development
