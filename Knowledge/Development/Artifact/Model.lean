@@ -48,9 +48,12 @@ structure Artifact.Diff where
 
 /-- 変更要件。要件・振る舞い・設計ルールをどう変えるか。実装の変更は持たない。
 変更前の状態を持たず変え方として持つのは、どの時点の成果物にも当てられるようにするため。
-理由は差の正当化ではなく、要求の価値を述べる。 -/
+理由は差の正当化ではなく、要求の価値を述べる。
+提案する要件は、変え方とは別に要件として持つ。変え方は、どの時点の要件の並びに当てても、提案する要件を加える。 -/
 structure Artifact.ChangeRequest where
+  proposed : List Requirement                         -- 提案する要件
   requirements : List Requirement → List Requirement  -- 要件の変え方
+  proposed_mem : ∀ rs, ∀ r ∈ proposed, r ∈ requirements rs  -- 変え方は、提案する要件を加える
   behaviors : List Behavior → List Behavior           -- 振る舞いの変え方
   rules : List Rule → List Rule                       -- 設計ルールの変え方
   justification : Justification                       -- なぜこの変更を求めるか
@@ -62,5 +65,11 @@ def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
     behaviors := cr.behaviors a.behaviors
     implementations := is
     rules := cr.rules a.rules }
+
+/-- 変更要件を当てた成果物は、提案した要件を、取り込まれた要件として持つ。 -/
+theorem Artifact.ChangeRequest.proposed_mem_apply (cr : Artifact.ChangeRequest) (a : Artifact)
+    (is : List Implementation) {r : Requirement} (hr : r ∈ cr.proposed) :
+    r ∈ (cr.apply a is).requirements :=
+  cr.proposed_mem a.requirements r hr
 
 end Knowledge.Development
