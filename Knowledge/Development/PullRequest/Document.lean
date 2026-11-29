@@ -9,26 +9,40 @@ namespace Knowledge.Development
 
 open Knowledge.Documentation
 
-/-! ## 役割 -/
+/-! ## 働き -/
 
 /-- 要約。このPRが何をするかを示す（タイトル）。新しい語を導入せずに言い切る。 -/
-def PullRequest.Role.summary : Role := ⟨"要約", fun s => s.sentences.Assertive ∧ s.diction.NoNewWords⟩
+def PullRequest.Move.summary : Move where
+  name := "要約"
+  style s := s.sentences.Assertive ∧ s.diction.NoNewWords
 
 /-- 判断してほしいこと。承認するか（逸脱の理由を受け入れるかも含む）について、何に答えればよいかを示す。
 新しい語を導入せず、はい／いいえで答えられる形で依頼する。 -/
-def PullRequest.Role.decision : Role := ⟨"判断してほしいこと", fun s => s.sentences.Requesting ∧ s.sentences.YesNo ∧ s.diction.NoNewWords⟩
+def PullRequest.Move.decision : Move where
+  name := "判断してほしいこと"
+  style s := s.sentences.Requesting ∧ s.sentences.YesNo ∧ s.diction.NoNewWords
 
 /-- 範囲。承認したら何を受け入れるかの境界を示す（応えるIssueと、Issueから変えた点）。具体的に書く。 -/
-def PullRequest.Role.scope : Role := ⟨"範囲", fun s => s.diction.Concrete⟩
+def PullRequest.Move.scope : Move where
+  name := "範囲"
+  style s := s.diction.Concrete
 
 /-- 変更。実装の変更の要点を示す。具体的に書く。 -/
-def PullRequest.Role.change : Role := ⟨"変更", fun s => s.diction.Concrete⟩
+def PullRequest.Move.change : Move where
+  name := "変更"
+  style s := s.diction.Concrete
 
 /-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。 -/
-def PullRequest.Role.verification : Role := ⟨"検証", fun s => s.diction.Concrete ∧ s.sentences.Connective⟩
+def PullRequest.Move.verification : Move where
+  name := "検証"
+  style s := s.diction.Concrete ∧ s.sentences.Connective
 
-/-- 逸脱の理由。既定路線から外れてよい理由を示す（範囲・確かめない部分・見積もりの超過）。つながりを示す。 -/
-def PullRequest.Role.deviation : Role := ⟨"逸脱の理由", fun s => s.sentences.Connective⟩
+/-- 逸脱の理由。既定路線から外れてよい理由を示す（範囲・確かめない部分・見積もりの超過）。つながりを示す。
+逸脱がないPRもあるので、省いてよい。 -/
+def PullRequest.Move.deviation : Move where
+  name := "逸脱の理由"
+  style s := s.sentences.Connective
+  optional := true
 
 /-! ## 話題
 
@@ -56,49 +70,43 @@ def PullRequest.Topic.verification : Topic := ⟨"確かめたこと"⟩
 def PullRequest.Topic.deviation : Topic := ⟨"外れてよい理由"⟩
 
 /-- PRの内容を節にする方針。見積もりは実装の費用の基準なので、変更の節に置く。 -/
-def PullRequest.place (t : Topic) (r : Role) : Prop :=
-  (t.name, r.name) ∈
-    [(PullRequest.Topic.summary.name, PullRequest.Role.summary.name),
-      (PullRequest.Topic.approval.name, PullRequest.Role.decision.name),
-      (PullRequest.Topic.scope.name, PullRequest.Role.scope.name),
-      (PullRequest.Topic.change.name, PullRequest.Role.change.name),
-      (PullRequest.Topic.estimate.name, PullRequest.Role.change.name),
-      (PullRequest.Topic.verification.name, PullRequest.Role.verification.name),
-      (PullRequest.Topic.deviation.name, PullRequest.Role.deviation.name)]
+def PullRequest.place (t : Topic) (m : Move) : Prop :=
+  (t.name, m.name) ∈
+    [(PullRequest.Topic.summary.name, PullRequest.Move.summary.name),
+      (PullRequest.Topic.approval.name, PullRequest.Move.decision.name),
+      (PullRequest.Topic.scope.name, PullRequest.Move.scope.name),
+      (PullRequest.Topic.change.name, PullRequest.Move.change.name),
+      (PullRequest.Topic.estimate.name, PullRequest.Move.change.name),
+      (PullRequest.Topic.verification.name, PullRequest.Move.verification.name),
+      (PullRequest.Topic.deviation.name, PullRequest.Move.deviation.name)]
 
 /-! ## 種類 -/
-
-/-- PRの役割の並び。要約・判断してほしいこと・範囲・変更・検証は必ず置き、逸脱の理由は省いてよい。 -/
-def PullRequest.order : List Section → Prop :=
-  Genre.ordered
-    [PullRequest.Role.summary, PullRequest.Role.decision, PullRequest.Role.scope, PullRequest.Role.change,
-      PullRequest.Role.verification, PullRequest.Role.deviation]
-    [PullRequest.Role.summary, PullRequest.Role.decision, PullRequest.Role.scope, PullRequest.Role.change,
-      PullRequest.Role.verification]
 
 /-- PRの文書の種類。レビュアーに、承認するかを判断してもらう文書。判断は承認するかしないかの二値なので、
 承認したら何を受け入れたことになるかを、範囲・変更・検証で過不足なく書く。
 判断してほしいことは要約の直後に置き、レビュアーが何を判断するために読むのかを先に知らせる。
 逸脱の理由は逸脱があるときだけ、最後に置く。Issueと同じ語を使い、言い直さない。 -/
 def PullRequest.genre : Genre where
-  layout := PullRequest.order
+  moves :=
+    [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope, PullRequest.Move.change,
+      PullRequest.Move.verification, PullRequest.Move.deviation]
   style ss := Diction.NoRephrasing (ss.map (·.diction))
   place := PullRequest.place
 
 /-- 検算。逸脱がなければ、逸脱の理由の節を省いてよい。 -/
-example (ss : List Section) (h : ss.map (·.role.name) = ["要約", "判断してほしいこと", "範囲", "変更", "検証"]) :
-    PullRequest.order ss := by
-  simp only [PullRequest.order, Genre.ordered, h]; decide
+example (ss : List Section) (h : ss.map (·.move.name) = ["要約", "判断してほしいこと", "範囲", "変更", "検証"]) :
+    PullRequest.genre.Ordered ss := by
+  simp only [Genre.Ordered, PullRequest.genre, h]; decide
 
 /-- 検算。検証の節は省けない。 -/
-example (ss : List Section) (h : ss.map (·.role.name) = ["要約", "判断してほしいこと", "範囲", "変更"]) :
-    ¬PullRequest.order ss := by
-  simp only [PullRequest.order, Genre.ordered, h]; decide
+example (ss : List Section) (h : ss.map (·.move.name) = ["要約", "判断してほしいこと", "範囲", "変更"]) :
+    ¬PullRequest.genre.Ordered ss := by
+  simp only [Genre.Ordered, PullRequest.genre, h]; decide
 
 /-- 検算。判断は範囲より前に置く。 -/
-example (ss : List Section) (h : ss.map (·.role.name) = ["要約", "範囲", "判断してほしいこと", "変更", "検証"]) :
-    ¬PullRequest.order ss := by
-  simp only [PullRequest.order, Genre.ordered, h]; decide
+example (ss : List Section) (h : ss.map (·.move.name) = ["要約", "範囲", "判断してほしいこと", "変更", "検証"]) :
+    ¬PullRequest.genre.Ordered ss := by
+  simp only [Genre.Ordered, PullRequest.genre, h]; decide
 
 /-! ## 文書がPRを表す -/
 
@@ -144,13 +152,13 @@ structure PullRequest.Describes (c : CognitiveCost) (p : PullRequest) (content :
     p.States x q ∧ content.topic q = x.topic                     -- どの事柄も、どれかの部分を述べる
 
 /-- 逸脱があるPRを表す内容を、意味を保ち種類に従って節にした文書には、逸脱の理由の節がある。
-種類の並びでは省いてよい節が、PRを表すことで必須になる。 -/
+種類では省いてよい節が、PRを表すことで必須になる。 -/
 theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest} {content : Content}
     {sections : List Section} (h : p.Describes c content)
     (hf : (PullRequest.document content sections).Faithful)
     (hc : (PullRequest.document content sections).Conforms)
     (hd : p.deviations c ≠ []) :
-    PullRequest.Role.deviation.name ∈ sections.map (·.role.name) := by
+    PullRequest.Move.deviation.name ∈ sections.map (·.move.name) := by
   obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil _ hd
   have hx : PullRequest.Part.deviation j ∈ p.parts c := by simp [PullRequest.parts, hj]
   obtain ⟨q, hq, _, htop⟩ := h.complete _ hx
@@ -160,8 +168,8 @@ theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest
   refine List.mem_map.mpr ⟨s, hs, ?_⟩
   simp [PullRequest.place, PullRequest.Topic.summary, PullRequest.Topic.approval, PullRequest.Topic.scope,
     PullRequest.Topic.change, PullRequest.Topic.estimate, PullRequest.Topic.verification,
-    PullRequest.Topic.deviation, PullRequest.Role.summary, PullRequest.Role.decision, PullRequest.Role.scope,
-    PullRequest.Role.change, PullRequest.Role.verification, PullRequest.Role.deviation] at hp ⊢
+    PullRequest.Topic.deviation, PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope,
+    PullRequest.Move.change, PullRequest.Move.verification, PullRequest.Move.deviation] at hp ⊢
   exact hp
 
 end Knowledge.Development
