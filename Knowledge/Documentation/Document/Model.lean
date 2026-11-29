@@ -46,9 +46,13 @@ def Document.Ordered (d : Document) : Prop :=
 def Document.Styled (d : Document) : Prop :=
   ∀ s ∈ d.sections, ∃ m, s.Indicates d.genre m ∧ m.style s.style
 
-/-- 従う。並びに従い、節をまたいだ文体が種類の決まりを満たし、働きにふさわしい文体を取る。どれも文書と種類だけで決まる。
-事柄を、その問いに答える働きの節に置いたかは、書き手の側で確かめる（`Writer.Follows`）。 -/
+/-- 事柄を、その問いに答える働きの節に置く。どの節が述べる事柄も、見出しが示す働きが、その事柄の話題に答える。 -/
+def Document.Placed (d : Document) : Prop :=
+  ∀ s ∈ d.sections, ∀ p, s.States p → ∃ m, s.Indicates d.genre m ∧ m.answers p.topic
+
+/-- 従う。並びに従い、節をまたいだ文体が種類の決まりを満たし、働きにふさわしい文体を取り、
+事柄をその問いに答える働きの節に置く。どれも文書と種類だけで決まる。 -/
 def Document.Conforms (d : Document) : Prop :=
-  d.Ordered ∧ d.genre.style (d.sections.map (·.style)) ∧ d.Styled
+  d.Ordered ∧ d.genre.style (d.sections.map (·.style)) ∧ d.Styled ∧ d.Placed
 
 end Knowledge.Documentation
