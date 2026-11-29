@@ -4,24 +4,22 @@ import Knowledge.Documentation.Document.Section
 
 namespace Knowledge.Documentation
 
-/-- 文書の種類。提案書、PREP法、PRなど。節ごとの文体は役割が持つので、種類は節をまたいだ文体だけを持つ。 -/
+/-- 文書の種類。提案書、PREP法、PRなど。読者が種類に対して持つ期待（何がどの順にあり、何は無いこともあるか）を表す。
+働きの並びを持ち、並びの順番がそのまま節の順番になる。省いてよいかは働きが持つ。
+節ごとの文体は働きが持つので、種類は節をまたいだ文体だけを持つ。 -/
 structure Genre where
-  layout : List Section → Prop  -- レイアウト（節の並び）が満たすべき決まり
+  moves : List Move             -- 働きの並び
   style : List Style → Prop     -- 節をまたいだ文体が満たすべき決まり
-  place : Topic → Role → Prop   -- 内容を節にする方針：その話題の事柄を、その役割の節に置いてよい
+  place : Topic → Move → Prop   -- 内容を節にする方針：その話題の事柄を、その働きの節に置いてよい
 
-/-- 話題と同じ名前の役割の節に置く方針。話題と役割が一対一に対応する種類で使う。 -/
-def Genre.sameName (t : Topic) (r : Role) : Prop :=
-  t.name = r.name
+/-- 話題と同じ名前の働きの節に置く方針。話題と働きが一対一に対応する種類で使う。 -/
+def Genre.sameName (t : Topic) (m : Move) : Prop :=
+  t.name = m.name
 
-/-- 決まった並び。節の役割の並びが `roles` と一致する。役割は名前で比べる。 -/
-def Genre.fixed (roles : List Role) : List Section → Prop :=
-  fun ss => ss.map (·.role.name) = roles.map (·.name)
-
-/-- 順序を守る並び。節の役割は `roles` の順序に沿って並び、`required` の役割は必ず含む。それ以外は省いてよい。
-役割は名前で比べる。 -/
-def Genre.ordered (roles required : List Role) : List Section → Prop :=
-  fun ss => (ss.map (·.role.name)).Sublist (roles.map (·.name)) ∧
-    ∀ r ∈ required, r.name ∈ ss.map (·.role.name)
+/-- 並びに従う。節の働きは種類の働きの並びの順に沿って並び、省いてはいけない働きの節をすべて含む。
+並びにない働きの節は置けない。働きは名前で比べる。 -/
+def Genre.Ordered (g : Genre) (ss : List Section) : Prop :=
+  (ss.map (·.move.name)).Sublist (g.moves.map (·.name)) ∧
+    ∀ m ∈ g.moves, m.optional = false → m.name ∈ ss.map (·.move.name)
 
 end Knowledge.Documentation
