@@ -4,7 +4,7 @@
 
 ## 構成
 
-まず、変更の対象と、変更を判断する土台を述べ、続いて変更の流れを、最後に流れ全体にかかる費用と、流れを保つ役割を述べる。
+まず、変更の対象と、変更を判断する土台を述べ、続いて変更の流れを、最後に流れにかかわる役割（Issue を書く Requestor、PR を書き費用を払う開発者）を述べる。
 
 - 土台
   - [要件](./Requirement/requirement.md) — 成果物が満たすべき条件。提案され、取り込まれ、一部はリジェクトされる
@@ -15,7 +15,7 @@
   - [Issue](./Issue/issue.md) — 変更要件を持ち、変更を求める
   - [PR](./PullRequest/pull-request.md) — 変更を引き受け、承認を求める。いつもの PR と親の PR の選言。承認者が読む PR の文書も扱う
   - [リポジトリ](./Repository/repository.md) — 承認された PR の履歴と、親 Issue のブランチ
+- [Requestor](./Requestor/requestor.md) — Issue の書き手。なぜを持ち、Issue の構造を健全に保ち、仕事をキックし続ける
 - [開発者](./Developer/developer.md) — これからコードを読む人。ルールと実装の費用、既定路線と逸脱、積み重ね
-- [Project Manager](./ProjectManager/project-manager.md) — Issue の構造を健全に保ち、仕掛り可能な仕事をキックし続ける
 
 PR の文書は、文章の知識（[Documentation](../Documentation/index.md)）の考え方を PR に当てはめたものである。
