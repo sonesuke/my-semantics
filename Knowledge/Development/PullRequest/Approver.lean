@@ -29,8 +29,9 @@ def PullRequest.Approver.Question.change : Topic := ⟨"実装をどう変えた
 /-- 費用はどれくらいと見積もったか（`estimate`）。実装の理由が要るかどうかの基準。水増しを確かめられるよう、いつも問う。 -/
 def PullRequest.Approver.Question.estimate : Topic := ⟨"費用はどれくらいと見積もったか"⟩
 
-/-- 何を確かめたか（`verification` の確かめた部分） -/
-def PullRequest.Approver.Question.verification : Topic := ⟨"何を確かめたか"⟩
+/-- 変更後の振る舞いとルールを、それぞれ確かめたか（`verification`）。確かめないといけないのは、変更後のすべての振る舞いとルール。
+そのうち何を確かめ、何を確かめないかを問う。確かめない理由は「なぜ外れてよいのか」で問う。 -/
+def PullRequest.Approver.Question.verification : Topic := ⟨"変更後の振る舞いとルールを、それぞれ確かめたか"⟩
 
 /-- なぜ外れてよいのか（範囲を変えた理由、確かめない理由、見積もりを超えたときの実装の理由） -/
 def PullRequest.Approver.Question.deviation : Topic := ⟨"なぜ外れてよいのか"⟩
@@ -46,7 +47,7 @@ inductive PullRequest.Approver.Part where
   | scope                         -- 範囲の変更要件
   | change                        -- 実装の変更（作った時点の成果物から変更後の実装への差）
   | estimate                      -- 見積もり
-  | verification                  -- 検証の確かめた部分
+  | verification                  -- 検証：変更後のすべての振る舞いとルールについて、確かめたか、確かめないか
   | deviation (j : Justification)  -- 逸脱の理由一つ
 
 /-- 部分の話題。その部分を述べる事柄が答える、承認者の問い。 -/

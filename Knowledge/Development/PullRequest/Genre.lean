@@ -36,7 +36,7 @@ def PullRequest.Move.change : Move where
   answers t := t = PullRequest.Approver.Question.change ∨ t = PullRequest.Approver.Question.estimate
   style s := s.diction.Concrete ∧ s.format.Bulleted
 
-/-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。確かめたことと状態を表で示す。 -/
+/-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。変更後の振る舞いとルールを、確かめた・確かめないの状態つきで表に示す。 -/
 def PullRequest.Move.verification : Move where
   name := "検証"
   answers t := t = PullRequest.Approver.Question.verification
