@@ -36,13 +36,6 @@ def Reader.Fulfills (R : Reader) (w : Writer) (d : Document) : Prop :=
 def Document.Acceptable (w : Writer) (R : Reader) (d : Document) : Prop :=
   w.Faithful d ∧ R.Fulfills w d
 
-/-! ## 内容と役割 -/
-
-/-- 内容が役割に足りる。役割のどの目的についても、それが求める話題の事柄が内容にある。
-足りなければ、どう並べてどう書いても、その目的は果たせない。 -/
-def Role.Serves (r : Role) (c : Content) : Prop :=
-  ∀ g ∈ r.purposes, ∀ t, g.Needs t → ∃ p ∈ c.points, c.topic p = t
-
 /-! ## コスト
 
 種類に従って書き、種類を期待して読むこと、読者が知っていそうな語で書き、語彙を広げながら読むことは、
