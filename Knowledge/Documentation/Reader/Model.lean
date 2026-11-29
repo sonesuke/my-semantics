@@ -6,78 +6,58 @@ import Knowledge.Documentation.Writer.Model
 
 namespace Knowledge.Documentation
 
-/-- 語彙。語と概念の対応。 -/
-opaque Vocabulary : Type
-
-/-- 保持する命題や事例 -/
-opaque Beliefs : Type
-
-/-- 説明・判断・実行の能力 -/
-opaque Abilities : Type
-
-/-- 読者の頭の中。読み進めるにつれて変わる。誤解を含む状態も扱う。 -/
-structure Mind where
-  vocabulary : Vocabulary  -- 語と概念の対応
-  beliefs : Beliefs        -- 覚えている命題や事例
-  abilities : Abilities    -- 説明・判断・実行の能力
-
-/-- 目的。読後にできるようになってほしいこと。説明の再生に加え、新しい事例の判断や反例の識別を含む。 -/
-opaque Purpose : Type
-
-/-- `g.Needs t` は「目的 `g` を果たすには、話題 `t` について答えが要る」。
-話題は読む人が答えを知りたい問いなので、どの問いに答えが要るかは目的が決める。 -/
-opaque Purpose.Needs : Purpose → Topic → Prop
-
 /-- 操作。読む、調べる、前に戻る、推論するなど。 -/
 opaque Operation : Type
 
 /-! ## 読者 -/
 
-/-- 読者。目的、読む前の頭の中、閲覧条件のもとでの読み進め方と、その費用を持つ。
+/-- 読者。ある役割で読む人。読む前の頭の中のモデル、閲覧条件のもとでの読み進め方と、その費用を持つ。
+何のために読み、何に答えが要るかは役割（期待）が持ち、読者は実際に読む人の側を持つ。
 費用は、時間・語を調べる・誤解を補う・情報を探す・同時に保持するなどの負担を、一つの物差しで測ったもの。
-十分な応答には、情報不足のときの「判断できない」も含み得る。同じ文書から理解にも誤解にも進み得るので、
-読み進め方は関係にする。成功確率は、誤解や途中離脱も含めた分布のもとで理解に至る確率で、距離とは分けて評価する。 -/
+同じ文書から理解にも誤解にも進み得るので、読み進め方は関係にする。
+成功確率は、誤解や途中離脱も含めた分布のもとで理解に至る確率で、距離とは分けて評価する。 -/
 structure Reader where
-  purposes : List Purpose                           -- 目的
-  purposes_nonempty : purposes ≠ []                 -- 目的は空でない
-  sufficient : Mind → Purpose → Prop                -- sufficient K g：頭の中が K のとき、目的 g に十分に応答できる
-  initial : Mind                                    -- 読む前の頭の中
-  step : Document → Mind → Operation → Mind → Prop  -- step e K o K'：文書 e を読み、操作 o で頭の中が K から K' に変わる
-  stepCost : Mind → Operation → Mind → Nat          -- 操作一回の費用
+  role : Role                                                     -- 役割
+  initial : MentalModel                                           -- 読む前の頭の中のモデル
+  step : Document → MentalModel → Operation → MentalModel → Prop  -- step e K o K'：文書 e を読み、操作 o でモデルが K から K' に変わる
+  stepCost : MentalModel → Operation → MentalModel → Nat          -- 操作一回の費用
   expects : Genre → Prop                            -- 知っている文書の種類
   surprise : Nat                                    -- 知っている種類に従わない文書を読むときの費用
   successProbability : Document → Rat               -- 成功確率
+
+/-! ## 役割と内容をつなぐもの -/
+
+/-- 内容が役割に足りる。役割のどの目的についても、それが求める話題の事柄が内容にある。
+求める話題の事柄がなければ、どう並べてどう書いても、その目的は果たせない。
+内容は役割より後で定まるので、役割のファイルではなくここに置く。 -/
+def Role.Serves (r : Role) (c : Content) : Prop :=
+  ∀ g ∈ r.purposes, ∀ t, g.Needs t → ∃ p ∈ c.points, c.topic p = t
+
+/-- `K.Holds p` は「頭の中のモデル `K` が、事柄 `p` を持つ」。読み手に伝わったかどうかは、これで表す。
+事柄は内容の側で定まるので、頭の中のモデルのファイルではなくここに置く。 -/
+opaque MentalModel.Holds : MentalModel → Point → Prop
 
 namespace Reader
 
 variable (R : Reader)
 
-/-- 理解している。すべての目的について十分に応答できる。判定は目的の範囲に限る。 -/
-def Understands (K : Mind) : Prop :=
-  ∀ g ∈ R.purposes, R.sufficient K g
-
-/-- 内容が目的に足りる。読者のどの目的についても、それが求める話題の事柄が内容にある。
-求める話題の事柄がなければ、どう並べてどう書いても、その目的は果たせない。 -/
-def Serves (c : Content) : Prop :=
-  ∀ g ∈ R.purposes, ∀ t, g.Needs t → ∃ p ∈ c.points, c.topic p = t
-
 /-! ## 過程 -/
 
-/-- 過程。読む前の頭の中から、操作と変わった後の頭の中を順に並べたもの。 -/
-abbrev Process := List (Operation × Mind)
+/-- 過程。読む前の頭の中のモデルから、操作と変わった後のモデルを順に並べたもの。 -/
+abbrev Process := List (Operation × MentalModel)
 
-/-- 頭の中が `K` のときから、過程が文書 `e` のもとで読み進め方として成り立つ。 -/
-def Valid (e : Document) : Mind → Process → Prop
+/-- 頭の中のモデルが `K` のときから、過程が文書 `e` のもとで読み進め方として成り立つ。 -/
+def Valid (e : Document) : MentalModel → Process → Prop
   | _, [] => True
   | K, (o, K') :: ps => R.step e K o K' ∧ Valid e K' ps
 
-/-- 最後の頭の中 -/
-def last : Mind → Process → Mind
+/-- 最後の頭の中のモデル -/
+def last : MentalModel → Process → MentalModel
   | K, [] => K
   | _, (_, K') :: ps => last K' ps
 
-/-- 頭の中が `K` のときからの過程の費用。操作ごとの費用の和。 -/
-def cost : Mind → Process → Nat
+/-- 頭の中のモデルが `K` のときからの過程の費用。操作ごとの費用の和。 -/
+def cost : MentalModel → Process → Nat
   | _, [] => 0
   | K, (o, K') :: ps => R.stepCost K o K' + cost K' ps
 
@@ -90,9 +70,15 @@ noncomputable def genreCost (e : Document) : Nat :=
 noncomputable def totalCost (e : Document) (p : Process) : Nat :=
   R.cost R.initial p + R.genreCost e
 
-/-- 成功する。読む前の頭の中から読み進め方として成り立ち、最後に理解している。 -/
+/-- 成功する。読む前の頭の中のモデルから読み進め方として成り立ち、最後に役割の目的に十分に応答できる。 -/
 def Successful (e : Document) (p : Process) : Prop :=
-  R.Valid e R.initial p ∧ R.Understands (last R.initial p)
+  R.Valid e R.initial p ∧ R.role.Understands (last R.initial p)
+
+/-- 伝わる。読む前の頭の中のモデルから読み進め方として成り立つ過程があり、最後のモデルが、
+書き手の内容のどの事柄も持つ。書き手と文書の関係（意味を保つ）が文章そのものについて決まるのに対し、
+伝わるかは読み手の頭の中で決まる。同じ文書でも、語を知らない読み手には伝わらないことがある。 -/
+def Receives (w : Writer) (e : Document) : Prop :=
+  ∃ p, R.Valid e R.initial p ∧ ∀ q ∈ w.content.points, (last R.initial p).Holds q
 
 /-! ## 理解までの距離 -/
 

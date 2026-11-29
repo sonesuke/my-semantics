@@ -7,4 +7,6 @@
 - [文書](./Document/document.md) — どの種類の文書かと節（見出しと本文）・種類に従うこと
 - [文体](./Document/Style/style.md) — 言葉遣いと文の組み立て
 - [文書の種類](./Document/Genre/genre.md) — 働きと働きの並び・節をまたいだ文体・内容を節にする方針。提案書・PREP 法
-- [読者](./Reader/reader.md) — 読む過程、理解までの距離、種類への期待、目的が求める話題
+- [読者](./Reader/reader.md) — 役割で読む人・伝わること・理解までの距離・種類への期待
+- [役割](./Reader/Role/role.md) — 目的と、答えが要る問い（話題）
+- [頭の中のモデル](./Reader/MentalModel/mental-model.md) — 読み手が節を読み取って作るもの
