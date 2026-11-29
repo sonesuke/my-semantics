@@ -5,7 +5,6 @@ description: 提案書・PREP 法など。働きの並び（どの働きの節�
 tags: [documentation, genre, proposal, prep]
 sources:
   - resource: ./Model.lean
-  - resource: ./Move.lean
   - resource: ./Proposal.lean
   - resource: ./Prep.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
