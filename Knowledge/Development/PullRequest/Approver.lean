@@ -1,5 +1,5 @@
 import Knowledge.Development.Justification.Deviation
-import Knowledge.Documentation.Reader.Role.Model
+import Knowledge.Documentation.Model
 
 /-! # PRの承認者
 
@@ -115,5 +115,9 @@ noncomputable def PullRequest.Approver.purpose (c : CognitiveCost) (p : PullRequ
 /-- 承認者。PRの文書の読者の役割で、承認するかを判断する。 -/
 noncomputable def PullRequest.approver (c : CognitiveCost) (p : PullRequest) : Role :=
   ⟨[PullRequest.Approver.purpose c p], by simp⟩
+
+/-- 承認の費用。承認者が PR の文書を読む費用。逸脱の理由を読む費用は、文書の中の逸脱の理由の節を読む費用として表れる。 -/
+noncomputable def PullRequest.approvalCost (R : Reader) (d : Document) : Nat :=
+  R.totalCost d
 
 end Knowledge.Development
