@@ -16,7 +16,7 @@ opaque PullRequest.States : PullRequest → PullRequest.Approver.Part → Point 
 /-- 内容がPRを表す。伝えるべき部分のそれぞれを述べる事柄を含み、どの部分も述べない事柄を含まない。
 事柄の話題は、それが述べる部分の話題である。内容を書き手が選ぶのでなく、PRから決まるようにし、
 逸脱の理由を書かずに済ませられないようにする。内容を節にするのは書き手（意味を保つ、種類に従って書く）の仕事。 -/
-structure PullRequest.Describes (c : CognitiveCost) (p : PullRequest) (content : Content) : Prop where
+structure PullRequest.Describes (c : Developer) (p : PullRequest) (content : Content) : Prop where
   complete : ∀ x ∈ PullRequest.Approver.parts c p, ∃ q ∈ content.points,
     p.States x q ∧ q.topic = x.topic                             -- 部分ごとに、述べる事柄がある
   sound : ∀ q ∈ content.points, ∃ x ∈ PullRequest.Approver.parts c p,

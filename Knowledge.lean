@@ -4,8 +4,8 @@ import Knowledge.Development.Verification.Model
 import Knowledge.Development.Issue.Model
 import Knowledge.Development.PullRequest.Model
 import Knowledge.Development.Repository.Model
-import Knowledge.Development.Cost.Model
-import Knowledge.Development.Justification.Deviation
+import Knowledge.Development.Developer.Model
+import Knowledge.Development.Developer.Deviation
 import Knowledge.Development.PullRequest.Approver
 import Knowledge.Development.PullRequest.Genre
 import Knowledge.Development.PullRequest.Writer

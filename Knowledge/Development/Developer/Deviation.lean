@@ -1,4 +1,5 @@
-import Knowledge.Development.Cost.Model
+import Knowledge.Development.Developer.Model
+import Knowledge.Development.Repository.Model
 
 /-! # 逸脱のモデル
 
@@ -7,7 +8,7 @@ PRの理由は、既定路線との差を正当化する。 -/
 namespace Knowledge.Development
 
 /-- 既定路線。作った時点の成果物にIssueの変更要件をそのまま当て、実装が最小である成果物 `b`。 -/
-def PullRequest.DefaultMinimalImplementation (c : CognitiveCost) (p : PullRequest) (b : Artifact) :
+def PullRequest.DefaultMinimalImplementation (c : Developer) (p : PullRequest) (b : Artifact) :
     Prop :=
   b.requirements = p.issue.changeRequest.requirements p.base.requirements ∧
     b.behaviors = p.issue.changeRequest.behaviors p.base.behaviors ∧
@@ -15,11 +16,11 @@ def PullRequest.DefaultMinimalImplementation (c : CognitiveCost) (p : PullReques
     b.MinimalImplementation c
 
 /-- 見積もりが正確。既定路線の成果物があり、その費用が見積もりと一致する。承認では、これを判断する。 -/
-def PullRequest.EstimateAccurate (c : CognitiveCost) (p : PullRequest) : Prop :=
+def PullRequest.EstimateAccurate (c : Developer) (p : PullRequest) : Prop :=
   ∃ b, p.DefaultMinimalImplementation c b ∧ b.ruleImplementationCost c = p.body.estimate
 
 /-- 見積もりを超える。結果のルールと実装の費用が、既定路線の見積もりより大きい。 -/
-def PullRequest.OverEstimate (c : CognitiveCost) (p : PullRequest) : Prop :=
+def PullRequest.OverEstimate (c : Developer) (p : PullRequest) : Prop :=
   p.body.estimate < p.result.ruleImplementationCost c
 
 /-- 範囲を変えた理由。変えていなければない。 -/
@@ -29,7 +30,7 @@ def PullRequest.Scope.justifications : PullRequest.Scope → List Justification
 
 /-- 見積もりが正確で見積もりを超えないPRは、既定路線より費用が大きくならない。
 範囲を変えていれば、既定路線より小さくなることもある。 -/
-theorem PullRequest.cost_le_default (c : CognitiveCost) (p : PullRequest)
+theorem PullRequest.cost_le_default (c : Developer) (p : PullRequest)
     (hacc : p.EstimateAccurate c) (hover : ¬p.OverEstimate c) :
     ∀ b, p.DefaultMinimalImplementation c b →
       p.result.ruleImplementationCost c ≤ b.ruleImplementationCost c := by
@@ -58,7 +59,7 @@ theorem Artifact.mergeAll_append_singleton (a : Artifact) (ps : List PullRequest
 
 /-- マージしたどのPRも見積もりが正確で見積もりを超えなければ、どの時点でも、その時点の成果物の費用は、
 直前にマージしたPRの既定路線より大きくならない。リポジトリはPRの積み重ねなので、常に保たれる。 -/
-theorem Repository.cost_le_default (c : CognitiveCost) (s : Repository)
+theorem Repository.cost_le_default (c : Developer) (s : Repository)
     (h : ∀ p ∈ s.merged, p.1.EstimateAccurate c ∧ ¬p.1.OverEstimate c) :
     ∀ ps p qs, s.merged = ps ++ p :: qs →
       ∀ b, p.1.DefaultMinimalImplementation c b →
@@ -70,7 +71,7 @@ theorem Repository.cost_le_default (c : CognitiveCost) (s : Repository)
 
 open Classical in
 /-- 逸脱。既定路線との差のうち、承認で理由を読まなければならないもの。 -/
-noncomputable def PullRequest.deviations (c : CognitiveCost) (p : PullRequest) : List Justification :=
+noncomputable def PullRequest.deviations (c : Developer) (p : PullRequest) : List Justification :=
   p.body.scope.justifications ++
     p.body.verification.uncovered ++
     (if p.OverEstimate c then [p.body.implementationJustification] else [])

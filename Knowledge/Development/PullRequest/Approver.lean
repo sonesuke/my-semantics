@@ -1,4 +1,4 @@
-import Knowledge.Development.Justification.Deviation
+import Knowledge.Development.Developer.Deviation
 import Knowledge.Documentation.Theorems
 
 /-! # PRの承認者
@@ -35,7 +35,8 @@ def PullRequest.Approver.Question.added : Topic := ⟨"Issueにないのに、�
 /-- 実装をどう変えたか（`base` から `implementations` への差） -/
 def PullRequest.Approver.Question.change : Topic := ⟨"実装をどう変えたか"⟩
 
-/-- 費用はどれくらいと見積もったか（`estimate`）。実装の理由が要るかどうかの基準。水増しを確かめられるよう、いつも問う。 -/
+/-- 費用はどれくらいと見積もったか（`estimate`）。開発者たちがこれから読むルールと実装の費用の、既定路線での見積もり。
+実装の理由が要るかどうかの基準になる。開発者たちの費用を守るため、水増しを確かめられるよう、いつも問う。 -/
 def PullRequest.Approver.Question.estimate : Topic := ⟨"費用はどれくらいと見積もったか"⟩
 
 /-- 動作を保証するために、何を確かめないといけないのか（`verification` の範囲：変更後のすべての振る舞いとルール） -/
@@ -53,7 +54,7 @@ def PullRequest.Approver.Question.rescopeReason : Topic := ⟨"なぜ範囲を�
 /-- なぜ確かめなくてよいのか。確かめなかったものごとの理由。 -/
 def PullRequest.Approver.Question.unverifiedReason : Topic := ⟨"なぜ確かめなくてよいのか"⟩
 
-/-- なぜ見積もりを超えてよいのか。実装の費用が見積もりを超えたときの理由。 -/
+/-- なぜ見積もりを超えてよいのか。開発者たちが読むルールと実装の費用が、見積もりを超えたときの理由。 -/
 def PullRequest.Approver.Question.overrunReason : Topic := ⟨"なぜ見積もりを超えてよいのか"⟩
 
 /-! ## PRの部分
@@ -98,7 +99,7 @@ def PullRequest.Approver.Part.topic : PullRequest.Approver.Part → Topic
 open Classical in
 /-- 承認者が読まなければならない部分。引き受けなかった部分・足した部分・確かめない部分がなくても、ないことを伝える。
 外れてよい理由は、承認で読まなければならないもの（`PullRequest.deviations`）をすべて、どの外れ方の理由かを分けて含む。 -/
-noncomputable def PullRequest.Approver.parts (c : CognitiveCost) (p : PullRequest) : List PullRequest.Approver.Part :=
+noncomputable def PullRequest.Approver.parts (c : Developer) (p : PullRequest) : List PullRequest.Approver.Part :=
   [.title, .approval, .requested, .covered, .uncovered, .added, .change, .estimate,
     .verificationScope, .verified, .unverified] ++
     p.body.scope.justifications.map .rescopeReason ++
@@ -109,12 +110,18 @@ noncomputable def PullRequest.Approver.parts (c : CognitiveCost) (p : PullReques
 
 /-- 承認するかを判断する目的。PRの伝えるべき部分の話題に、答えが要る。
 外れ方があれば、その理由の問いが加わるので、PRに依存する。 -/
-noncomputable def PullRequest.Approver.purpose (c : CognitiveCost) (p : PullRequest) : Purpose where
+noncomputable def PullRequest.Approver.purpose (c : Developer) (p : PullRequest) : Purpose where
   needs t := ∃ x ∈ PullRequest.Approver.parts c p, x.topic = t
 
-/-- 承認者。PRの文書の読者の役割で、承認するかを判断する。 -/
-noncomputable def PullRequest.approver (c : CognitiveCost) (p : PullRequest) : Role :=
+/-- 承認者。PRの文書の読者の役割で、承認するかを判断する。これからコードを読む開発者 `c` のゲートキーパーで、
+この変更を入れても開発者たちの読む費用が不当に増えないかを、開発者たちに代わって判断する。 -/
+noncomputable def PullRequest.approver (c : Developer) (p : PullRequest) : Role :=
   ⟨[PullRequest.Approver.purpose c p], by simp⟩
+
+/-- 承認者として読む。役割が承認者で、読む前の頭の中のモデルが、作った時点の成果物のルールを覚えた開発者のモデルである。
+承認者も開発者の一人で、リポジトリのルールを知った上で PR の文書を読む。 -/
+noncomputable def PullRequest.ReadsAsApprover (R : Reader) (c : Developer) (p : PullRequest) : Prop :=
+  R.role = PullRequest.approver c p ∧ R.initial = c.learned p.base.rules
 
 /-- 承認の費用。承認者が PR の文書を読む費用。逸脱の理由を読む費用は、文書の中の逸脱の理由の節を読む費用として表れる。 -/
 noncomputable def PullRequest.approvalCost (R : Reader) (d : Document) : Nat :=
@@ -124,9 +131,10 @@ noncomputable def PullRequest.approvalCost (R : Reader) (d : Document) : Nat :=
 
 承認する価値があるか。リポジトリの費用の減りを、承認の費用で割ったもの。 -/
 
-/-- ROI。分子は、PRの価値 1 と、見積もりより減った費用の `reads` 回分の和。分母は承認の費用。
+/-- ROI。承認者が一度払う費用に対して、開発者たちが読むたびに減る費用を比べる。
+分子は、PRの価値 1 と、見積もりより減った開発者の費用の `reads` 回分の和。分母は承認の費用。
 価値を 1 に固定するのは、動かせると差の項を好きなだけ希薄にできるため。 -/
-noncomputable def PullRequest.roi (c : CognitiveCost) (reads : Nat) (R : Reader) (d : Document) (p : PullRequest) : Rat :=
+noncomputable def PullRequest.roi (c : Developer) (reads : Nat) (R : Reader) (d : Document) (p : PullRequest) : Rat :=
   let resultCost := p.result.ruleImplementationCost c
   ((1 : Int) + reads * ((p.body.estimate : Int) - resultCost) : Int) / (PullRequest.approvalCost R d : Rat)
 
@@ -136,7 +144,7 @@ theorem PullRequest.approvalCost_pos (R : Reader) {d : Document} (h : d.sections
   R.totalCost_pos h
 
 /-- 見積もりを超えないPRは、ROIが正になる。 -/
-theorem PullRequest.roi_pos (c : CognitiveCost) (reads : Nat) (R : Reader) {d : Document} (p : PullRequest)
+theorem PullRequest.roi_pos (c : Developer) (reads : Nat) (R : Reader) {d : Document} (p : PullRequest)
     (h : ¬p.OverEstimate c) (hd : d.sections ≠ []) : 0 < p.roi c reads R d := by
   have hle : p.result.ruleImplementationCost c ≤ p.body.estimate := Nat.not_lt.mp h
   have hnum : (0 : Int) < 1 + reads * ((p.body.estimate : Int) - p.result.ruleImplementationCost c) := by
