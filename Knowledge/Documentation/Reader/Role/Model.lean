@@ -9,11 +9,9 @@ structure Topic where
   name : String  -- 名前
 deriving Inhabited
 
-/-- 目的。読後にできるようになってほしいこと。説明の再生に加え、新しい事例の判断や反例の識別を含む。 -/
-opaque Purpose : Type
-
-/-- `g.Needs t` は「目的 `g` を果たすには、話題 `t` について答えが要る」。 -/
-opaque Purpose.Needs : Purpose → Topic → Prop
+/-- 目的。読後にできるようになってほしいこと。目的を果たすのに答えが要る話題を持つ。 -/
+structure Purpose where
+  needs : Topic → Prop  -- needs t：目的を果たすには、話題 t について答えが要る
 
 /-- 役割。読み手に期待される目的。 -/
 structure Role where

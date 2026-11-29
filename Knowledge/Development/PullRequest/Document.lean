@@ -172,4 +172,36 @@ theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest
       PullRequest.Topic.scope, PullRequest.Topic.change, PullRequest.Topic.estimate, PullRequest.Topic.verification,
       PullRequest.Topic.deviation] at hp
 
+/-! ## 承認者 -/
+
+/-- 承認するかを判断する目的。PRの伝えるべき部分の話題に、答えが要る。
+逸脱があれば「外れてよい理由」が加わるので、PRに依存する。 -/
+noncomputable def PullRequest.approval (c : CognitiveCost) (p : PullRequest) : Purpose where
+  needs t := ∃ x ∈ p.parts c, x.topic = t
+
+/-- 承認者。PRの文書の読者の役割で、承認するかを判断する。 -/
+noncomputable def PullRequest.approver (c : CognitiveCost) (p : PullRequest) : Role :=
+  ⟨[PullRequest.approval c p], by simp⟩
+
+/-- PRを表す内容を理解したモデルは、承認者の目的を果たせる。内容が伝えるべき部分ごとに、その話題に答える事柄を持つので、
+それを理解すれば、承認者が必要とする話題を網羅する。 -/
+theorem PullRequest.Describes.fulfilled {c : CognitiveCost} {p : PullRequest} {content : Content}
+    (h : p.Describes c content) {K : MentalModel} (hu : K.Understands (PullRequest.writer content)) :
+    (PullRequest.approver c p).Fulfilled K := by
+  intro g hg t ht
+  simp only [PullRequest.approver, List.mem_cons, List.not_mem_nil, or_false] at hg
+  subst hg
+  obtain ⟨x, hx, rfl⟩ := ht
+  obtain ⟨q, hq, _, htop⟩ := h.complete x hx
+  exact ⟨q, hu q hq, htop⟩
+
+/-- PRを表す内容を理解できる承認者は、目的を果たせる。読み終えたモデルが内容を理解していれば、
+受け入れの条件の「目的を果たせる」が成り立つ。 -/
+theorem PullRequest.Describes.fulfills {c : CognitiveCost} {p : PullRequest} {content : Content}
+    {sections : List Section} (h : p.Describes c content) {R : Reader} (hr : R.role = PullRequest.approver c p)
+    (hk : ∃ K, R.reads (PullRequest.document sections) K ∧ K.Understands (PullRequest.writer content)) :
+    R.Fulfills (PullRequest.writer content) (PullRequest.document sections) := by
+  obtain ⟨K, hrd, hu⟩ := hk
+  exact ⟨K, hrd, hu, hr ▸ h.fulfilled hu⟩
+
 end Knowledge.Development
