@@ -9,19 +9,16 @@ namespace Knowledge.Development
 中身（何を言っているか）は扱わない。 -/
 opaque Proposition : Type
 
-/-- 要件。葉の命題を、論理結合子でつないだ論理式。要件が満たされたかは、振る舞いに置き換えずに、要件の言葉で書く。
-上の要件（「使いやすくする」など）は、下に分けていくと、どこかで葉の命題に行き着く。 -/
+/-- 要件。葉の命題か、下の要件にいくつかに分けたもの。分けた要件は、下の要件がすべて成り立つときに成り立つ。
+上の要件（「使いやすくする」など）は、下に分けていくと、どこかで葉の命題に行き着く。
+要件が満たされたかは、振る舞いに置き換えずに、要件の言葉で書く。 -/
 inductive Requirement where
-  | atom (p : Proposition)            -- 葉の命題（要件一つ）
-  | and (r₁ r₂ : Requirement)         -- かつ
-  | or (r₁ r₂ : Requirement)          -- または
-  | not (r : Requirement)             -- でない
+  | atom (p : Proposition)          -- 葉の命題（要件一つ）
+  | all (parts : List Requirement)  -- 下の要件に分けたもの（すべてのかつ）
 
 /-- 葉の要件（要件一つ）の並び。 -/
 def Requirement.atoms : Requirement → List Proposition
   | .atom p => [p]
-  | .and r₁ r₂ => r₁.atoms ++ r₂.atoms
-  | .or r₁ r₂ => r₁.atoms ++ r₂.atoms
-  | .not r => r.atoms
+  | .all parts => (parts.attach.map fun ⟨r, _⟩ => r.atoms).flatten
 
 end Knowledge.Development

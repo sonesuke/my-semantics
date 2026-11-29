@@ -19,7 +19,7 @@ structure Rule where
 
 /-- 成果物。開発者が作り、保守するもの。設計ルールも含める。 -/
 structure Artifact where
-  requirements : List Requirement        -- 取り込まれた要件
+  requirements : List Requirement        -- 取り込まれた要件（すべてのかつ。要素一つが取り込みの単位）
   behaviors : List Behavior              -- 振る舞い
   implementations : List Implementation  -- 実装
   rules : List Rule                      -- 設計ルール
@@ -27,12 +27,10 @@ structure Artifact where
 /-- `p.Holds a` は「葉の命題 `p` が、成果物 `a` で成り立つ」。成果物が要件を持つので、成果物の後に置く。 -/
 opaque Proposition.Holds : Proposition → Artifact → Prop
 
-/-- 要件が成り立つ。論理式を、成果物で評価する。上の要件が成り立つかは、葉の真偽から論理で決まる。 -/
-def Requirement.Holds : Requirement → Artifact → Prop
-  | .atom p, a => p.Holds a
-  | .and r₁ r₂, a => r₁.Holds a ∧ r₂.Holds a
-  | .or r₁ r₂, a => r₁.Holds a ∨ r₂.Holds a
-  | .not r, a => ¬r.Holds a
+/-- 要件が成り立つ。葉の命題がすべて成り立つ。要件は分けても、成果物の要件の並びも、すべてのかつなので、
+どの要件も、葉の命題がすべて成り立つことに帰着する。 -/
+def Requirement.Holds (r : Requirement) (a : Artifact) : Prop :=
+  ∀ p ∈ r.atoms, p.Holds a
 
 /-- 正しい。どの要件も成果物で成り立ち、どの振る舞いも実装全体が実現する。 -/
 def Artifact.Correct (a : Artifact) : Prop :=
