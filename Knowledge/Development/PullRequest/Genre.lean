@@ -25,12 +25,13 @@ def PullRequest.Move.decision : Move where
   style s := s.constructions.Requesting ∧ s.constructions.YesNo ∧ s.diction.NoNewWords
 
 /-- 範囲。承認したら何を受け入れるかの境界を示す。Issueが求めていること、そのうち引き受けたもの、
-引き受けなかったもの、Issueになく足したものを示す。具体的に、箇条書きで書く。 -/
+引き受けなかったもの、Issueになく足したものを、要件ごとの表で示す（出どころと、引き受けたかを列にする）。
+表のセルは短く書き、補足は表の外に出す。具体的に書く。 -/
 def PullRequest.Move.scope : Move where
   name := "範囲"
   answers t := t = PullRequest.Approver.Question.requested ∨ t = PullRequest.Approver.Question.covered ∨
     t = PullRequest.Approver.Question.uncovered ∨ t = PullRequest.Approver.Question.added
-  style s := s.diction.Concrete ∧ s.format.Bulleted
+  style s := s.diction.Concrete ∧ s.format.Tabular ∧ s.format.ShortCells
 
 /-- 変更。実装の変更の要点を、対象ごとの表で示す。表のセルは短く書き、補足は表の外に出す。
 見積もりは実装の費用の基準なので、ここで示す。具体的に書く。 -/
