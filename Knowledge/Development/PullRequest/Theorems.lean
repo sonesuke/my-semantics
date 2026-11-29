@@ -18,19 +18,19 @@ theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest
     (hd : p.deviations c ≠ []) :
     PullRequest.Move.deviation.name ∈ sections.map (·.heading) := by
   obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil _ hd
-  have hx : PullRequest.Part.deviation j ∈ p.parts c := by simp [PullRequest.parts, hj]
+  have hx : PullRequest.Approver.Part.deviation j ∈ PullRequest.Approver.parts c p := by simp [PullRequest.Approver.parts, hj]
   obtain ⟨q, hq, _, htop⟩ := h.complete _ hx
   obtain ⟨s, hs, hqs⟩ := hf.1 q hq
   obtain ⟨m, ⟨hm, hname⟩, hp⟩ := hc.2.2.2.2 s hs q hqs
-  simp only [htop, PullRequest.Part.topic] at hp
+  simp only [htop, PullRequest.Approver.Part.topic] at hp
   simp only [PullRequest.document, PullRequest.genre, List.mem_cons, List.not_mem_nil, or_false] at hm
   refine List.mem_map.mpr ⟨s, hs, ?_⟩
   rw [← hname]
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl <;> first | rfl |
     simp [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope,
-      PullRequest.Move.change, PullRequest.Move.verification, PullRequest.Topic.summary, PullRequest.Topic.approval,
-      PullRequest.Topic.scope, PullRequest.Topic.change, PullRequest.Topic.estimate, PullRequest.Topic.verification,
-      PullRequest.Topic.deviation] at hp
+      PullRequest.Move.change, PullRequest.Move.verification, PullRequest.Approver.Question.summary, PullRequest.Approver.Question.approval,
+      PullRequest.Approver.Question.scope, PullRequest.Approver.Question.change, PullRequest.Approver.Question.estimate, PullRequest.Approver.Question.verification,
+      PullRequest.Approver.Question.deviation] at hp
 
 /-- PRを表す内容を理解したモデルは、承認者の目的を果たせる。内容が伝えるべき部分ごとに、その話題に答える事柄を持つので、
 それを理解すれば、承認者が必要とする話題を網羅する。 -/
