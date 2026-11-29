@@ -18,4 +18,7 @@ opaque Format.Bulleted : Format → Prop
 /-- 表である。項目ごとに同じ観点の値を並べて示す。 -/
 opaque Format.Tabular : Format → Prop
 
+/-- 表のセルが短い。セルには短い言葉だけを書き、補足は表の外に出す。セルの中に長く書くと、表が読みにくくなる。 -/
+opaque Format.ShortCells : Format → Prop
+
 end Knowledge.Documentation

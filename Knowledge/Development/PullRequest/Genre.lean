@@ -38,12 +38,13 @@ def PullRequest.Move.change : Move where
   answers t := t = PullRequest.Approver.Question.change ∨ t = PullRequest.Approver.Question.estimate
   style s := s.diction.Concrete ∧ s.format.Bulleted
 
-/-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。確かめないといけない範囲（変更後の振る舞いとルール）を、確かめた・確かめないの状態つきで表に示す。 -/
+/-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。確かめないといけない範囲（変更後の振る舞いとルール）を、確かめた・確かめないの状態つきで表に示す。
+表のセルは短く書き、補足は表の外に出す。 -/
 def PullRequest.Move.verification : Move where
   name := "検証"
   answers t := t = PullRequest.Approver.Question.verificationScope ∨ t = PullRequest.Approver.Question.verified ∨
     t = PullRequest.Approver.Question.unverified
-  style s := s.diction.Concrete ∧ s.constructions.Connective ∧ s.format.Tabular
+  style s := s.diction.Concrete ∧ s.constructions.Connective ∧ s.format.Tabular ∧ s.format.ShortCells
 
 /-- 逸脱の理由。既定路線から外れてよい理由を示す（範囲・確かめない部分・見積もりの超過）。つながりを示し、理由を一つずつ箇条書きで書く。
 逸脱がないPRもあるので、省いてよい。 -/
