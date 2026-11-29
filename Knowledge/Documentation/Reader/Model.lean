@@ -1,4 +1,4 @@
-import Knowledge.Documentation.Document.Model
+import Knowledge.Documentation.Writer.Model
 
 /-! # 読者のモデル
 
@@ -114,9 +114,9 @@ def DistanceLe (e₁ e₂ : Document) : Prop :=
 def DistanceLt (e₁ e₂ : Document) : Prop :=
   ∃ n, R.Within e₁ n ∧ ¬R.Within e₂ n
 
-/-- 優先する。内容が同じで、どちらも意味を保ち、読者 `R` にとって `d₁` の方が理解までの距離が小さい。 -/
-def Prefers (d₁ d₂ : Document) : Prop :=
-  d₁.content = d₂.content ∧ d₁.Faithful ∧ d₂.Faithful ∧ R.DistanceLt d₁ d₂
+/-- 優先する。同じ書き手の内容について、どちらも意味を保ち、読者 `R` にとって `d₁` の方が理解までの距離が小さい。 -/
+def Prefers (w : Writer) (d₁ d₂ : Document) : Prop :=
+  w.Faithful d₁ ∧ w.Faithful d₂ ∧ R.DistanceLt d₁ d₂
 
 end Reader
 

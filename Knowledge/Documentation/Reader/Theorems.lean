@@ -43,14 +43,14 @@ theorem within_sub_of_cost_sub (e e' : Document) (ε : Nat)
   obtain ⟨q, hq, hle⟩ := h p hp
   exact ⟨q, hq, by omega⟩
 
-/-- 費用を一様に減らす書き換えで、`ε > 0`、`e` に理解できる経路があり、内容が同じで意味を保つなら、
+/-- 費用を一様に減らす書き換えで、`ε > 0`、`e` に理解できる経路があり、どちらも同じ書き手の内容について意味を保つなら、
 書き換えた `e'` を優先する。 -/
-theorem prefers_of_cost_sub (e e' : Document) (ε : Nat) (hε : 0 < ε)
-    (hc : e'.content = e.content) (hfe : e.Faithful) (hfe' : e'.Faithful) (hr : R.Reachable e)
+theorem prefers_of_cost_sub (w : Writer) (e e' : Document) (ε : Nat) (hε : 0 < ε)
+    (hfe : w.Faithful e) (hfe' : w.Faithful e') (hr : R.Reachable e)
     (h : ∀ p, R.Successful e p →
       ∃ q, R.Successful e' q ∧ R.totalCost e' q + ε ≤ R.totalCost e p) :
-    R.Prefers e' e := by
-  refine ⟨hc, hfe', hfe, ?_⟩
+    R.Prefers w e' e := by
+  refine ⟨hfe', hfe, ?_⟩
   obtain ⟨n, hn, hmin⟩ := Nat.exists_least (R.Within e) hr
   have hε' : ε ≤ n := by
     obtain ⟨p, hp, hpn⟩ := hn

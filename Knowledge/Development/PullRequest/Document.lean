@@ -1,5 +1,5 @@
 import Knowledge.Development.Justification.Deviation
-import Knowledge.Documentation.Document.Model
+import Knowledge.Documentation.Writer.Model
 
 /-! # PRの文書
 
@@ -93,23 +93,27 @@ def PullRequest.genre : Genre where
   style ss := Diction.NoRephrasing (ss.map (·.diction))
   place := PullRequest.place
 
-/-- PRの文書。種類をPRの文書の種類に固定し、内容と節の並びだけを決める。 -/
-def PullRequest.document (content : Content) (sections : List Section) : Document :=
-  ⟨content, PullRequest.genre, sections⟩
+/-- PRの文書。PRの文書の種類の文書として出し、節の並びだけを決める。 -/
+def PullRequest.document (sections : List Section) : Document :=
+  ⟨PullRequest.genre, sections⟩
+
+/-- PRの書き手。PRの文書の種類に従い、伝えたいことだけを決める。 -/
+def PullRequest.writer (content : Content) : Writer :=
+  ⟨content, PullRequest.genre⟩
 
 /-- 検算。逸脱がなければ、逸脱の理由の節を省いてよい。 -/
-example (c : Content) (ss : List Section) (h : ss.map (·.heading) = ["要約", "判断してほしいこと", "範囲", "変更", "検証"]) :
-    (PullRequest.document c ss).Ordered := by
+example (ss : List Section) (h : ss.map (·.heading) = ["要約", "判断してほしいこと", "範囲", "変更", "検証"]) :
+    (PullRequest.document ss).Ordered := by
   simp only [Document.Ordered, PullRequest.document, PullRequest.genre, h]; decide
 
 /-- 検算。検証の節は省けない。 -/
-example (c : Content) (ss : List Section) (h : ss.map (·.heading) = ["要約", "判断してほしいこと", "範囲", "変更"]) :
-    ¬(PullRequest.document c ss).Ordered := by
+example (ss : List Section) (h : ss.map (·.heading) = ["要約", "判断してほしいこと", "範囲", "変更"]) :
+    ¬(PullRequest.document ss).Ordered := by
   simp only [Document.Ordered, PullRequest.document, PullRequest.genre, h]; decide
 
 /-- 検算。判断は範囲より前に置く。 -/
-example (c : Content) (ss : List Section) (h : ss.map (·.heading) = ["要約", "範囲", "判断してほしいこと", "変更", "検証"]) :
-    ¬(PullRequest.document c ss).Ordered := by
+example (ss : List Section) (h : ss.map (·.heading) = ["要約", "範囲", "判断してほしいこと", "変更", "検証"]) :
+    ¬(PullRequest.document ss).Ordered := by
   simp only [Document.Ordered, PullRequest.document, PullRequest.genre, h]; decide
 
 /-! ## 文書がPRを表す -/
@@ -144,27 +148,27 @@ noncomputable def PullRequest.parts (c : CognitiveCost) (p : PullRequest) : List
 
 /-- 内容がPRを表す。伝えるべき部分のそれぞれを述べる事柄を含み、どの部分も述べない事柄を含まない。
 事柄の話題は、それが述べる部分の話題である。内容を書き手が選ぶのでなく、PRから決まるようにし、
-逸脱の理由を書かずに済ませられないようにする。内容を節にするのは文書（意味を保つ、種類に従う）の仕事。 -/
+逸脱の理由を書かずに済ませられないようにする。内容を節にするのは書き手（意味を保つ、種類に従って書く）の仕事。 -/
 structure PullRequest.Describes (c : CognitiveCost) (p : PullRequest) (content : Content) : Prop where
   complete : ∀ x ∈ p.parts c, ∃ q ∈ content.points,
     p.States x q ∧ content.topic q = x.topic                     -- 部分ごとに、述べる事柄がある
   sound : ∀ q ∈ content.points, ∃ x ∈ p.parts c,
     p.States x q ∧ content.topic q = x.topic                     -- どの事柄も、どれかの部分を述べる
 
-/-- 逸脱があるPRを表す内容を、意味を保ち種類に従って節にした文書には、逸脱の理由の節がある。
+/-- 逸脱があるPRを表す内容を、書き手が意味を保ち種類に従って節にした文書には、逸脱の理由の節がある。
 種類では省いてよい節が、PRを表すことで必須になる。 -/
 theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest} {content : Content}
     {sections : List Section} (h : p.Describes c content)
-    (hf : (PullRequest.document content sections).Faithful)
-    (hc : (PullRequest.document content sections).Conforms)
+    (hf : (PullRequest.writer content).Faithful (PullRequest.document sections))
+    (hc : (PullRequest.writer content).Follows (PullRequest.document sections))
     (hd : p.deviations c ≠ []) :
     PullRequest.Move.deviation.name ∈ sections.map (·.heading) := by
   obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil _ hd
   have hx : PullRequest.Part.deviation j ∈ p.parts c := by simp [PullRequest.parts, hj]
   obtain ⟨q, hq, _, htop⟩ := h.complete _ hx
   obtain ⟨s, hs, hqs⟩ := hf.1 q hq
-  obtain ⟨m, ⟨_, hname⟩, hp⟩ := hc.2.2.2 s hs q hqs
-  simp only [PullRequest.document, PullRequest.genre, htop, PullRequest.Part.topic] at hp
+  obtain ⟨m, ⟨_, hname⟩, hp⟩ := hc.2.2 s hs q hqs
+  simp only [PullRequest.writer, PullRequest.document, PullRequest.genre, htop, PullRequest.Part.topic] at hp
   refine List.mem_map.mpr ⟨s, hs, ?_⟩
   rw [← hname]
   simp [PullRequest.place, PullRequest.Topic.summary, PullRequest.Topic.approval, PullRequest.Topic.scope,

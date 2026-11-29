@@ -1,4 +1,4 @@
-import Knowledge.Documentation.Document.Content.Model
+import Knowledge.Documentation.Writer.Content.Model
 import Knowledge.Documentation.Document.Style.Model
 
 /-! # 文書の種類のモデル -/

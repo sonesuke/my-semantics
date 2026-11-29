@@ -18,4 +18,5 @@ import Knowledge.Documentation.Document.Genre.Proposal
 import Knowledge.Documentation.Document.Genre.Prep
 import Knowledge.Documentation.Reader.Model
 import Knowledge.Documentation.Reader.Theorems
-import Knowledge.Documentation.Document.Content.Model
+import Knowledge.Documentation.Writer.Content.Model
+import Knowledge.Documentation.Writer.Model
