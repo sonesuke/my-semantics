@@ -6,13 +6,22 @@ import Knowledge.Development.PullRequest.Model
 
 namespace Knowledge.Development
 
+/-- 親 Issue のブランチ。main から分かれた時点の成果物と、そこに積み重ねた子の PR の履歴を持つ。
+大きな親 Issue は自分のブランチを持ち、子の PR をそこに集め、最後に親の PR で main に入れる。
+途中の状態を main に入れず、親の PR の承認で必ず振り返るため。 -/
+structure Branch where
+  issue : Issue                        -- このブランチの親 Issue
+  start : Artifact                     -- main から分かれた時点の成果物
+  merged : List PullRequest.Approved   -- 子の PR のマージの履歴（古い順）
+
 /-- リポジトリ状態。今の成果物も、IssueとPRの状態も持たず、最初の成果物とマージの履歴から求める。
 状態を別に持つと、履歴と食い違い得るため。 -/
 structure Repository where
   initial : Artifact                  -- 最初の成果物
-  merged : List PullRequest.Approved  -- マージの履歴（古い順）
+  merged : List PullRequest.Approved  -- main のマージの履歴（古い順）
   issues : List Issue                 -- 作られたすべてのIssue
   pullRequests : List PullRequest     -- 作られたすべてのPR
+  branches : List Branch              -- 親 Issue のブランチ
 
 /-- 成果物 `a` に、PRを順にマージした後の成果物。 -/
 def Artifact.mergeAll (a : Artifact) : List PullRequest.Approved → Artifact
@@ -25,7 +34,16 @@ def Artifact.Mergeable (a : Artifact) : List PullRequest.Approved → Prop
   | [] => True
   | p :: ps => p.1.Applicable a ∧ p.1.result.Mergeable ps
 
-/-- 今の成果物 -/
+/-- ブランチの今の成果物。分かれた時点の成果物に、子の PR を順にマージしたもの。
+子の Issue が済んだか・Blocked かは、この成果物に対して決まる。 -/
+def Branch.artifact (b : Branch) : Artifact :=
+  b.start.mergeAll b.merged
+
+/-- ブランチの履歴が一貫している。どの子の PR も、その時点のブランチの成果物に適用可能である。 -/
+def Branch.Consistent (b : Branch) : Prop :=
+  b.start.Mergeable b.merged
+
+/-- 今の成果物（main） -/
 def Repository.artifact (s : Repository) : Artifact :=
   s.initial.mergeAll s.merged
 

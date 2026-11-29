@@ -69,7 +69,7 @@ opaque PullRequest.ReferencesByNumber : Diction → Prop
 判断してほしいことは要約の直後に置き、レビュアーが何を判断するために読むのかを先に知らせる。
 逸脱の理由は逸脱があるときだけ、最後に置く。Issueと同じ語を使い、言い直さない。
 全体に箇条書きを使って構造的に書く。PRやIssueを番号で参照する節は箇条書きにする。GitHubが番号を展開するので、
-地の文の中に書くと文書が長くなるため。 -/
+地の文の中に書くと文書が長くなるため。表の中の番号は展開されないので、表で参照するなら中身を添える（親の PR の文書）。 -/
 def PullRequest.genre : Genre where
   moves :=
     [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope, PullRequest.Move.change,

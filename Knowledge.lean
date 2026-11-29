@@ -11,6 +11,7 @@ import Knowledge.Development.PullRequest.Approver
 import Knowledge.Development.PullRequest.Genre
 import Knowledge.Development.PullRequest.Writer
 import Knowledge.Development.PullRequest.Theorems
+import Knowledge.Development.PullRequest.Parent
 import Knowledge.Documentation.Document.Style.Model
 import Knowledge.Documentation.Document.Style.Format
 import Knowledge.Documentation.Document.Style.Diction
