@@ -93,6 +93,19 @@ theorem PullRequest.delivers_iff_resolves (p : PullRequest) (h : ¬p.Rescoped) :
   simp [PullRequest.Delivers, PullRequest.Resolves, PullRequest.result, PullRequest.changeRequest,
     Artifact.ChangeRequest.apply, PullRequest.Scope.changeRequest, hs]
 
+/-- 届けるなら、引き受けた変更要件の提案する要件は、変更後の成果物で成り立つ。 -/
+theorem PullRequest.Delivers.proposed_holds {p : PullRequest} (h : p.Delivers)
+    {r : Requirement} (hr : r ∈ p.changeRequest.proposed) : r.Holds p.result :=
+  h.1.1 r (p.changeRequest.proposed_mem_apply p.base p.implementations hr)
+
+/-- 解決するなら、Issue が提案する要件は、変更後の成果物で成り立つ。 -/
+theorem PullRequest.Resolves.requirements_hold {p : PullRequest} (h : p.Resolves)
+    {r : Requirement} (hr : r ∈ p.issue.requirements) : r.Holds p.result := by
+  have hm : r ∈ p.result.requirements := by
+    rw [h.1]
+    exact p.issue.changeRequest.proposed_mem p.base.requirements r hr
+  exact h.2.2.2.1.1 r hm
+
 /-- 承認。人間がPRを受け入れる判断。正しさ、理由と見積もりの妥当さ、要求の価値はここで判断する。
 範囲を変えたPRの承認は、その範囲の変更を認めることでもある。 -/
 opaque PullRequest.Approval : PullRequest → Type

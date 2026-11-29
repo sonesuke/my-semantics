@@ -9,7 +9,7 @@ sources:
   - resource: ./Genre.lean
   - resource: ./Writer.lean
   - resource: ./Theorems.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
+generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 ---
 
 # PR
@@ -30,6 +30,9 @@ PR（`PullRequest`）は、Issue に応えて、作った時点の成果物（`b
 - 解決する（`PullRequest.Resolves`）：Issue の変更要件どおりに実現し、正しく、ルールに適合する。
 
 範囲を変えていなければ、この二つは一致する（`PullRequest.delivers_iff_resolves`）。
+
+- 届けるなら、引き受けた変更要件の提案する要件は、変更後の成果物で成り立つ（`PullRequest.Delivers.proposed_holds`）。
+- 解決するなら、Issue が提案する要件は、変更後の成果物で成り立つ（`PullRequest.Resolves.requirements_hold`）。
 
 ## 承認
 

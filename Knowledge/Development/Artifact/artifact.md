@@ -5,7 +5,7 @@ description: 開発者が作り保守するもの。要件・振る舞い・実�
 tags: [development, artifact]
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
+generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 ---
 
 # 成果物
@@ -35,3 +35,5 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 ## 変更要件
 
 変更要件（`Artifact.ChangeRequest`）は、要件・振る舞い・設計ルールをどう変えるかを持つ。実装の変更は持たない。変更前の状態ではなく変え方（関数）として持つので、どの時点の成果物にも当てられる（`Artifact.ChangeRequest.apply`）。Issue と PR の範囲は、この変更要件を持つ（[Issue](../Issue/issue.md)、[PR](../PullRequest/pull-request.md)）。
+
+変更要件は、提案する要件（`Artifact.ChangeRequest.proposed`）も、変え方とは別に、要件として持つ。要件の変え方は、どの時点の要件の並びに当てても、提案する要件を加える（`Artifact.ChangeRequest.proposed_mem`）。そのため、変更要件を当てた成果物は、提案した要件を取り込まれた要件として持つ（`Artifact.ChangeRequest.proposed_mem_apply`）。変え方は、ほかの要件を外すこともできる。
