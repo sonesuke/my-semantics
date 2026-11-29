@@ -20,6 +20,17 @@ PR（`PullRequest`）は、Issue に応えて、作った時点の成果物（`b
 
 範囲（`PullRequest.Scope`）は、Issue のとおりか、変えたかのどちらか。変えたなら、変えた変更要件と、変えた理由を持つ。範囲を変えたのに理由を書かない PR は作れない。
 
+範囲の表の行は、Issue の要件一つ（葉の命題。`Issue.atoms`）ずつである（[Issue](../Issue/issue.md)）。範囲の要件一つずつ（`PullRequest.scopeAtoms`：引き受けた変更要件の提案する要件の葉）と比べる。
+
+| 並び | 中身 |
+| --- | --- |
+| 引き受けた（`PullRequest.coveredAtoms`） | Issue の要件のうち、範囲にもある |
+| 引き受けなかった（`PullRequest.uncoveredAtoms`） | Issue の要件のうち、範囲にない |
+| 足した（`PullRequest.addedAtoms`） | 範囲の要件のうち、Issue にない |
+
+- Issue の要件は、どれも、引き受けたか、引き受けなかったかのどちらか（`PullRequest.mem_covered_or_uncovered`）。
+- 範囲を変えていなければ、引き受けなかった要件も、足した要件もない（`PullRequest.uncovered_added_nil`）。
+
 ## 本文
 
 本文（`PullRequest.Body`）は、範囲・検証・見積もり・実装の理由を持つ。本文は Issue・作った時点の成果物・変更後の実装・CI 結果に依存する型なので、その変更の検証しか持てない（[検証](../Verification/verification.md)）。見積もりは既定路線の費用で、既定路線の実装はないので提案者が見積もる。
@@ -65,6 +76,7 @@ PR の文書の読者は、承認者という[役割](../../Documentation/Reader
 
 - 問いは、PR のフィールド（`title`・`scope`・`estimate`・`verification` など）から立てる。
 - 承認者が読まなければならない部分（`PullRequest.Approver.parts`）は、問いと一対一に対応する。ただし理由の問いは、外れ方の理由一つごとに部分がある。
+- 範囲の部分（Issue が求めるもの・引き受けた・引き受けなかった・足した）は、それぞれ要件一つずつの並びを持つ（上の「範囲」）。並びが空でも、部分はある。
 - 理由の問いは、外れ方がある PR でだけ加わる。そのため、承認者の役割は PR ごとに決まる。
 - 引き受けなかったもの・足したもの・確かめなかったものがなくても、ないことを伝える。
 - 承認の費用（`PullRequest.approvalCost`）は、承認者が PR の文書を読む費用（`Reader.totalCost`）である。

@@ -20,10 +20,10 @@ def PullRequest.Approver.Question.summary : Topic := ⟨"このPRは何をする
 /-- 承認するか（PRそのもの） -/
 def PullRequest.Approver.Question.approval : Topic := ⟨"承認するか"⟩
 
-/-- Issueは何を求めているのか（Issueの変更要件） -/
+/-- Issueは何を求めているのか（Issueの要件一つずつ `Issue.atoms`） -/
 def PullRequest.Approver.Question.requested : Topic := ⟨"Issueは何を求めているのか"⟩
 
-/-- そのうち、このPRが引き受けたのは何か（`scope` の変更要件のうち、Issueにあるもの） -/
+/-- そのうち、このPRが引き受けたのは何か（Issueの要件のうち、`scope` の変更要件にもあるもの） -/
 def PullRequest.Approver.Question.covered : Topic := ⟨"そのうち、このPRが引き受けたのは何か"⟩
 
 /-- 引き受けなかったのは何か（Issueにあるが、`scope` の変更要件にないもの）。引き受けない理由は「なぜ範囲を変えてよいのか」で問う。 -/
@@ -66,10 +66,10 @@ def PullRequest.Approver.Question.overrunReason : Topic := ⟨"なぜ見積も�
 inductive PullRequest.Approver.Part where
   | title                         -- タイトル
   | approval                      -- 承認を求めること
-  | requested                     -- Issueの変更要件
-  | covered                       -- 範囲のうち、引き受けた部分
-  | uncovered                     -- 範囲のうち、引き受けなかった部分
-  | added                         -- 範囲のうち、Issueになく足した部分
+  | requested (ps : List Proposition)  -- Issueの要件一つずつ
+  | covered (ps : List Proposition)    -- 範囲のうち、引き受けた要件
+  | uncovered (ps : List Proposition)  -- 範囲のうち、引き受けなかった要件
+  | added (ps : List Proposition)      -- 範囲のうち、Issueになく足した要件
   | change                        -- 実装の変更（作った時点の成果物から変更後の実装への差）
   | estimate                      -- 見積もり
   | verificationScope             -- 確かめないといけない範囲（変更後のすべての要件・振る舞い・ルール）
@@ -83,10 +83,10 @@ inductive PullRequest.Approver.Part where
 def PullRequest.Approver.Part.topic : PullRequest.Approver.Part → Topic
   | .title => PullRequest.Approver.Question.summary
   | .approval => PullRequest.Approver.Question.approval
-  | .requested => PullRequest.Approver.Question.requested
-  | .covered => PullRequest.Approver.Question.covered
-  | .uncovered => PullRequest.Approver.Question.uncovered
-  | .added => PullRequest.Approver.Question.added
+  | .requested _ => PullRequest.Approver.Question.requested
+  | .covered _ => PullRequest.Approver.Question.covered
+  | .uncovered _ => PullRequest.Approver.Question.uncovered
+  | .added _ => PullRequest.Approver.Question.added
   | .change => PullRequest.Approver.Question.change
   | .estimate => PullRequest.Approver.Question.estimate
   | .verificationScope => PullRequest.Approver.Question.verificationScope
@@ -98,9 +98,11 @@ def PullRequest.Approver.Part.topic : PullRequest.Approver.Part → Topic
 
 open Classical in
 /-- 承認者が読まなければならない部分。引き受けなかった部分・足した部分・確かめない部分がなくても、ないことを伝える。
+範囲の部分は、要件一つ（葉の命題）ずつの並びを持ち、範囲の表の行になる。並びが空でも、部分はある。
 外れてよい理由は、承認で読まなければならないもの（`PullRequest.deviations`）をすべて、どの外れ方の理由かを分けて含む。 -/
 noncomputable def PullRequest.Approver.parts (c : Developer) (p : PullRequest) : List PullRequest.Approver.Part :=
-  [.title, .approval, .requested, .covered, .uncovered, .added, .change, .estimate,
+  [.title, .approval, .requested p.issue.atoms, .covered p.coveredAtoms, .uncovered p.uncoveredAtoms,
+    .added p.addedAtoms, .change, .estimate,
     .verificationScope, .verified, .unverified] ++
     p.body.scope.justifications.map .rescopeReason ++
     p.body.verification.uncovered.map .unverifiedReason ++

@@ -106,6 +106,47 @@ theorem PullRequest.Resolves.requirements_hold {p : PullRequest} (h : p.Resolves
     exact p.issue.changeRequest.proposed_mem p.base.requirements r hr
   exact h.2.2.2.1.1 r hm
 
+/-! ## 範囲と、Issue の要件一つずつ
+
+範囲の表の行は、Issue の要件一つ（葉の命題）ずつ。Issue の要件一つずつと、範囲の要件一つずつを比べる。 -/
+
+/-- 範囲の要件一つずつ。引き受けた変更要件の提案する要件の葉。 -/
+def PullRequest.scopeAtoms (p : PullRequest) : List Proposition :=
+  (p.changeRequest.proposed.map Requirement.atoms).flatten
+
+open Classical in
+/-- 引き受けた要件。Issue の要件のうち、範囲にもあるもの。 -/
+noncomputable def PullRequest.coveredAtoms (p : PullRequest) : List Proposition :=
+  p.issue.atoms.filter fun q => decide (q ∈ p.scopeAtoms)
+
+open Classical in
+/-- 引き受けなかった要件。Issue の要件のうち、範囲にないもの。 -/
+noncomputable def PullRequest.uncoveredAtoms (p : PullRequest) : List Proposition :=
+  p.issue.atoms.filter fun q => decide (q ∉ p.scopeAtoms)
+
+open Classical in
+/-- 足した要件。範囲の要件のうち、Issue にないもの。 -/
+noncomputable def PullRequest.addedAtoms (p : PullRequest) : List Proposition :=
+  p.scopeAtoms.filter fun q => decide (q ∉ p.issue.atoms)
+
+/-- Issue の要件は、どれも、引き受けたか、引き受けなかったかのどちらか。 -/
+theorem PullRequest.mem_covered_or_uncovered (p : PullRequest) {q : Proposition}
+    (hq : q ∈ p.issue.atoms) : q ∈ p.coveredAtoms ∨ q ∈ p.uncoveredAtoms := by
+  by_cases h : q ∈ p.scopeAtoms
+  · exact .inl (by simp [PullRequest.coveredAtoms, hq, h])
+  · exact .inr (by simp [PullRequest.uncoveredAtoms, hq, h])
+
+/-- 範囲を変えていなければ、引き受けなかった要件も、足した要件もない。 -/
+theorem PullRequest.uncovered_added_nil (p : PullRequest) (h : ¬p.Rescoped) :
+    p.uncoveredAtoms = [] ∧ p.addedAtoms = [] := by
+  have hs : p.body.scope = .asIssued := Classical.not_not.mp h
+  have he : p.scopeAtoms = p.issue.atoms := by
+    simp [PullRequest.scopeAtoms, Issue.atoms, PullRequest.changeRequest,
+      PullRequest.Scope.changeRequest, Issue.requirements, hs]
+  constructor
+  · simp [PullRequest.uncoveredAtoms, he]
+  · simp [PullRequest.addedAtoms, he]
+
 /-- 承認。人間がPRを受け入れる判断。正しさ、理由と見積もりの妥当さ、要求の価値はここで判断する。
 範囲を変えたPRの承認は、その範囲の変更を認めることでもある。 -/
 opaque PullRequest.Approval : PullRequest → Type
