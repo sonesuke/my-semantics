@@ -45,7 +45,7 @@ def Document.Acceptable (w : Writer) (R : Reader) (d : Document) : Prop :=
 どの節が述べる事柄も、その話題（問い）に答える働きの節にある。 -/
 def Writer.Follows (w : Writer) (d : Document) : Prop :=
   d.genre = w.genre ∧ d.Conforms ∧
-    ∀ s ∈ d.sections, ∀ p, s.States p → ∃ m, s.ReadAs d.genre m ∧ m.answers (w.content.topic p)
+    ∀ s ∈ d.sections, ∀ p, s.States p → ∃ m, s.Indicates d.genre m ∧ m.answers (w.content.topic p)
 
 open Classical in
 /-- 種類の費用。読者が知っている種類の文書が、種類に従っていなければかかる。 -/
