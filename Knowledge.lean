@@ -6,7 +6,6 @@ import Knowledge.Development.PullRequest.Model
 import Knowledge.Development.Repository.Model
 import Knowledge.Development.Cost.Model
 import Knowledge.Development.Justification.Deviation
-import Knowledge.Development.Cost.Approval
 import Knowledge.Development.PullRequest.Approver
 import Knowledge.Development.PullRequest.Genre
 import Knowledge.Development.PullRequest.Writer
