@@ -80,9 +80,33 @@ def Issue.StartableAt (i : Issue) (a : Artifact) : Prop :=
 
 /-! ## 良い親 Issue -/
 
-/-- 進められる。済んでいない子があれば、その中に Blocked でない子がある。子の順番に循環がなければ、成り立つ。 -/
+/-- 進められる。済んでいない子があれば、その中に Blocked でない子がある。子の順番に循環がなく、前提が閉じていれば、成り立つ（`Issue.progressingAt_of_acyclic`）。 -/
 def Issue.ProgressingAt (i : Issue) (a : Artifact) : Prop :=
   (∃ c ∈ i.children, ¬c.DoneAt a) → ∃ c ∈ i.children, ¬c.DoneAt a ∧ ¬c.BlockedAt a
+
+/-- 子の順番に循環がない。子どうしの「先に済んでいなければならない」をたどっても、同じ子に戻らない。
+子は有限なので、どの子から順番をさかのぼっても、いつか前のない子に行き着く（整礎）。 -/
+def Issue.Acyclic (i : Issue) : Prop :=
+  WellFounded fun a b => a ∈ i.children ∧ b ∈ i.children ∧ a.Precedes b
+
+/-- 前提が閉じている。どの子の前提とする要件も、成果物に取り込まれているか、子のどれかが提案している。
+親の外の Issue を待つ子がいない。 -/
+def Issue.PrerequisitesClosed (i : Issue) (a : Artifact) : Prop :=
+  ∀ c ∈ i.children, ∀ r ∈ c.prerequisites, r ∈ a.requirements ∨ ∃ c' ∈ i.children, r ∈ c'.requirements
+
+/-- 子の順番に循環がなく、前提が閉じていれば、進められる。Blocked な子は、まだ済んでいない前の子を持つので、
+順番をさかのぼると、循環がないかぎり、Blocked でない子に行き着く。 -/
+theorem Issue.progressingAt_of_acyclic {i : Issue} {a : Artifact} (hw : i.Acyclic)
+    (hp : i.PrerequisitesClosed a) : i.ProgressingAt a := by
+  rintro ⟨c, hc, hnd⟩
+  induction c using hw.induction with
+  | _ c ih =>
+    by_cases hb : c.BlockedAt a
+    · obtain ⟨r, hr, hra⟩ := hb
+      rcases hp c hc r hr with hin | ⟨c', hc', hrc'⟩
+      · exact absurd hin hra
+      · exact ih c' ⟨hc', hc, r, hr, hrc'⟩ hc' fun hd => hra (hd r hrc')
+    · exact ⟨c, hc, hnd, hb⟩
 
 /-- 良い親 Issue。子が親の要件を覆い、今の成果物で進められる。子の順番は、子の前提とする要件から導ける（`Issue.Precedes`）。
 子の PR のマージや Issue の書き換えで成果物や Issue が変わっても、保たれるべき条件である。 -/
