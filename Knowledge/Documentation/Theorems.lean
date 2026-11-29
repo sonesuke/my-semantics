@@ -1,4 +1,4 @@
-import Knowledge.Documentation.Reader.Model
+import Knowledge.Documentation.Model
 
 /-! # 理解までの距離についての定理
 
@@ -94,6 +94,7 @@ theorem distanceLt_of_conforms (e e' : Document) (h : e.Conforms)
 
 /-- 読者による優劣の逆転。短い専門用語の文書 `eₛ` と、既知の言葉による具体的な説明 `eₗ` について、
 熟練者が読む費用を `rₛ < rₗ`、初心者が専門用語を調べる追加費用を `ℓ` とし、`rₗ < rₛ + ℓ` とする。
+`ℓ` は、`eₛ` に初心者の知らない語がある（`Document.Familiar` でない）ことからかかる費用にあたる。
 このとき、熟練者には `eₛ` が、初心者には `eₗ` が近い。文書の短さだけから、読者を問わない優劣は決まらない。 -/
 theorem distance_reverses (expert novice : Reader) (eₛ eₗ : Document) (rₛ rₗ ℓ : Nat)
     (hes : ∀ n, expert.Within eₛ n ↔ rₛ ≤ n) (hel : ∀ n, expert.Within eₗ n ↔ rₗ ≤ n)

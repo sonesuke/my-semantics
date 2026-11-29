@@ -1,5 +1,5 @@
 import Knowledge.Development.Justification.Deviation
-import Knowledge.Documentation.Writer.Model
+import Knowledge.Documentation.Model
 
 /-! # PRの文書
 
@@ -8,41 +8,6 @@ PRを、レビュアーが読む文書として書くときの種類。文書の
 namespace Knowledge.Development
 
 open Knowledge.Documentation
-
-/-! ## 働き -/
-
-/-- 要約。このPRが何をするかを示す（タイトル）。新しい語を導入せずに言い切る。 -/
-def PullRequest.Move.summary : Move where
-  name := "要約"
-  style s := s.constructions.Assertive ∧ s.diction.NoNewWords
-
-/-- 判断してほしいこと。承認するか（逸脱の理由を受け入れるかも含む）について、何に答えればよいかを示す。
-新しい語を導入せず、はい／いいえで答えられる形で依頼する。 -/
-def PullRequest.Move.decision : Move where
-  name := "判断してほしいこと"
-  style s := s.constructions.Requesting ∧ s.constructions.YesNo ∧ s.diction.NoNewWords
-
-/-- 範囲。承認したら何を受け入れるかの境界を示す（応えるIssueと、Issueから変えた点）。具体的に書く。 -/
-def PullRequest.Move.scope : Move where
-  name := "範囲"
-  style s := s.diction.Concrete
-
-/-- 変更。実装の変更の要点を示す。具体的に書く。 -/
-def PullRequest.Move.change : Move where
-  name := "変更"
-  style s := s.diction.Concrete
-
-/-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。 -/
-def PullRequest.Move.verification : Move where
-  name := "検証"
-  style s := s.diction.Concrete ∧ s.constructions.Connective
-
-/-- 逸脱の理由。既定路線から外れてよい理由を示す（範囲・確かめない部分・見積もりの超過）。つながりを示す。
-逸脱がないPRもあるので、省いてよい。 -/
-def PullRequest.Move.deviation : Move where
-  name := "逸脱の理由"
-  style s := s.constructions.Connective
-  optional := true
 
 /-! ## 話題
 
@@ -69,16 +34,46 @@ def PullRequest.Topic.verification : Topic := ⟨"確かめたこと"⟩
 /-- 外れてよい理由（範囲を変えた理由、確かめない理由、見積もりを超えたときの実装の理由） -/
 def PullRequest.Topic.deviation : Topic := ⟨"外れてよい理由"⟩
 
-/-- PRの内容を節にする方針。見積もりは実装の費用の基準なので、変更の節に置く。 -/
-def PullRequest.place (t : Topic) (m : Move) : Prop :=
-  (t.name, m.name) ∈
-    [(PullRequest.Topic.summary.name, PullRequest.Move.summary.name),
-      (PullRequest.Topic.approval.name, PullRequest.Move.decision.name),
-      (PullRequest.Topic.scope.name, PullRequest.Move.scope.name),
-      (PullRequest.Topic.change.name, PullRequest.Move.change.name),
-      (PullRequest.Topic.estimate.name, PullRequest.Move.change.name),
-      (PullRequest.Topic.verification.name, PullRequest.Move.verification.name),
-      (PullRequest.Topic.deviation.name, PullRequest.Move.deviation.name)]
+/-! ## 働き -/
+
+/-- 要約。このPRが何をするかを示す（タイトル）。新しい語を導入せずに言い切る。 -/
+def PullRequest.Move.summary : Move where
+  name := "要約"
+  answers t := t = PullRequest.Topic.summary
+  style s := s.constructions.Assertive ∧ s.diction.NoNewWords
+
+/-- 判断してほしいこと。承認するか（逸脱の理由を受け入れるかも含む）について、何に答えればよいかを示す。
+新しい語を導入せず、はい／いいえで答えられる形で依頼する。 -/
+def PullRequest.Move.decision : Move where
+  name := "判断してほしいこと"
+  answers t := t = PullRequest.Topic.approval
+  style s := s.constructions.Requesting ∧ s.constructions.YesNo ∧ s.diction.NoNewWords
+
+/-- 範囲。承認したら何を受け入れるかの境界を示す（応えるIssueと、Issueから変えた点）。具体的に書く。 -/
+def PullRequest.Move.scope : Move where
+  name := "範囲"
+  answers t := t = PullRequest.Topic.scope
+  style s := s.diction.Concrete
+
+/-- 変更。実装の変更の要点を示す。見積もりは実装の費用の基準なので、ここで示す。具体的に書く。 -/
+def PullRequest.Move.change : Move where
+  name := "変更"
+  answers t := t = PullRequest.Topic.change ∨ t = PullRequest.Topic.estimate
+  style s := s.diction.Concrete
+
+/-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。 -/
+def PullRequest.Move.verification : Move where
+  name := "検証"
+  answers t := t = PullRequest.Topic.verification
+  style s := s.diction.Concrete ∧ s.constructions.Connective
+
+/-- 逸脱の理由。既定路線から外れてよい理由を示す（範囲・確かめない部分・見積もりの超過）。つながりを示す。
+逸脱がないPRもあるので、省いてよい。 -/
+def PullRequest.Move.deviation : Move where
+  name := "逸脱の理由"
+  answers t := t = PullRequest.Topic.deviation
+  style s := s.constructions.Connective
+  optional := true
 
 /-! ## 種類 -/
 
@@ -91,7 +86,6 @@ def PullRequest.genre : Genre where
     [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope, PullRequest.Move.change,
       PullRequest.Move.verification, PullRequest.Move.deviation]
   style ss := Diction.NoRephrasing (ss.map (·.diction))
-  place := PullRequest.place
 
 /-- PRの文書。PRの文書の種類の文書として出し、節の並びだけを決める。 -/
 def PullRequest.document (sections : List Section) : Document :=
@@ -167,14 +161,15 @@ theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest
   have hx : PullRequest.Part.deviation j ∈ p.parts c := by simp [PullRequest.parts, hj]
   obtain ⟨q, hq, _, htop⟩ := h.complete _ hx
   obtain ⟨s, hs, hqs⟩ := hf.1 q hq
-  obtain ⟨m, ⟨_, hname⟩, hp⟩ := hc.2.2 s hs q hqs
-  simp only [PullRequest.writer, PullRequest.document, PullRequest.genre, htop, PullRequest.Part.topic] at hp
+  obtain ⟨m, ⟨hm, hname⟩, hp⟩ := hc.2.2 s hs q hqs
+  simp only [PullRequest.writer, htop, PullRequest.Part.topic] at hp
+  simp only [PullRequest.document, PullRequest.genre, List.mem_cons, List.not_mem_nil, or_false] at hm
   refine List.mem_map.mpr ⟨s, hs, ?_⟩
   rw [← hname]
-  simp [PullRequest.place, PullRequest.Topic.summary, PullRequest.Topic.approval, PullRequest.Topic.scope,
-    PullRequest.Topic.change, PullRequest.Topic.estimate, PullRequest.Topic.verification,
-    PullRequest.Topic.deviation, PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope,
-    PullRequest.Move.change, PullRequest.Move.verification, PullRequest.Move.deviation] at hp ⊢
-  exact hp
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl <;> first | rfl |
+    simp [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope,
+      PullRequest.Move.change, PullRequest.Move.verification, PullRequest.Topic.summary, PullRequest.Topic.approval,
+      PullRequest.Topic.scope, PullRequest.Topic.change, PullRequest.Topic.estimate, PullRequest.Topic.verification,
+      PullRequest.Topic.deviation] at hp
 
 end Knowledge.Development

@@ -19,6 +19,7 @@ import Knowledge.Documentation.Document.Genre.Prep
 import Knowledge.Documentation.Reader.MentalModel.Model
 import Knowledge.Documentation.Reader.Role.Model
 import Knowledge.Documentation.Reader.Model
-import Knowledge.Documentation.Reader.Theorems
+import Knowledge.Documentation.Model
+import Knowledge.Documentation.Theorems
 import Knowledge.Documentation.Writer.Content.Model
 import Knowledge.Documentation.Writer.Model
