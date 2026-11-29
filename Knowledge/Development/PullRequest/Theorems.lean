@@ -1,5 +1,5 @@
 import Knowledge.Development.PullRequest.Writer
-import Knowledge.Documentation.Model
+import Knowledge.Documentation.Theorems
 
 /-! # PRの文書についての定理
 
@@ -70,5 +70,17 @@ theorem PullRequest.Describes.fulfills {c : CognitiveCost} {p : PullRequest} {co
     R.Fulfills (PullRequest.writer content) (PullRequest.document sections) := by
   obtain ⟨K, hrd, hu⟩ := hk
   exact ⟨K, hrd, hu, hr ▸ h.fulfilled hu⟩
+
+/-- 逸脱がある PR の文書は、承認の費用に、逸脱の理由の節を読む費用が加わる。
+逸脱の理由の節があること（`deviation_mem`）から導く。 -/
+theorem PullRequest.Describes.approvalCost_of_deviation {c : CognitiveCost} {p : PullRequest} {content : Content}
+    {sections : List Section} (h : p.Describes c content)
+    (hf : (PullRequest.writer content).Faithful (PullRequest.document sections))
+    (hc : (PullRequest.writer content).Follows (PullRequest.document sections))
+    (hd : p.deviations c ≠ []) (R : Reader) :
+    ∃ s ∈ sections, s.heading = PullRequest.Move.deviation.name ∧
+      R.sectionCost s ≤ PullRequest.approvalCost R (PullRequest.document sections) := by
+  obtain ⟨s, hs, hname⟩ := List.mem_map.mp (h.deviation_mem hf hc hd)
+  exact ⟨s, hs, hname, R.sectionCost_le_totalCost hs⟩
 
 end Knowledge.Development

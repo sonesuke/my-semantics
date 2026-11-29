@@ -14,7 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 ## 認知コスト
 
-認知コスト（`CognitiveCost`）は、理解に要する費用を測る一つの物差しで、単位は何でもよいが、すべて同じ基準で測る。設計ルールを覚える費用、ルールを知った上で実装を読む費用、PR を読む費用、理由を読む費用からなる。
+認知コスト（`CognitiveCost`）は、理解に要する費用を測る一つの物差しで、単位は何でもよいが、すべて同じ基準で測る。設計ルールを覚える費用と、ルールを知った上で実装を読む費用からなる。PR を読む費用は、承認者が PR の文書を読む費用として、読者の側で表す（下の「承認の費用と ROI」）。
 
 ルールを増やすと、覚える費用は増え、実装を読む費用は減る。その釣り合いを、和（`Artifact.ruleImplementationCost`）で測る。要求・振る舞い・ルールが同じものの中で実装の費用が最小のものを、実装が最小（`Artifact.MinimalImplementation`）という。
 
@@ -32,9 +32,9 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 ## 承認の費用と ROI
 
-承認の費用（`PullRequest.approvalCost`）は、PR を読む費用と、逸脱の理由を読む費用の和。逸脱があれば、その理由を読む費用が加わる（`PullRequest.approvalCost_of_deviation`）。
+承認の費用（`PullRequest.approvalCost`）は、承認者が PR の文書を読む費用（[読者](../../Documentation/Reader/reader.md)の `Reader.totalCost`）。読む基本の費用は節ごとの費用の和なので、逸脱があれば、逸脱の理由の節を読む費用が加わる（`PullRequest.Describes.approvalCost_of_deviation`）。
 
-ROI（`PullRequest.roi`）は、PR の価値 1 と、見積もりより減った費用を読まれる回数分だけ足したものを、承認の費用で割ったもの。価値を 1 に固定するのは、動かせると差の項を好きなだけ希薄にできるためである。見積もりを超えない PR は ROI が正になる（`PullRequest.roi_pos`）。
+ROI（`PullRequest.roi`）は、PR の価値 1 と、見積もりより減った費用を読まれる回数分だけ足したものを、承認の費用で割ったもの。価値を 1 に固定するのは、動かせると差の項を好きなだけ希薄にできるためである。見積もりを超えず、節が一つでもある PR の文書なら、ROI は正になる（`PullRequest.roi_pos`）。
 
 ## 積み重ね
 

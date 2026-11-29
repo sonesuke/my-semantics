@@ -11,6 +11,20 @@ namespace Reader
 
 variable (R : Reader)
 
+/-! ## 読む費用 -/
+
+/-- 節一つを読む費用は、読む費用を超えない。 -/
+theorem sectionCost_le_totalCost {d : Document} {s : Section} (hs : s ∈ d.sections) :
+    R.sectionCost s ≤ R.totalCost d := by
+  have := R.sectionCost_le_baseCost hs
+  simp only [Reader.totalCost]
+  omega
+
+/-- 節が一つでもある文書は、読む費用が正である。 -/
+theorem totalCost_pos {d : Document} (h : d.sections ≠ []) : 0 < R.totalCost d := by
+  obtain ⟨s, hs⟩ := List.exists_mem_of_ne_nil _ h
+  exact Nat.lt_of_lt_of_le (R.sectionCost_pos s) (R.sectionCost_le_totalCost hs)
+
 /-! ## 種類 -/
 
 /-- 種類に従う文書は、種類の費用がかからない。 -/
