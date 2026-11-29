@@ -39,7 +39,7 @@ def PullRequest.Approver.Question.change : Topic := ⟨"実装をどう変えた
 実装の理由が要るかどうかの基準になる。開発者たちの費用を守るため、水増しを確かめられるよう、いつも問う。 -/
 def PullRequest.Approver.Question.estimate : Topic := ⟨"費用はどれくらいと見積もったか"⟩
 
-/-- 動作を保証するために、何を確かめないといけないのか（`verification` の範囲：変更後のすべての振る舞いとルール） -/
+/-- 動作を保証するために、何を確かめないといけないのか（`verification` の範囲：変更後のすべての要件・振る舞い・ルール） -/
 def PullRequest.Approver.Question.verificationScope : Topic := ⟨"動作を保証するために、何を確かめないといけないのか"⟩
 
 /-- 実際に確かめたのは何か（`verification` の確かめた部分） -/
@@ -72,7 +72,7 @@ inductive PullRequest.Approver.Part where
   | added                         -- 範囲のうち、Issueになく足した部分
   | change                        -- 実装の変更（作った時点の成果物から変更後の実装への差）
   | estimate                      -- 見積もり
-  | verificationScope             -- 確かめないといけない範囲（変更後のすべての振る舞いとルール）
+  | verificationScope             -- 確かめないといけない範囲（変更後のすべての要件・振る舞い・ルール）
   | verified                      -- 確かめた部分
   | unverified                    -- 確かめない部分
   | rescopeReason (j : Justification)     -- 範囲を変えた理由

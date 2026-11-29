@@ -9,7 +9,7 @@
 - 土台
   - [成果物](./Artifact/artifact.md) — 変更の対象。要求・振る舞い・実装・設計ルールと、その変更要件
   - [理由](./Justification/justification.md) — 承認で受け入れられるかが判断される、妥当さの説明
-  - [検証](./Verification/verification.md) — 変更後の振る舞いとルールを確かめたか、確かめない理由
+  - [検証](./Verification/verification.md) — 変更後の要件・振る舞い・ルールを確かめたか、確かめない理由
 - 変更の流れ
   - [Issue](./Issue/issue.md) — 変更要件を持ち、変更を求める
   - [PR](./PullRequest/pull-request.md) — 変更を引き受け、承認を求める。承認者が読む PR の文書も扱う
