@@ -32,11 +32,12 @@ def PullRequest.Move.scope : Move where
     t = PullRequest.Approver.Question.uncovered ∨ t = PullRequest.Approver.Question.added
   style s := s.diction.Concrete ∧ s.format.Bulleted
 
-/-- 変更。実装の変更の要点を示す。見積もりは実装の費用の基準なので、ここで示す。具体的に、箇条書きで書く。 -/
+/-- 変更。実装の変更の要点を、対象ごとの表で示す。表のセルは短く書き、補足は表の外に出す。
+見積もりは実装の費用の基準なので、ここで示す。具体的に書く。 -/
 def PullRequest.Move.change : Move where
   name := "変更"
   answers t := t = PullRequest.Approver.Question.change ∨ t = PullRequest.Approver.Question.estimate
-  style s := s.diction.Concrete ∧ s.format.Bulleted
+  style s := s.diction.Concrete ∧ s.format.Tabular ∧ s.format.ShortCells
 
 /-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。確かめないといけない範囲（変更後の振る舞いとルール）を、確かめた・確かめないの状態つきで表に示す。
 表のセルは短く書き、補足は表の外に出す。 -/
