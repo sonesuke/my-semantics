@@ -11,8 +11,12 @@ opaque Word : Type
 /-- 同じ概念を指す。`w.Synonym w'` は「語 `w` と `w'` が同じものを指す」。 -/
 opaque Word.Synonym : Word → Word → Prop
 
-/-- 言葉遣い。節全体の語の選び方。 -/
-opaque Diction : Type
+opaque Diction.impl : NonemptyType
+
+/-- 言葉遣い。節全体の語の選び方。本文から読み取るので、空でない型にしておく（中身は置かない）。 -/
+abbrev Diction : Type := Diction.impl.type
+
+instance : Nonempty Diction := Diction.impl.property
 
 /-- 使っている語。言い直しを見つけるのに使う。読者の語彙と照らして未知の語を見つけるのにも使う予定（未接続）。 -/
 opaque Diction.words : Diction → List Word

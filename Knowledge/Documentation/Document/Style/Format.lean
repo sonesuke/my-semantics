@@ -1,0 +1,21 @@
+/-! # 形
+
+本文のまとまりの形。箇条書き、表、地の文など。見出しと同じく、見れば分かる。 -/
+
+namespace Knowledge.Documentation
+
+opaque Format.impl : NonemptyType
+
+/-- 形。本文がどんなまとまりで書かれているか。箇条書き、表、地の文など。
+本文から読み取るので、空でない型にしておく（中身は置かない）。 -/
+abbrev Format : Type := Format.impl.type
+
+instance : Nonempty Format := Format.impl.property
+
+/-- 箇条書きである。並列する項目を一つずつ立てて示す。 -/
+opaque Format.Bulleted : Format → Prop
+
+/-- 表である。項目ごとに同じ観点の値を並べて示す。 -/
+opaque Format.Tabular : Format → Prop
+
+end Knowledge.Documentation

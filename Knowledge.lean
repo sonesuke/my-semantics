@@ -9,6 +9,7 @@ import Knowledge.Development.Justification.Deviation
 import Knowledge.Development.Cost.Approval
 import Knowledge.Development.PullRequest.Document
 import Knowledge.Documentation.Document.Style.Model
+import Knowledge.Documentation.Document.Style.Format
 import Knowledge.Documentation.Document.Style.Diction
 import Knowledge.Documentation.Document.Style.Construction
 import Knowledge.Documentation.Document.Genre.Move

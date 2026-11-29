@@ -17,7 +17,7 @@ def Proposal.Move.problem : Move where
 /-- 提案。受け入れたら何をするか（範囲・条件・何をしないか）を示す。具体的に言い切る。 -/
 def Proposal.Move.proposal : Move where
   name := "提案"
-  style s := s.sentences.Assertive ∧ s.diction.Concrete
+  style s := s.constructions.Assertive ∧ s.diction.Concrete
 
 /-- 効果。受け入れた場合と受け入れない場合の差を示す。事実と数値で具体的に書く。 -/
 def Proposal.Move.effect : Move where
@@ -33,7 +33,7 @@ def Proposal.Move.cost : Move where
 新しい語を導入せず、はい／いいえで答えられる形で依頼する。 -/
 def Proposal.Move.decision : Move where
   name := "判断してほしいこと"
-  style s := s.sentences.Requesting ∧ s.sentences.YesNo ∧ s.diction.NoNewWords
+  style s := s.constructions.Requesting ∧ s.constructions.YesNo ∧ s.diction.NoNewWords
 
 /-- 提案書。読者に、提案を受け入れるかを判断してもらう文書。判断は受け入れるか受け入れないかの二値なので、
 受け入れたら何が起きるかを提案の中で過不足なく書く。読者が「はい」と答えたとき何に同意したかは、提案の記述で決まる。

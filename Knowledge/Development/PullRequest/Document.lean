@@ -14,13 +14,13 @@ open Knowledge.Documentation
 /-- 要約。このPRが何をするかを示す（タイトル）。新しい語を導入せずに言い切る。 -/
 def PullRequest.Move.summary : Move where
   name := "要約"
-  style s := s.sentences.Assertive ∧ s.diction.NoNewWords
+  style s := s.constructions.Assertive ∧ s.diction.NoNewWords
 
 /-- 判断してほしいこと。承認するか（逸脱の理由を受け入れるかも含む）について、何に答えればよいかを示す。
 新しい語を導入せず、はい／いいえで答えられる形で依頼する。 -/
 def PullRequest.Move.decision : Move where
   name := "判断してほしいこと"
-  style s := s.sentences.Requesting ∧ s.sentences.YesNo ∧ s.diction.NoNewWords
+  style s := s.constructions.Requesting ∧ s.constructions.YesNo ∧ s.diction.NoNewWords
 
 /-- 範囲。承認したら何を受け入れるかの境界を示す（応えるIssueと、Issueから変えた点）。具体的に書く。 -/
 def PullRequest.Move.scope : Move where
@@ -35,13 +35,13 @@ def PullRequest.Move.change : Move where
 /-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。 -/
 def PullRequest.Move.verification : Move where
   name := "検証"
-  style s := s.diction.Concrete ∧ s.sentences.Connective
+  style s := s.diction.Concrete ∧ s.constructions.Connective
 
 /-- 逸脱の理由。既定路線から外れてよい理由を示す（範囲・確かめない部分・見積もりの超過）。つながりを示す。
 逸脱がないPRもあるので、省いてよい。 -/
 def PullRequest.Move.deviation : Move where
   name := "逸脱の理由"
-  style s := s.sentences.Connective
+  style s := s.constructions.Connective
   optional := true
 
 /-! ## 話題
@@ -98,17 +98,17 @@ def PullRequest.document (content : Content) (sections : List Section) : Documen
   ⟨content, PullRequest.genre, sections⟩
 
 /-- 検算。逸脱がなければ、逸脱の理由の節を省いてよい。 -/
-example (c : Content) (ss : List Section) (h : ss.map (·.move.name) = ["要約", "判断してほしいこと", "範囲", "変更", "検証"]) :
+example (c : Content) (ss : List Section) (h : ss.map (·.heading) = ["要約", "判断してほしいこと", "範囲", "変更", "検証"]) :
     (PullRequest.document c ss).Ordered := by
   simp only [Document.Ordered, PullRequest.document, PullRequest.genre, h]; decide
 
 /-- 検算。検証の節は省けない。 -/
-example (c : Content) (ss : List Section) (h : ss.map (·.move.name) = ["要約", "判断してほしいこと", "範囲", "変更"]) :
+example (c : Content) (ss : List Section) (h : ss.map (·.heading) = ["要約", "判断してほしいこと", "範囲", "変更"]) :
     ¬(PullRequest.document c ss).Ordered := by
   simp only [Document.Ordered, PullRequest.document, PullRequest.genre, h]; decide
 
 /-- 検算。判断は範囲より前に置く。 -/
-example (c : Content) (ss : List Section) (h : ss.map (·.move.name) = ["要約", "範囲", "判断してほしいこと", "変更", "検証"]) :
+example (c : Content) (ss : List Section) (h : ss.map (·.heading) = ["要約", "範囲", "判断してほしいこと", "変更", "検証"]) :
     ¬(PullRequest.document c ss).Ordered := by
   simp only [Document.Ordered, PullRequest.document, PullRequest.genre, h]; decide
 
@@ -158,14 +158,15 @@ theorem PullRequest.Describes.deviation_mem {c : CognitiveCost} {p : PullRequest
     (hf : (PullRequest.document content sections).Faithful)
     (hc : (PullRequest.document content sections).Conforms)
     (hd : p.deviations c ≠ []) :
-    PullRequest.Move.deviation.name ∈ sections.map (·.move.name) := by
+    PullRequest.Move.deviation.name ∈ sections.map (·.heading) := by
   obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil _ hd
   have hx : PullRequest.Part.deviation j ∈ p.parts c := by simp [PullRequest.parts, hj]
   obtain ⟨q, hq, _, htop⟩ := h.complete _ hx
-  obtain ⟨s, hs, hqs, _⟩ := hf.1 q hq
-  have hp := hc.2.2.2 s hs q hqs
+  obtain ⟨s, hs, hqs⟩ := hf.1 q hq
+  obtain ⟨m, ⟨_, hname⟩, hp⟩ := hc.2.2.2 s hs q hqs
   simp only [PullRequest.document, PullRequest.genre, htop, PullRequest.Part.topic] at hp
   refine List.mem_map.mpr ⟨s, hs, ?_⟩
+  rw [← hname]
   simp [PullRequest.place, PullRequest.Topic.summary, PullRequest.Topic.approval, PullRequest.Topic.scope,
     PullRequest.Topic.change, PullRequest.Topic.estimate, PullRequest.Topic.verification,
     PullRequest.Topic.deviation, PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope,
