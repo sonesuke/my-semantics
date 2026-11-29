@@ -5,6 +5,7 @@ description: 変更を求めるもの。なぜこの変更を求めるか（困�
 tags: [development, issue, requirement]
 sources:
   - resource: ./Model.lean
+  - resource: ./Document.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 ---
 
@@ -171,9 +172,26 @@ Issue は、親子に分かれることがある。要件の木のある節目�
 - 循環があれば、互いに前提にしているので、一つの Issue に束ねるべきだった。前提が閉じていなければ、親の外の Issue を待つ子がいる。
 - 良い親 Issue で、子がどれも leaf なら、済んでいない子があるかぎり、仕掛り可能な子がある（`Issue.HealthyAt.exists_startable`）。
 - 良い親 Issue であることは、一度満たせば終わりではない。子の PR のマージ、範囲を変えた PR（引き受けなかった要件の行き先がなくなる）、Issue の書き換えのたびに確かめ、崩れていれば構造を直す。これは [Project Manager](../ProjectManager/project-manager.md) の務めである。
-- 段取りは、本文で分かりやすく示す。ただし、図は構造だけを示し、済んだか・Blocked かは書かない。状態を本文に書くと、二か所に書くことになり、どちらかが古くなる。
+- 段取りは、本文で分かりやすく示す。ただし、図は構造だけを示し、済んだか・Blocked かは書かない。状態を本文に書くと、二か所に書くことになり、どちらかが古くなる（下の「親 Issue の文書」）。
 - 順番の辺の理由（どの要件が前提か）は、子の本文に「前提」として書く。
 - 大きな親 Issue は、自分のブランチを持ち、子の PR をそこに集め、親の PR で振り返ってから main に入れる（[リポジトリ](../Repository/repository.md)・[PR](../PullRequest/pull-request.md)）。親の PR は、子と承認された PR の表を持ち、それが親の要件が満たされたことの証明になる。
+
+### 親 Issue の文書（Document.lean）
+
+親 Issue の本文は、[情報伝達](../../Documentation/communication.md)の考え方を親 Issue に当てはめ、読者の役割と文書の種類として定める。
+
+| 読者の問い | 答える働き |
+| --- | --- |
+| なぜこの親 Issue があるのか | なぜこの変更を求めるか |
+| 子の Issue は、それぞれ何を引き受けるか | 変更要件 |
+| この分け方で、なぜが解消すると言えるか | 変更要件 |
+| 何が何を待っているか | 子の順番 |
+| この親 Issue で扱わないことは何か | 範囲の外（省いてよい） |
+
+- 読者（`Issue.parentReader`）は、次に取りかかる子を選ぶ人、進み具合を見る人、親の PR の承認者。
+- 「今、どの子を始められるか」も読者の問いだが、状態なので、文書は答えない。読者は、子の順番（構造）と、リポジトリの状態（GitHub の sub-issue の開閉と blocked by）から導く（`Issue.StartableAt`）。
+- 文書の種類（`Issue.parentGenre`）は、なぜ・変更要件・子の順番・範囲の外の順に並べる。変更要件は、子を番号で参照するので箇条書きにし、合わせると親の要件になることを示す。子の順番は、図（Mermaid など）で構造だけを示す（`Issue.Diagrammed`）。
+- どの節にも、状態（チェックリストの [x] など。`Issue.StatesProgress`）を書かない。種類に従う親 Issue の文書は、どの節にも状態を書かない（`Issue.parentDocument_no_progress`）。
 
 ### 束ね方
 

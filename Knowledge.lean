@@ -3,6 +3,7 @@ import Knowledge.Development.Requirement.Model
 import Knowledge.Development.Artifact.Model
 import Knowledge.Development.Verification.Model
 import Knowledge.Development.Issue.Model
+import Knowledge.Development.Issue.Document
 import Knowledge.Development.PullRequest.Model
 import Knowledge.Development.Repository.Model
 import Knowledge.Development.Developer.Model
