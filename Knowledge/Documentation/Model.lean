@@ -8,6 +8,11 @@ import Knowledge.Documentation.Reader.Model
 
 namespace Knowledge.Documentation
 
+/-! ## 事柄を持つ -/
+
+/-- `K.Holds p` は「頭の中のモデル `K` が、事柄 `p` を持つ」。 -/
+opaque MentalModel.Holds : MentalModel → Point → Prop
+
 /-! ## 受け入れの条件 -/
 
 /-- 意味を保つ。書き手の内容のどの事柄も、どこかの節の本文が述べ、内容にない事柄を述べる節がない。
@@ -16,18 +21,17 @@ def Writer.Faithful (w : Writer) (d : Document) : Prop :=
   (∀ p ∈ w.content.points, ∃ s ∈ d.sections, s.States p) ∧
     ∀ s ∈ d.sections, ∀ p, s.States p → p ∈ w.content.points
 
-/-- 目的を果たせる。読者が文書を読み終えたモデルで、役割の目的を果たせることがある。 -/
-def Reader.Fulfills (R : Reader) (d : Document) : Prop :=
-  ∃ K, R.reads d K ∧ R.role.Fulfilled K
+/-- 目的を果たせる。読者が文書を読み終えたモデルで、書き手の内容を理解し、その上で役割の目的を果たせることがある。
+理解しないまま、もともと知っていたことや誤解で目的を果たしても、文書が伝えたことにはならない。
+理解することと目的を果たすことは、同じ読み終えたモデルで満たす。 -/
+def Reader.Fulfills (R : Reader) (w : Writer) (d : Document) : Prop :=
+  ∃ K, R.reads d K ∧ (∀ q ∈ w.content.points, K.Holds q) ∧ R.role.Fulfilled K
 
-/-- 受け入れられる。書き手の内容について意味を保ち、読者が読んで目的を果たせる。満たさなければ reject する。 -/
+/-- 受け入れられる。書き手の内容について意味を保ち、読者が読んで、内容を理解した上で目的を果たせる。満たさなければ reject する。 -/
 def Document.Acceptable (w : Writer) (R : Reader) (d : Document) : Prop :=
-  w.Faithful d ∧ R.Fulfills d
+  w.Faithful d ∧ R.Fulfills w d
 
 /-! ## 理解する -/
-
-/-- `K.Holds p` は「頭の中のモデル `K` が、事柄 `p` を持つ」。 -/
-opaque MentalModel.Holds : MentalModel → Point → Prop
 
 /-- 理解する。読者が文書を読み終えたモデルが、書き手の内容のどの事柄も持つことがある。
 書き手が伝えたことを、自分のモデルの語彙や信念に対応づけるか、新しく加えられたとき、理解したという。 -/

@@ -1,8 +1,8 @@
 import Knowledge.Documentation.Model
 
-/-! # 読む費用についての定理
+/-! # 情報伝達についての定理
 
-文書を書き換えたとき、読者にとっての読む費用がどう変わるか。
+受け入れの条件どうしの関係と、文書を書き換えたとき、読者にとっての読む費用がどう変わるか。
 仮定からの帰結であり、具体的な文書が仮定を満たすかは別に確かめる。 -/
 
 namespace Knowledge.Documentation
@@ -10,6 +10,13 @@ namespace Knowledge.Documentation
 namespace Reader
 
 variable (R : Reader)
+
+/-! ## 受け入れの条件 -/
+
+/-- 目的を果たせるなら、理解している。 -/
+theorem understands_of_fulfills (w : Writer) (d : Document) (h : R.Fulfills w d) : R.Understands w d := by
+  obtain ⟨K, hr, hh, _⟩ := h
+  exact ⟨K, hr, hh⟩
 
 /-! ## 種類 -/
 
