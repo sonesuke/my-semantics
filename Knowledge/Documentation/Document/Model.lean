@@ -13,7 +13,7 @@ namespace Knowledge.Documentation
 /-- 本文。見出しの下に実際に書かれたもの。地の文、箇条書き、表などからなる。 -/
 opaque Body : Type
 
-/-- 節。実際に書かれた見出しと本文。どの働きの節かは、見出しから読み取る（`Section.ReadAs`）。 -/
+/-- 節。実際に書かれた見出しと本文。どの働きの節かは、見出しから読み取る（`Section.Indicates`）。 -/
 structure Section where
   heading : String  -- 見出し
   body : Body       -- 本文
@@ -25,8 +25,9 @@ noncomputable opaque Section.style : Section → Style
 読み手によらず、文章そのものについて決まる（読み手が理解するかは `MentalModel.Understands`）。 -/
 opaque Section.States : Section → Point → Prop
 
-/-- `s.ReadAs g m` は「種類 `g` のもとで、節 `s` を働き `m` の節として読める」。見出しと同じ名前の働きが種類の中にある。 -/
-def Section.ReadAs (s : Section) (g : Genre) (m : Move) : Prop :=
+/-- `s.Indicates g m` は「節 `s` の見出しが、種類 `g` の働き `m` を示す」。見出しと同じ名前の働きが種類の中にある。
+働きは書き手の胸の内にあり、読む人は見出しを手がかりに、どの働きの節かを知る。 -/
+def Section.Indicates (s : Section) (g : Genre) (m : Move) : Prop :=
   m ∈ g.moves ∧ m.name = s.heading
 
 /-! ## 文書 -/
@@ -41,9 +42,9 @@ def Document.Ordered (d : Document) : Prop :=
   (d.sections.map (·.heading)).Sublist (d.genre.moves.map (·.name)) ∧
     ∀ m ∈ d.genre.moves, m.optional = false → m.name ∈ d.sections.map (·.heading)
 
-/-- 働きにふさわしい文体を取る。どの節も、見出しから読める働きがあり、その働きにふさわしい文体を取る。 -/
+/-- 働きにふさわしい文体を取る。どの節も、見出しが示す働きがあり、その働きにふさわしい文体を取る。 -/
 def Document.Styled (d : Document) : Prop :=
-  ∀ s ∈ d.sections, ∃ m, s.ReadAs d.genre m ∧ m.style s.style
+  ∀ s ∈ d.sections, ∃ m, s.Indicates d.genre m ∧ m.style s.style
 
 /-- 従う。並びに従い、節をまたいだ文体が種類の決まりを満たし、働きにふさわしい文体を取る。どれも文書と種類だけで決まる。
 事柄を、その問いに答える働きの節に置いたかは、書き手の側で確かめる（`Writer.Follows`）。 -/
