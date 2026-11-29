@@ -56,6 +56,11 @@ def PullRequest.Move.deviation : Move where
 
 /-! ## 種類 -/
 
+/-- 番号で参照する。PRやIssueを `#123` のように番号で参照する言葉遣い。GitHubでは番号が展開されて表示される。
+GitHubの上で書くPRの文書に固有の言葉遣いなので、文書の知識（Documentation）の側には置かない。 -/
+opaque PullRequest.ReferencesByNumber : Diction → Prop
+
+
 /-- PRの文書の種類。レビュアーに、承認するかを判断してもらう文書。判断は承認するかしないかの二値なので、
 承認したら何を受け入れたことになるかを、範囲・変更・検証で過不足なく書く。
 判断してほしいことは要約の直後に置き、レビュアーが何を判断するために読むのかを先に知らせる。
@@ -66,7 +71,7 @@ def PullRequest.genre : Genre where
   moves :=
     [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope, PullRequest.Move.change,
       PullRequest.Move.verification, PullRequest.Move.deviation]
-  style ss := Diction.NoRephrasing (ss.map (·.diction)) ∧ ∀ s ∈ ss, s.diction.References → s.format.Bulleted
+  style ss := Diction.NoRephrasing (ss.map (·.diction)) ∧ ∀ s ∈ ss, PullRequest.ReferencesByNumber s.diction → s.format.Bulleted
 
 /-- PRの文書。PRの文書の種類の文書として出し、節の並びだけを決める。 -/
 def PullRequest.document (sections : List Section) : Document :=
