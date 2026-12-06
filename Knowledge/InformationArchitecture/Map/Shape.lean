@@ -57,6 +57,7 @@ theorem files_subset_of_mem {m c : Map F} (hc : c ∈ m.children) : ∀ f ∈ c.
 def child? (ms : List (Map F)) (n : String) : Option (Map F) :=
   ms.find? (·.name == n)
 
+/-- 選んだ節は、下の節の並びの一つである。 -/
 theorem mem_of_child? {ms : List (Map F)} {n : String} {c : Map F} (h : child? ms n = some c) : c ∈ ms :=
   List.mem_of_find?_eq_some h
 

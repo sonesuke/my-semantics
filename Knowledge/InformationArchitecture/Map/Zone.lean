@@ -140,12 +140,14 @@ theorem Zone.SameOutside.mono {z z' : Zone} (hs : z.Sub z') {m m' : Map F} (h : 
   simp only [Zone.SameOutside] at h ⊢
   rw [key m, key m', h]
 
-/-- 区域の外で一致することは、同値関係である。 -/
+/-- 区域の外で一致することは、同値関係である。反射的である。 -/
 theorem Zone.SameOutside.refl (z : Zone) (m : Map F) : z.SameOutside m m := rfl
 
+/-- 区域の外で一致することは、対称である。 -/
 theorem Zone.SameOutside.symm {z : Zone} {m m' : Map F} (h : z.SameOutside m m') : z.SameOutside m' m :=
   Eq.symm h
 
+/-- 区域の外で一致することは、推移的である。 -/
 theorem Zone.SameOutside.trans {z : Zone} {m₁ m₂ m₃ : Map F} (h₁ : z.SameOutside m₁ m₂)
     (h₂ : z.SameOutside m₂ m₃) : z.SameOutside m₁ m₃ :=
   Eq.trans h₁ h₂

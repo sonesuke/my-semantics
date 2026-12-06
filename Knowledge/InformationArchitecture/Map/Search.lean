@@ -118,6 +118,7 @@ theorem Searcher.searchCost_of_along (s : Searcher F) {m t : Map F} {p : List St
       rw [Searcher.narrowCost]; split <;> simp_all
     rw [ih hsel, hn, Nat.add_assoc]
 
+/-- 並びの要素は、並びの和を超えない。 -/
 private theorem le_sum_of_mem {l : List Nat} {x : Nat} (h : x ∈ l) : x ≤ l.sum := by
   induction l with
   | nil => simp at h

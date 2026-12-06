@@ -2,7 +2,9 @@ import Knowledge.Development.Repository.Branch
 
 /-! # Repositoryのモデル
 
-リポジトリは、ブランチの集まり。main もブランチの一つ（幹）である。ブランチへ入れるのも、ブランチを閉じるのも、PR の承認による。 -/
+リポジトリは、ブランチの集まり。main もブランチの一つ（幹）である。ブランチへ入れるのも、ブランチを閉じるのも、PR の承認による。
+ここでは、リポジトリが従う決まり（親の PR の出し元、親のブランチ）、ブランチの逸脱、承認の実行、PR の一生、
+main から求めるもの、費用を置く。 -/
 
 namespace Knowledge.Development
 

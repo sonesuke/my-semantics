@@ -51,6 +51,7 @@ noncomputable def Source.cost (c : Developer) (rules : List Rule) (ss : List Sou
 noncomputable def Artifact.zoneSourceCost (c : Developer) (z : Map.Zone) (a : Artifact) : Nat :=
   Source.cost c a.rules (a.zoneSources z)
 
+/-- 並びの和は、条件を満たす要素の和と、満たさない要素の和に分かれる。 -/
 private theorem sum_map_filter_add {β : Type} (l : List β) (P : β → Prop) [DecidablePred P] (h : β → Nat) :
     (l.map h).sum = ((l.filter fun x => decide (P x)).map h).sum + ((l.filter fun x => decide (¬P x)).map h).sum := by
   induction l with
@@ -63,6 +64,7 @@ private noncomputable def placeCost (c : Developer) (rs : List Rule) : Place →
   | .source s => c.source (c.learned rs) s
   | _ => 0
 
+/-- 置き場所の並びのソースの費用は、置き場所ごとの費用の和である。 -/
 private theorem cost_filterMap (c : Developer) (rs : List Rule) (l : List Place) :
     Source.cost c rs (l.filterMap Place.source?) = (l.map (placeCost c rs)).sum := by
   induction l with

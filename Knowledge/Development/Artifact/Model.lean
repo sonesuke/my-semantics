@@ -5,7 +5,10 @@ import Knowledge.InformationArchitecture.Model
 
 /-! # 成果物のモデル
 
-成果物は、リポジトリの断面（ある時点のブランチの中身）として扱う。 -/
+成果物は、リポジトリの断面（ある時点のブランチの中身）として扱う。
+断面は、ソース・それ以外のファイル・ドキュメントからなり、要件・振る舞い・設計ルールを持つ。
+ここでは、ソース、それ以外のファイル、成果物と置き場所、事実、正しさと適合、SSoT、よく構造化されていること、
+よく地図になっていること、区域、変更を置く。 -/
 
 namespace Knowledge.Development
 
@@ -13,6 +16,8 @@ open Knowledge.Discipline (Justification Admits Accepts)
 
 open Knowledge.Documentation (Document)
 open Knowledge.InformationArchitecture (Block Map)
+
+/-! ## ソース -/
 
 /-- 実装。コード。振る舞いを実現するのは、コードだけである。 -/
 opaque Implementation : Type
@@ -71,6 +76,8 @@ def Source.code (s : Source) : List Implementation :=
 def Source.comments (s : Source) : List Comment :=
   s.allBlocks.flatMap fun b => b.heading.docstring.toList ++ b.content.comments
 
+/-! ## それ以外のファイル -/
+
 /-- 人が書く設定 -/
 opaque Config : Type
 
@@ -81,6 +88,8 @@ opaque Media : Type
 inductive Other where
   | config (c : Config)  -- 人が書く設定
   | media (m : Media)    -- 画像など
+
+/-! ## 成果物 -/
 
 /-- 振る舞い。成果物が何をするか。一つの振る舞いは複数の実装の協調で実現されるので、実装全体を相手にする。 -/
 structure Behavior where

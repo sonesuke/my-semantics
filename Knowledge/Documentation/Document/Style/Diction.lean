@@ -16,11 +16,13 @@ opaque Word.Synonym : Word → Word → Prop
 def Word.Aligned (ws : List Word) : Prop :=
   ∀ w ∈ ws, ∀ w' ∈ ws, w.Synonym w' → w = w'
 
+/-- `Diction` の中身。中身は置かず、空でない型であることだけを持つ。 -/
 opaque Diction.impl : NonemptyType
 
 /-- 言葉遣い。節全体の語の選び方。本文から読み取るので、空でない型にしておく（中身は置かない）。 -/
 abbrev Diction : Type := Diction.impl.type
 
+/-- `Diction` は空でない。 -/
 instance : Nonempty Diction := Diction.impl.property
 
 /-- 使っている語。言い直しを見つけるのと、読者が知らない語を見つけるのに使う。 -/

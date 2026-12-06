@@ -17,12 +17,14 @@ open Knowledge.InformationArchitecture (Block)
 
 /-! ## コンテキスト -/
 
+/-- `Context` の中身。中身は置かず、空でない型であることだけを持つ。 -/
 opaque Context.impl : NonemptyType
 
 /-- コンテキスト。言葉を揃える規則が及ぶ範囲。同じ語でも、コンテキストが違えば別のものを指してよい
 （Git の「ブランチ」は ref を指し、このモデルの「ブランチ」は役割・分かれ元・出来事の履歴を持つ）。 -/
 abbrev Context : Type := Context.impl.type
 
+/-- `Context` は空でない。 -/
 instance : Nonempty Context := Context.impl.property
 
 /-- コンテキストの語。 -/

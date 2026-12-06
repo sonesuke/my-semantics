@@ -5,7 +5,10 @@ import Knowledge.Development.Deviation.Model
 
 /-! # PRのモデル
 
-PRは、足りない部分を書いていなければ作れない。レビューできるものだけをPRとする。 -/
+PR は、Issue に応えて、作った時点の成果物に対するファイルの変更と範囲を持ち、入れ先への取り込みか破棄を提案して、承認を求める。
+PR は、足りない部分を書いていなければ作れない。レビューできるものだけを PR とする。
+ここでは、本文の部品（CI・範囲・本文が持つ逸脱の種類）、本文と PR、範囲と Issue の要件の比べ方、既定路線と逸脱、
+Issue の文書と共有する部品、破棄の PR と親の PR、それらの選言としての PR を置く。 -/
 
 namespace Knowledge.Development
 
@@ -28,7 +31,11 @@ structure PullRequest.Scope (issue : Issue) where
   justification : Option Justification                                            -- 変えた理由
   admits : Admits (changeRequest = issue.changeRequest) (justification = some ·)  -- Issueのとおりか、変えた理由を持つ
 
-/-! ## ブランチの逸脱 -/
+/-! ## 本文が持つ逸脱の種類
+
+本文は、範囲のほかに、次の逸脱とその理由を持つ。逸脱を集めて承認で読むことは、下の「既定路線と逸脱」で扱う。 -/
+
+/-! ### ブランチの逸脱 -/
 
 /-- ブランチの逸脱。ブランチの決まりから外れる行為。release・hotfix のように、外れることに理由がある場合のためにある。
 逸脱は、Justification が必要な行為でしかない。どれも、それを運ぶ PR の逸脱として理由を持つ。 -/
@@ -40,7 +47,7 @@ inductive PullRequest.BranchDeviation where
   | offParent        -- 子の Issue に応える PR を、親のブランチへ入れない（親のブランチを持たない親 Issue も含む）
   deriving DecidableEq
 
-/-! ## 写しの逸脱 -/
+/-! ### 写しの逸脱 -/
 
 /-- 写しの逸脱。作った時点の断面になかった理由つきの写し（`Artifact.JustifiedCopy`）を、結果の断面に入れること。
 写しのそばの理由は「そうあり続ける理由」で、写しを入れた PR には「その時点の理由」が要る。二つは別の事実なので、
@@ -53,7 +60,7 @@ structure PullRequest.CopyDeviation where
 def PullRequest.CopyDeviation.Introduced (d : PullRequest.CopyDeviation) (base result : Artifact) : Prop :=
   result.JustifiedCopy d.origin d.copy ∧ ¬base.JustifiedCopy d.origin d.copy
 
-/-! ## 区域の逸脱 -/
+/-! ### 区域の逸脱 -/
 
 /-- 区域の外に触れた。結果の断面が、Issue の区域（`Issue.zone`）の外で、作った時点の断面と一致しない。
 PR が整えるのは区域の中までで、区域の外に触れるには理由が要る（範囲を変えた `PullRequest.Rescoped` と同じ形）。 -/

@@ -154,6 +154,7 @@ noncomputable def Searcher.understandCost (s : Searcher F) (fc : F → Bool) (us
     (p : List String) : Nat :=
   s.narrowCost m p + s.zoneCost t + ((t.files.flatMap uses).map (s.findCost fc m t p)).sum
 
+/-- 要素ごとに大きくなければ、和も大きくない。 -/
 private theorem sum_map_le {α : Type} {l : List α} {f g : α → Nat} (h : ∀ x ∈ l, f x ≤ g x) :
     (l.map f).sum ≤ (l.map g).sum := by
   induction l with
