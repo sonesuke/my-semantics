@@ -50,11 +50,26 @@ noncomputable def Source.cost (c : Developer) (rules : List Rule) (ss : List Sou
 noncomputable def Artifact.ruleSourceCost (c : Developer) (a : Artifact) : Nat :=
   Rule.cost c a.rules + Source.cost c a.rules a.sources
 
-/-- ソースが最小。要求・振る舞い・ルールが同じものの中で、ソースの費用がどれより大きくない（程度）。 -/
-def Artifact.MinimalSource (c : Developer) (a : Artifact) : Prop :=
-  a.Correct ∧ a.Conforms ∧
+/-- 区域の中でソースが最小。区域 `z` の外が断面 `o` のままで、要求・振る舞い・ルールが同じものの中で、
+ソースの費用がどれより大きくない（程度）。区域の外は `o` のまま比べるので、区域の外の汚れは、最小かどうかに関わらない。 -/
+def Artifact.MinimalSource (c : Developer) (a : Artifact) (z : Map.Zone) (o : Artifact) : Prop :=
+  a.Correct ∧ a.Conforms ∧ Artifact.SameOutside z o a ∧
     ∀ b : Artifact, b.requirements = a.requirements → b.behaviors = a.behaviors →
-      b.rules = a.rules → b.Correct → b.Conforms →
+      b.rules = a.rules → b.Correct → b.Conforms → Artifact.SameOutside z o b →
       NoWorse (fun x : Artifact => Source.cost c x.rules x.sources) a b
+
+/-- 断面全体を区域にすれば、区域の中でソースが最小であることは、成果物全体でソースが最小であること
+（要求・振る舞い・ルールが同じどの成果物より、ソースの費用が大きくない）になる。 -/
+theorem Artifact.minimalSource_whole_iff (c : Developer) (o a : Artifact) :
+    a.MinimalSource c Map.Zone.whole o ↔
+      a.Correct ∧ a.Conforms ∧
+        ∀ b : Artifact, b.requirements = a.requirements → b.behaviors = a.behaviors →
+          b.rules = a.rules → b.Correct → b.Conforms →
+          NoWorse (fun x : Artifact => Source.cost c x.rules x.sources) a b := by
+  constructor
+  · rintro ⟨hc, hf, _, hm⟩
+    exact ⟨hc, hf, fun b h1 h2 h3 h4 h5 => hm b h1 h2 h3 h4 h5 (Artifact.sameOutside_whole o b)⟩
+  · rintro ⟨hc, hf, hm⟩
+    exact ⟨hc, hf, Artifact.sameOutside_whole o a, fun b h1 h2 h3 h4 h5 _ => hm b h1 h2 h3 h4 h5⟩
 
 end Knowledge.Development

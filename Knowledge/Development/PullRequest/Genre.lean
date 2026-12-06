@@ -48,7 +48,7 @@ def PullRequest.Move.verification : Move where
     t = PullRequest.Approver.Question.unverified
   style s := s.diction.Concrete ∧ s.constructions.Connective ∧ s.format.Tabular ∧ s.format.ShortCells
 
-/-- 逸脱の理由。既定路線から外れてよい理由を示す（範囲・確かめない部分・見積もりの超過・ブランチの決まり・写し）。つながりを示し、理由を一つずつ箇条書きで書く。
+/-- 逸脱の理由。既定路線から外れてよい理由を示す（範囲・確かめない部分・見積もりの超過・ブランチの決まり・写し・区域）。つながりを示し、理由を一つずつ箇条書きで書く。
 逸脱がないPRもあるので、省いてよい。 -/
 def PullRequest.Move.deviation : Move where
   name := "逸脱の理由"

@@ -9,13 +9,14 @@ namespace Knowledge.Development
 
 open Knowledge.Discipline (Justification Admits NoWorse NoWorseThan)
 
-/-- 既定路線。作った時点の成果物にIssueの変更要件をそのまま当て、ソースが最小である成果物 `b`。 -/
+/-- 既定路線。作った時点の成果物にIssueの変更要件をそのまま当て、Issue の区域の外は作った時点のままで、
+区域の中でソースが最小である成果物 `b`。区域の外の汚れ（前からあるデッドコードなど）は、既定路線でも残る。 -/
 def PullRequest.DefaultMinimalSource (c : Developer) (p : PullRequest) (b : Artifact) :
     Prop :=
   b.requirements = p.issue.changeRequest.requirements p.base.requirements ∧
     b.behaviors = p.issue.changeRequest.behaviors p.base.behaviors ∧
     b.rules = p.issue.changeRequest.rules p.base.rules ∧
-    b.MinimalSource c
+    b.MinimalSource c p.issue.zone p.base
 
 /-- 見積もりが正確。既定路線の成果物があり、その費用が見積もりと一致する。承認では、これを判断する。 -/
 def PullRequest.EstimateAccurate (c : Developer) (p : PullRequest) : Prop :=
@@ -44,7 +45,7 @@ theorem PullRequest.cost_le_default (c : Developer) (p : PullRequest)
   have hrules : b'.rules = b.rules := hru'.trans hru.symm
   have hsrc : Source.cost c b'.rules b'.sources ≤
       Source.cost c b.rules b.sources :=
-    hm'.2.2 b (hr.trans hr'.symm) (hbe.trans hbe'.symm) (hru.trans hru'.symm) hm.1 hm.2.1
+    hm'.2.2.2 b (hr.trans hr'.symm) (hbe.trans hbe'.symm) (hru.trans hru'.symm) hm.1 hm.2.1 hm.2.2.1
   have hle : b'.ruleSourceCost c ≤ b.ruleSourceCost c := by
     simp only [Artifact.ruleSourceCost]
     rw [hrules] at hsrc ⊢
@@ -54,14 +55,15 @@ theorem PullRequest.cost_le_default (c : Developer) (p : PullRequest)
     _ ≤ b.ruleSourceCost c := hle
 
 open Classical in
-/-- 逸脱。既定路線との差のうち、承認で理由を読まなければならないもの。逸脱の段の規則（範囲・検証・見積もり・ブランチ・写し）の、
+/-- 逸脱。既定路線との差のうち、承認で理由を読まなければならないもの。逸脱の段の規則（範囲・検証・見積もり・ブランチ・写し・区域）の、
 満たさなかった規則に添えた理由の集まり。 -/
 noncomputable def PullRequest.deviations (c : Developer) (p : PullRequest) : List Justification :=
   p.body.scope.justification.toList ++
     p.body.verification.uncovered ++
     (if p.OverEstimate c then [p.body.implementationJustification] else []) ++
     p.body.branchDeviations.map (·.2) ++
-    p.body.copyDeviations.map (·.2)
+    p.body.copyDeviations.map (·.2) ++
+    p.body.zoneJustification.toList
 
 /-- PR が理由つきの写しを入れれば、PR の逸脱は空でない。そのため、PR の文書には逸脱の理由の節がある
 （`PullRequest.Describes.deviation_mem`）。 -/
@@ -71,7 +73,18 @@ theorem PullRequest.deviations_ne_nil_of_copy (c : Developer) (p : PullRequest) 
   obtain ⟨j, hj⟩ := (p.body.copies d).resolve_left (Classical.not_not.mpr hd)
   have hm : j ∈ p.deviations c := by
     simp only [PullRequest.deviations, List.mem_append, List.mem_map]
-    exact .inr ⟨(d, j), hj, rfl⟩
+    exact .inl (.inr ⟨(d, j), hj, rfl⟩)
+  rw [he] at hm
+  cases hm
+
+/-- PR が区域の外に触れれば、PR の逸脱は空でない。そのため、PR の文書には逸脱の理由の節がある
+（`PullRequest.Describes.deviation_mem`）。 -/
+theorem PullRequest.deviations_ne_nil_of_outOfZone (c : Developer) (p : PullRequest) (h : p.OutOfZone) :
+    p.deviations c ≠ [] := by
+  intro he
+  obtain ⟨j, hj⟩ := PullRequest.zoneJustification_of_outOfZone h
+  have hm : j ∈ p.deviations c := by
+    simp [PullRequest.deviations, hj]
   rw [he] at hm
   cases hm
 
