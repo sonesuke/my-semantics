@@ -12,7 +12,8 @@ namespace Knowledge.DomainModeling
 
 open Knowledge.Discipline (Typed NoWorse)
 
-open Knowledge.Documentation (Word Diction Block Section Document Reader)
+open Knowledge.Documentation (Word Diction Section Document Reader)
+open Knowledge.InformationArchitecture (Block)
 
 /-! ## コンテキスト -/
 

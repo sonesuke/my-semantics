@@ -16,7 +16,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | --- | --- | --- |
 | 取り込まれた要件（`Artifact.requirements`） | 成果物が満たすべき条件（[要件](../Requirement/requirement.md)） | 成果物で成り立つ |
 | 振る舞い（`Behavior`） | 成果物が何をするか | 実装全体（`Artifact.code`）が振る舞いを実現する |
-| 断面の地図（`Artifact.map`） | ディレクトリとファイルの[地図](../../Documentation/Map/map.md)。葉は置き場所（`Place`）で、ドキュメント・ソース・それ以外のどれか | |
+| 断面の地図（`Artifact.map`） | ディレクトリとファイルの[地図](../../InformationArchitecture/Map/map.md)。葉は置き場所（`Place`）で、ドキュメント・ソース・それ以外のどれか | |
 | 設計ルール（`Rule`） | ソースが従う決まり。要件でも振る舞いでもない | ソース一つずつがルールに適合する |
 
 ドキュメント（`Artifact.documents`、[文書](../../Documentation/Document/document.md)）・ソース（`Artifact.sources`、宣言のブロックの木）・それ以外（`Artifact.others`、`Other`。人が書く設定 `Config` と、画像など `Media`）の並びは、地図の葉から求める。同じものを別々に持たない。
@@ -25,7 +25,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## ソース
 
-ソース（`Source`）は、同じ一つの文章を、人と機械の両方が読むもの。人には宣言の[ブロックの木](../../Documentation/Block/block.md)（`Source.blocks`）として、機械には実行するコードとして読まれる。人向けの説明と機械向けのコードを別々に書けば写しになるが、一つの文章を両方に読ませることで、それを避けている。だから、コードの本文も人が読める形で書く必要があり、よく構造化されていることがコードにもそのまま当てはまる。成果物は、ソースの並び（`Artifact.sources`）を持つ。ソースは[文書](../../Documentation/Document/document.md)の一種ではないが、文書と同じく人が読むもの（ブロックの木）の一種である。
+ソース（`Source`）は、同じ一つの文章を、人と機械の両方が読むもの。人には宣言の[ブロックの木](../../InformationArchitecture/Block/block.md)（`Source.blocks`）として、機械には実行するコードとして読まれる。人向けの説明と機械向けのコードを別々に書けば写しになるが、一つの文章を両方に読ませることで、それを避けている。だから、コードの本文も人が読める形で書く必要があり、よく構造化されていることがコードにもそのまま当てはまる。成果物は、ソースの並び（`Artifact.sources`）を持つ。ソースは[文書](../../Documentation/Document/document.md)の一種ではないが、文書と同じく人が読むもの（ブロックの木）の一種である。
 
 | ブロックの部分 | ソースでは |
 | --- | --- |
@@ -49,7 +49,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## 断面と置き場所
 
-断面は、ディレクトリとファイルの[地図](../../Documentation/Map/map.md)（`Artifact.map`）として持つ。地図の葉（ファイル）は、ドキュメント・ソース・それ以外のどれかである。それ以外は、人が書く設定と、画像などである。
+断面は、ディレクトリとファイルの[地図](../../InformationArchitecture/Map/map.md)（`Artifact.map`）として持つ。地図の葉（ファイル）は、ドキュメント・ソース・それ以外のどれかである。それ以外は、人が書く設定と、画像などである。
 
 決定論的に生成され、手を加えないもの（`flake.lock`、`package-lock.json` など）は、成果物に含めない。生成の入力には、断面の外（その時点の上流）を含めてよい。手を加えないので保守の対象ではなく、入力から求まるので事実の置き場所でもないためである。
 
@@ -87,7 +87,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## よく構造化されていること
 
-よく構造化されていること（`Artifact.WellStructured`）は、どのドキュメントの節の木と、どのソースの宣言の木の、どのブロックも、よく構造化されている（`Block.WellStructured`、[ブロックの木](../../Documentation/Block/block.md)）ことである。ドキュメントもソースも人が読むもの（ブロックの木）なので、同じ性質を問う。
+よく構造化されていること（`Artifact.WellStructured`）は、どのドキュメントの節の木と、どのソースの宣言の木の、どのブロックも、よく構造化されている（`Block.WellStructured`、[ブロックの木](../../InformationArchitecture/Block/block.md)）ことである。ドキュメントもソースも人が読むもの（ブロックの木）なので、同じ性質を問う。
 
 - 成果物が満たすべき性質だが、SSoT と違い、外れるのに理由が要るルールではなく、程度の問題である。
 - 新しい量は作らず、その程度は読む費用の差として表れる。よく構造化された読ませないブロックを読む費用は、見出しを読む費用に等しい（`Block.cost_of_wellStructured`）。ソースでは、そうしたブロックは、同じ見出しのどのブロックより読む費用が大きくない（`Developer.blockCost_of_wellStructured`、[開発者](../Developer/developer.md)）。
@@ -95,7 +95,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## よく地図になっていること
 
-よく地図になっていること（`Artifact.WellMapped`）は、次の二つが成り立つことである（[地図](../../Documentation/Map/map.md)）。
+よく地図になっていること（`Artifact.WellMapped`）は、次の二つが成り立つことである（[地図](../../InformationArchitecture/Map/map.md)）。
 
 - 内部：断面の地図のどの節も、よく地図になっている（`Map.WellMapped`、名前が一段下を要約している）。節の内部の振る舞いは、構成要素で説明できる。
 - 外部：どの置き場所も、使う先（`Place.uses`）が、根からその置き場所まで下りる途中で各段に見た節の表である（`Map.UsesSeen`）。節の外部の振る舞いは、兄弟で説明できる。フォルダの表（`Place.face`）は、そのフォルダの `Model.lean` と説明の md である。Lean の import は、使う関係の実現の一つである。
@@ -107,7 +107,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## 区域
 
-区域は、断面の地図の節（ディレクトリかファイル）の並び（`Map.Zone`、[地図](../../Documentation/Map/map.md)）で、触れてよい場所を渡すのに使う（Issue の区域 `Issue.zone`、[Issue](../Issue/issue.md)）。節は根からの名前の道で指すので、どの時点の断面にも当てられる。
+区域は、断面の地図の節（ディレクトリかファイル）の並び（`Map.Zone`、[地図](../../InformationArchitecture/Map/map.md)）で、触れてよい場所を渡すのに使う（Issue の区域 `Issue.zone`、[Issue](../Issue/issue.md)）。節は根からの名前の道で指すので、どの時点の断面にも当てられる。
 
 - 区域の置き場所（`Artifact.zonePlaces`）は、区域の節が指すファイル（`Map.Zone.files`）を、地図の順に並べたものである。
 - 区域のソース（`Artifact.zoneSources`）は、区域の置き場所のうち、ソースであるもの（`Place.source?`）。区域の外のソース（`Artifact.outsideSources`）は、区域の外の置き場所のうち、ソースであるもの。区域の中と外は断面のファイルを分けるので、ソースの費用は区域の中と外の和に分かれる（`Artifact.sourceCost_split`、[開発者](../Developer/developer.md)）。区域の外で一致する二つの断面は、区域の外のソースが同じ（`Artifact.SameOutside.outsideSources_eq`）。

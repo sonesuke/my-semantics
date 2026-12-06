@@ -9,6 +9,7 @@
   - `DomainModeling/` — ドメインモデリングの知識 (コンテキストと境界)
   - `Development/` — 開発の知識 (成果物・検証・Issue・PR・Repository・費用・GitHub)
   - `Documentation/` — 文章の知識 (文書・読者)
+  - `InformationArchitecture/` — 情報アーキテクチャの知識 (ブロックの木・地図)
 - `lakefile.toml`・`lean-toolchain` — Lake のプロジェクト設定
 
 ## 開発環境

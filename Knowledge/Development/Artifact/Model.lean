@@ -1,7 +1,7 @@
 import Knowledge.Discipline.Model
 import Knowledge.Development.Requirement.Model
-import Knowledge.Documentation.Document.Model
-import Knowledge.Documentation.Map.Model
+import Knowledge.Documentation.Model
+import Knowledge.InformationArchitecture.Model
 
 /-! # 成果物のモデル
 
@@ -11,7 +11,8 @@ namespace Knowledge.Development
 
 open Knowledge.Discipline (Justification Admits Accepts)
 
-open Knowledge.Documentation (Document Block Map)
+open Knowledge.Documentation (Document)
+open Knowledge.InformationArchitecture (Block Map)
 
 /-- 実装。コード。振る舞いを実現するのは、コードだけである。 -/
 opaque Implementation : Type
@@ -23,7 +24,7 @@ opaque Comment : Type
 opaque Source.Form : Type
 
 /-- 宣言の形が表す、読ませるか。ソースでは、宣言の形が、中身を読ませるかを表す。形から読み取れないこともある。 -/
-opaque Source.Form.intent : Source.Form → Option Documentation.Block.Intent
+opaque Source.Form.intent : Source.Form → Option InformationArchitecture.Block.Intent
 
 /-- ソースのブロックの見出し。名前と型と docstring。名前と型はコードでもあり、機械も読む。
 docstring は中身の要約が役目なので、コードの言っていることを言い直してよく、そうあり続ける理由も持つ。 -/
@@ -44,7 +45,7 @@ opaque Source.Heading.words : Source.Heading → List Documentation.Word
 opaque Source.Body.words : Source.Body → List Documentation.Word
 
 /-- ソースのブロック。見出しが名前と型と docstring で、中身が本文のコードと本文の中のコメント。 -/
-abbrev Source.Block : Type := Documentation.Block Source.Heading Source.Body
+abbrev Source.Block : Type := InformationArchitecture.Block Source.Heading Source.Body
 
 /-- 宣言の形どおりに、読ませるかを持つ。 -/
 def Source.Block.Formed (b : Source.Block) : Prop :=
@@ -56,11 +57,11 @@ def Source.Block.Formed (b : Source.Block) : Prop :=
 どのブロックも、宣言の形どおりに読ませるかを持つ。 -/
 structure Source where
   blocks : List Source.Block                                      -- 宣言のブロックの並び
-  formed : ∀ b ∈ blocks, Documentation.Block.Everywhere Source.Block.Formed b   -- どのブロックも、形どおりに読ませるかを持つ
+  formed : ∀ b ∈ blocks, InformationArchitecture.Block.Everywhere Source.Block.Formed b   -- どのブロックも、形どおりに読ませるかを持つ
 
 /-- ソースのすべてのブロック。上から順に並べる。 -/
 def Source.allBlocks (s : Source) : List Source.Block :=
-  s.blocks.flatMap Documentation.Block.flatten
+  s.blocks.flatMap InformationArchitecture.Block.flatten
 
 /-- ソースのコード。機械が実行するもの。どのブロックの、見出しの名前と型と、本文のコード。 -/
 def Source.code (s : Source) : List Implementation :=

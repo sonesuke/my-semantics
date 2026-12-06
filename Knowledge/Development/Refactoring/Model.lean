@@ -17,7 +17,7 @@ namespace Knowledge.Development
 
 open Knowledge.Discipline (Accepts NoWorse)
 
-open Knowledge.Documentation (Map)
+open Knowledge.InformationArchitecture (Map)
 
 /-- 区域の費用が大きくない（リファクタリングの終わったか）。変更後の成果物の区域のソースの費用が、作った時点の成果物より大きくない。
 程度の段に置き、線を引かない。費用は開発者で決まるので、開発者 `c` を取る。 -/

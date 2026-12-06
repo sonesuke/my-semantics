@@ -34,6 +34,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 | 目的を果たせる（`Reader.Fulfills`） | 受け入れの条件 | 読み終えたモデルで、書き手の内容を理解し、役割の必要とする話題を網羅する |
 | 種類の費用（`Reader.genreCost`） | コスト | 知っている種類の文書が従っていなければ `surprise` |
 | 語彙の費用（`Reader.vocabularyCost`） | コスト | 知らず、導入もされていない語一つごとに `lookup` |
-| 節を読む費用（`Reader.blockCost`） | コスト | 節を[ブロックの木](../Block/block.md)としてたどる費用（`Block.cost`）。見出しは必ず読み、見出しで止まれないときだけ本文と下の節も読む。常に正 |
+| 節を読む費用（`Reader.blockCost`） | コスト | 節を[ブロックの木](../../InformationArchitecture/Block/block.md)としてたどる費用（`Block.cost`）。見出しは必ず読み、見出しで止まれないときだけ本文と下の節も読む。常に正 |
 | ブロックの木の費用（`Reader.treeCost`） | コスト | 文書の節を読む費用の和 |
 | 読む費用（`Reader.totalCost`） | コスト | ブロックの木の費用＋種類の費用＋語彙の費用 |
