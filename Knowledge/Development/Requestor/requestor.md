@@ -20,7 +20,7 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 | [開発者](../Developer/developer.md) | PR | Issue | Issue に応えて PR を書く。ルールとソースを読む費用を払う |
 | 承認者（[PR](../PullRequest/pull-request.md)） | ― | Issue・PR | PR を受け入れるかを、開発者たちに代わって判断する |
 
-- PR の書き手が開発者で、読者が承認者であるのと並んで、Issue の書き手が Requestor で、読者が実装する人（開発者）と承認者である。
+- PR の書き手が開発者で、読者が承認者であるのと並んで、Issue の書き手が Requestor で、読者が実装する人（開発者）と承認者である。leaf の Issue の書き手は、内容が leaf の Issue を表すように書く（`Issue.Leaf.Describes`、[Issue](../Issue/issue.md)）。PR の書き手が、内容が PR を表すように書く（`PullRequest.Describes`）のと同じ形である。
 - 承認者が要求の価値を判断するときの拠り所は、Requestor が書いたなぜである。
 - 良い親 Issue は、一度満たせば終わりではない。PR のマージや Issue の書き換えで崩れ得るので、書き手が保ち続ける。
 - 取りかかれる Issue をキックすることと、仕事が流れているかを見ることも、自分の要求を進めることなので、Requestor の務めに含める。

@@ -6,6 +6,7 @@ import Knowledge.Development.Artifact.Model
 import Knowledge.Development.Verification.Model
 import Knowledge.Development.Issue.Model
 import Knowledge.Development.Issue.Document
+import Knowledge.Development.Issue.Writer
 import Knowledge.Development.PullRequest.Model
 import Knowledge.Development.Repository.Branch
 import Knowledge.Development.PullRequest.Discard
