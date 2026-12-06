@@ -39,7 +39,7 @@ structure Issue where
 structure Repo where
   defaultBranch : String  -- 既定のブランチ
   refs : List String      -- ブランチ（ref の名前）
-  issues : List Issue     -- Issue
+  issues : List Issue
 
 /-- PR のマージ。 -/
 structure Merge where
