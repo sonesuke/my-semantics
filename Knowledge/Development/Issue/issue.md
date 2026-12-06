@@ -5,9 +5,9 @@ description: 変更を求めるもの。要求の Issue とリファクタリン
 tags: [development, issue, requirement]
 sources:
   - resource: ./Model.lean
-  - resource: ./Document.lean
+  - resource: ./Reader.lean
+  - resource: ./Genre.lean
   - resource: ./Writer.lean
-  - resource: ./Theorems.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 

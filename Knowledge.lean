@@ -5,9 +5,9 @@ import Knowledge.Development.Requirement.Model
 import Knowledge.Development.Artifact.Model
 import Knowledge.Development.Verification.Model
 import Knowledge.Development.Issue.Model
-import Knowledge.Development.Issue.Document
+import Knowledge.Development.Issue.Reader
+import Knowledge.Development.Issue.Genre
 import Knowledge.Development.Issue.Writer
-import Knowledge.Development.Issue.Theorems
 import Knowledge.Development.PullRequest.Model
 import Knowledge.Development.Repository.Branch
 import Knowledge.Development.PullRequest.Discard
@@ -19,7 +19,6 @@ import Knowledge.Development.Refactoring.Model
 import Knowledge.Development.PullRequest.Approver
 import Knowledge.Development.PullRequest.Genre
 import Knowledge.Development.PullRequest.Writer
-import Knowledge.Development.PullRequest.Theorems
 import Knowledge.Development.PullRequest.Parent
 import Knowledge.Development.GitHub.Model
 import Knowledge.Documentation.Document.Style.Model
