@@ -11,7 +11,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 # Issue
 
-Issue（`Issue`）は、変更を求めるもの。ソースの変更は持たない。ソースの変更は PR が持つ（[PR](../PullRequest/pull-request.md)）。
+Issue（`Issue`）は、変更を求めるもの。ファイルの変更は持たない。ファイルの変更は PR が持つ（[PR](../PullRequest/pull-request.md)）。
 
 このページの前半は、今のモデルが表していること、後半は、良い Issue の形を述べる。後半のうち、要件の構造・詰め終わった Issue・要求の充足の根拠・親子と順番・良い親 Issue はモデルにあり（[成果物](../Artifact/artifact.md)・[検証](../Verification/verification.md)）、それ以外は説明にとどめている。
 

@@ -32,7 +32,7 @@ def PullRequest.Approver.Question.uncovered : Topic := ⟨"引き受けなかっ
 /-- Issueにないのに、このPRが足したのは何か（`scope` の変更要件のうち、Issueにないもの）。足した理由は「なぜ範囲を変えてよいのか」で問う。 -/
 def PullRequest.Approver.Question.added : Topic := ⟨"Issueにないのに、このPRが足したのは何か"⟩
 
-/-- 実装をどう変えたか（`base` から `sources` への差。コードとコメントの変更） -/
+/-- 実装をどう変えたか（`base` から `files` への差。ドキュメント・ソース・それ以外の変更） -/
 def PullRequest.Approver.Question.change : Topic := ⟨"実装をどう変えたか"⟩
 
 /-- 費用はどれくらいと見積もったか（`estimate`）。開発者たちがこれから読むルールとソースの費用の、既定路線での見積もり。
@@ -73,7 +73,7 @@ inductive PullRequest.Approver.Part where
   | covered (ps : List Proposition)    -- 範囲のうち、引き受けた要件
   | uncovered (ps : List Proposition)  -- 範囲のうち、引き受けなかった要件
   | added (ps : List Proposition)      -- 範囲のうち、Issueになく足した要件
-  | change                        -- ソースの変更（作った時点の成果物から変更後のソースへの差）
+  | change                        -- ファイルの変更（作った時点の成果物から変更後のファイルへの差）
   | estimate                      -- 見積もり
   | verificationScope             -- 確かめないといけない範囲（変更後のすべての要件・振る舞い・ルール）
   | verified                      -- 確かめた部分

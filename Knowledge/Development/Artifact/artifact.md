@@ -1,7 +1,7 @@
 ---
 type: concept
 title: 成果物
-description: 開発者が作り保守するもの。要件・振る舞い・ソース・設計ルールからなり、正しさとルールへの適合を問える。要件は、下の要件に分けられ、葉の命題に行き着く。変更要件は、要件・振る舞い・ルールの変え方を持つ。
+description: 開発者が作り保守するもの。リポジトリの断面として扱う。要件・振る舞い・ファイル（ドキュメント・ソース・それ以外）・設計ルールからなり、正しさとルールへの適合を問える。ファイルは、事実の置き場所である。要件は、下の要件に分けられ、葉の命題に行き着く。変更要件は、要件・振る舞い・ルールの変え方を持つ。
 tags: [development, artifact]
 sources:
   - resource: ./Model.lean
@@ -10,13 +10,15 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 # 成果物
 
-成果物（`Artifact`）は、開発者が作り、保守するもの。次の4つからなる。
+成果物（`Artifact`）は、開発者が作り、保守するもの。リポジトリの断面（ある時点のブランチの中身）として扱う。次のものからなる。
 
 | 構成 | 意味 | 何と関係するか |
 | --- | --- | --- |
 | 取り込まれた要件（`Artifact.requirements`） | 成果物が満たすべき条件（[要件](../Requirement/requirement.md)） | 成果物で成り立つ |
 | 振る舞い（`Behavior`） | 成果物が何をするか | 実装全体（`Artifact.code`）が振る舞いを実現する |
-| ソース（`Source`） | コード（`Implementation`）とコメント（`Comment`） | |
+| ドキュメント（`Artifact.documents`） | [文書](../../Documentation/Document/document.md)（`Document`） | |
+| ソース（`Artifact.sources`） | コード（`Implementation`）とコメント（`Comment`） | |
+| それ以外（`Artifact.others`、`Other`） | 人が書く設定（`Config`）と、画像など（`Media`） | |
 | 設計ルール（`Rule`） | ソースが従う決まり。要件でも振る舞いでもない | ソース一つずつがルールに適合する |
 
 成果物が持つ要件は、PR で取り込まれた要件である。要件が成果物で成り立つか（`Requirement.Holds`）は、葉の命題がすべて成り立つか（`Proposition.Holds`）で決まり、成果物について言うので、ここに置く。
@@ -35,6 +37,16 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 振る舞いは複数の実装の協調で実現されるので、ソースのコード全体（実装全体、`Artifact.code`）を相手にする。設計ルールは各ソースの書き方の決まりなので、ソース一つずつ（コードとコメント）を相手にする。
 
+## 断面と置き場所
+
+断面のファイルは、ドキュメント・ソース・それ以外からなる。それ以外は、人が書く設定と、画像などである。
+
+決定論的に生成され、手を加えないもの（`flake.lock`、`package-lock.json` など）は、成果物に含めない。生成の入力には、断面の外（その時点の上流）を含めてよい。手を加えないので保守の対象ではなく、入力から求まるので事実の置き場所でもないためである。
+
+置き場所（`Place`）は、ドキュメント・ソース・それ以外のどれかである。断面の置き場所の並び（`Artifact.places`）は、成果物のドキュメント・ソース・それ以外をすべて並べたもので、その要素はどれも、成果物のドキュメント・ソース・それ以外のどれかである（`Artifact.mem_places`）。
+
+置き場所は、事実（`Fact`）を持つ（`Place.Has`）。同じ事実が、どの置き場所にあるかを言えるようにするためである。
+
 ## 正しさと適合
 
 成果物については、二つの性質を問える。
@@ -46,6 +58,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 ## 変更要件
 
-変更要件（`Artifact.ChangeRequest`）は、要件・振る舞い・設計ルールをどう変えるかを持つ。ソースの変更は持たない。変更前の状態ではなく変え方（関数）として持つので、どの時点の成果物にも当てられる（`Artifact.ChangeRequest.apply`）。Issue と PR の範囲は、この変更要件を持つ（[Issue](../Issue/issue.md)、[PR](../PullRequest/pull-request.md)）。
+変更要件（`Artifact.ChangeRequest`）は、要件・振る舞い・設計ルールをどう変えるかを持つ。ファイル（`Artifact.Files`）の変更は持たない。変更前の状態ではなく変え方（関数）として持つので、どの時点の成果物にも当てられる（`Artifact.ChangeRequest.apply`）。Issue と PR の範囲は、この変更要件を持つ（[Issue](../Issue/issue.md)、[PR](../PullRequest/pull-request.md)）。
 
 変更要件は、提案する要件（`Artifact.ChangeRequest.proposed`）も、変え方とは別に、要件として持つ。要件の変え方は、どの時点の要件の並びに当てても、提案する要件を加える（`Artifact.ChangeRequest.proposed_mem`）。そのため、変更要件を当てた成果物は、提案した要件を取り込まれた要件として持つ（`Artifact.ChangeRequest.proposed_mem_apply`）。変え方は、ほかの要件を外すこともできる。
