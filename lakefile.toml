@@ -5,3 +5,9 @@ defaultTargets = ["Knowledge"]
 [[lean_lib]]
 name = "Knowledge"
 globs = ["Knowledge.+"]
+
+# md の「Lean で読むもの」に書いた名前が、Lean の宣言として実在するかを検査する（CI で走らせる）。
+[[lean_exe]]
+name = "check-doc-names"
+root = "Tools.CheckDocNames"
+supportInterpreter = true

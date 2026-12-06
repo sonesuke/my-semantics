@@ -32,3 +32,5 @@ jobs:
           nix develop --command okq --bundle Knowledge deadlinks --check
       - name: Build Lean and check proofs
         run: nix develop --command lake build
+      - name: Check Lean names written in docs
+        run: nix develop --command lake exe check-doc-names
