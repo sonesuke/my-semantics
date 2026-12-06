@@ -113,7 +113,7 @@ def PullRequest.result (p : PullRequest) : Artifact :=
 def PullRequest.artifactDiff (p : PullRequest) : Artifact.Diff :=
   ⟨p.base, p.result⟩
 
-/-- 適用可能 -/
+/-- 適用可能。PR の作った時点の成果物が、当てる先の成果物 `a` と同じである。 -/
 def PullRequest.Applicable (p : PullRequest) (a : Artifact) : Prop :=
   p.base = a
 
@@ -130,7 +130,8 @@ theorem PullRequest.zoneJustification_of_outOfZone {p : PullRequest} (h : p.OutO
     ∃ j, p.body.zoneJustification = some j :=
   p.body.zone.resolve_left (Classical.not_not.mpr h)
 
-/-- 届ける。範囲を実現する。 -/
+/-- 届ける。引き受けた範囲の変更要件を当てた変更後の成果物が、正しく、ルールに適合する。
+Issue の変更要件どおりかは問わない（それは解決する `PullRequest.Resolves`）。 -/
 def PullRequest.Delivers (p : PullRequest) : Prop :=
   p.result.Correct ∧ p.result.Conforms
 

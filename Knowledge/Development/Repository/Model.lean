@@ -254,7 +254,8 @@ theorem Repository.approved_execute (s : Repository) (a : AnyPullRequest.Approve
 def Repository.artifact (s : Repository) : Artifact :=
   s.main.artifact
 
-/-- 一貫している -/
+/-- 一貫している。main の履歴が一貫している（`Branch.Consistent`：どのいつもの PR も、その時点の成果物に適用可能である）。
+条件の段で、破れば受け入れない。 -/
 def Repository.Consistent : Repository → Prop :=
   Accepts fun s => s.main.Consistent
 
@@ -288,7 +289,7 @@ theorem Repository.resolved_of_unpaired {s : Repository} {i : Issue} (hc : i.chi
     (hn : ∀ n, ¬s.ParentBranch i n) (h : ∀ c ∈ i.children, s.Resolved c) : s.Resolved i :=
   .unpaired hc hn h
 
-/-- 開いているIssue -/
+/-- 開いている Issue。リポジトリにあり、まだ解決されていない（`Repository.Resolved` でない）。 -/
 def Repository.OpenIssue (s : Repository) (i : Issue) : Prop :=
   i ∈ s.issues ∧ ¬s.Resolved i
 
