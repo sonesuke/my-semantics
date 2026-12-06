@@ -46,6 +46,10 @@ def Rule.cost (c : Developer) (rules : List Rule) : Nat :=
 noncomputable def Source.cost (c : Developer) (rules : List Rule) (ss : List Source) : Nat :=
   (ss.map (c.source (c.learned rules))).sum
 
+/-- 区域のソースの費用。区域 `z` のソースを、成果物のルールを覚えた開発者の頭の中のモデルで読む費用の合計。 -/
+noncomputable def Artifact.zoneSourceCost (c : Developer) (z : Map.Zone) (a : Artifact) : Nat :=
+  Source.cost c a.rules (a.zoneSources z)
+
 /-- ルールとソースの費用。ルールを増やすと前者が増え後者が減るので、和で釣り合いを測る。 -/
 noncomputable def Artifact.ruleSourceCost (c : Developer) (a : Artifact) : Nat :=
   Rule.cost c a.rules + Source.cost c a.rules a.sources

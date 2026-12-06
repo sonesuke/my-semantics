@@ -86,7 +86,7 @@ inductive Requestor.Remedy where
 /-- 手当てを当てたリポジトリ。分解では、子の Issue も足す。 -/
 noncomputable def Repository.remedy (s : Repository) : Requestor.Remedy → Repository
   | .split i cs => (cs.foldl Repository.addIssue s).rewrite i { i with children := cs }
-  | .refine i cr => s.rewrite i { i with changeRequest := cr }
+  | .refine i cr => s.rewrite i { i with kind := .request cr }
   | .prerequisite j => s.addIssue j
   | .rewrite i j => s.rewrite i j
 
