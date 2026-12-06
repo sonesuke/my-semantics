@@ -8,7 +8,6 @@ sources:
   - resource: ./Approver.lean
   - resource: ./Genre.lean
   - resource: ./Writer.lean
-  - resource: ./Theorems.lean
   - resource: ../Deviation/Model.lean
   - resource: ./Parent.lean
   - resource: ./Discard.lean
@@ -135,7 +134,7 @@ PR の文書の種類（`PullRequest.genre`）は、[文書の種類](../../Docu
 - 伝えるべき部分のそれぞれについて、それを述べる事柄（`PullRequest.States`）が内容にあり、その事柄の話題は部分の話題である。
 - 内容には、どの部分も述べない事柄がない。
 
-### 定理（Theorems.lean）
+#### 書き手が PR を表すと言えること
 
 | 定理 | 言えること |
 | --- | --- |
