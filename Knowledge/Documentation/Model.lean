@@ -66,9 +66,9 @@ noncomputable def Document.unfamiliar (K : MentalModel) (d : Document) : List Wo
 noncomputable def Reader.vocabularyCost (R : Reader) (d : Document) : Nat :=
   R.lookup * (d.unfamiliar R.initial).length
 
-/-- 読む費用。基本の費用に、種類の費用と語彙の費用を加えたもの。 -/
+/-- 読む費用。ブロックの木の費用に、種類の費用と語彙の費用を加えたもの。 -/
 noncomputable def Reader.totalCost (R : Reader) (d : Document) : Nat :=
-  R.baseCost d + R.genreCost d + R.vocabularyCost d
+  R.treeCost d + R.genreCost d + R.vocabularyCost d
 
 /-- 優先する。どちらも受け入れられ、読者 `R` にとって `d₁` の方が読む費用が小さい。 -/
 def Reader.Prefers (R : Reader) (w : Writer) (d₁ d₂ : Document) : Prop :=

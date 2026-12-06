@@ -22,4 +22,58 @@ structure Block (H C : Type) where
   intent : Option Block.Intent   -- 読ませるか（形から読み取れなければ none）
   children : List (Block H C)    -- 下のブロックの並び
 
+namespace Block
+
+variable {H C : Type}
+
+/-! ## 読む費用
+
+構造の良さは、新しい量としてではなく、読む費用の差として表す。 -/
+
+/-- `b.Summarizes` は「ブロック `b` の見出しが、一段下を要約している」。読む人によらない。 -/
+opaque Summarizes : Block H C → Prop
+
+/-- 見出しで止まれる。読ませないブロックで、見出しが一段下を要約している。
+読ませるブロック、要約になっていないブロック、読ませるかが形から読み取れないブロックでは、止まれない。 -/
+def Stops (b : Block H C) : Prop :=
+  b.intent = some .skip ∧ b.Summarizes
+
+open Classical in
+/-- ブロックを読む費用。見出しを読む費用 `hc` と、見出しで止まれないときに中身を読む費用 `cc` と下のブロックを読む費用の和。
+書かれた形どおりに読む人の費用である。見出しは必ず読み、止まれるところでだけ止まる。 -/
+noncomputable def cost (hc : H → Nat) (cc : C → Nat) : Block H C → Nat
+  | ⟨h, c, i, bs⟩ =>
+    hc h + if Stops ⟨h, c, i, bs⟩ then 0 else cc c + (bs.attach.map fun ⟨b, _⟩ => cost hc cc b).sum
+
+open Classical in
+/-- ブロックを読む費用の式。見出しの費用に、止まれないときだけ、中身と下のブロックの費用を加える。 -/
+theorem cost_eq (hc : H → Nat) (cc : C → Nat) (b : Block H C) :
+    cost hc cc b = hc b.heading + if b.Stops then 0 else cc b.content + (b.children.map (cost hc cc)).sum := by
+  obtain ⟨h, c, i, bs⟩ := b
+  rw [cost]
+  congr 2
+  show _ = cc c + (bs.map (cost hc cc)).sum
+  congr 2
+  conv => rhs; rw [← List.attach_map_subtype_val bs, List.map_map]
+  rfl
+
+open Classical in
+/-- 見出しを読む費用は、ブロックを読む費用を超えない。 -/
+theorem heading_le_cost (hc : H → Nat) (cc : C → Nat) (b : Block H C) : hc b.heading ≤ cost hc cc b := by
+  rw [cost_eq]
+  exact Nat.le_add_right _ _
+
+open Classical in
+/-- 見出しで止まれるブロックを読む費用は、見出しを読む費用に等しい。 -/
+theorem cost_of_stops (hc : H → Nat) (cc : C → Nat) {b : Block H C} (h : b.Stops) : cost hc cc b = hc b.heading := by
+  rw [cost_eq, ite_eq_left_iff.mpr (fun hn => absurd h hn), Nat.add_zero]
+
+open Classical in
+/-- 見出しで止まれないブロックを読む費用は、見出しと中身と下のブロックを読む費用の和である。 -/
+theorem cost_of_not_stops (hc : H → Nat) (cc : C → Nat) {b : Block H C} (h : ¬b.Stops) :
+    cost hc cc b = hc b.heading + (cc b.content + (b.children.map (cost hc cc)).sum) := by
+  rw [cost_eq, ite_eq_right_iff.mpr (fun hn => absurd hn h)]
+
+end Block
+
 end Knowledge.Documentation
