@@ -58,15 +58,15 @@ theorem Artifact.mergeAll_append_singleton (a : Artifact) (ps : List PullRequest
   | cons q qs ih => exact ih q.1.result
 
 /-- マージしたどのPRも見積もりが正確で見積もりを超えなければ、どの時点でも、その時点の成果物の費用は、
-直前にマージしたPRの既定路線より大きくならない。リポジトリはPRの積み重ねなので、常に保たれる。 -/
+直前にマージしたPRの既定路線より大きくならない。main は保護され、PRの積み重ねなので、常に保たれる。 -/
 theorem Repository.cost_le_default (c : Developer) (s : Repository)
-    (h : ∀ p ∈ s.merged, p.1.EstimateAccurate c ∧ ¬p.1.OverEstimate c) :
-    ∀ ps p qs, s.merged = ps ++ p :: qs →
+    (h : ∀ p ∈ s.main.merged, p.1.EstimateAccurate c ∧ ¬p.1.OverEstimate c) :
+    ∀ ps p qs, s.main.merged = ps ++ p :: qs →
       ∀ b, p.1.DefaultMinimalImplementation c b →
-        (s.initial.mergeAll (ps ++ [p])).ruleImplementationCost c ≤ b.ruleImplementationCost c := by
+        (s.main.start.mergeAll (ps ++ [p])).ruleImplementationCost c ≤ b.ruleImplementationCost c := by
   intro ps p qs hs b hb
   rw [Artifact.mergeAll_append_singleton]
-  have hp : p ∈ s.merged := by rw [hs]; simp
+  have hp : p ∈ s.main.merged := by rw [hs]; simp
   exact p.1.cost_le_default c (h p hp).1 (h p hp).2 b hb
 
 open Classical in

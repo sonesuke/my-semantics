@@ -3,7 +3,7 @@ import Knowledge.Development.PullRequest.Genre
 
 /-! # 親の PR
 
-大きな親 Issue は自分のブランチを持ち、子の PR をそこに集める。親の PR は、そのブランチを main に入れる PR で、
+大きな親 Issue は、子の PR をブランチに集める。親の PR は、そのブランチを main に入れる PR で、
 いつもの PR（leaf の Issue に応える `PullRequest`）とは形が違う。実装の変更・見積もり・検証は子の PR で承認済みなので持たず、
 子の Issue ごとに承認された PR を持つ。この並びの型が、親の要件が満たされたことの証明になる。 -/
 
@@ -13,26 +13,24 @@ open Knowledge.Documentation
 
 /-! ## 親の PR -/
 
-/-- 親の PR。親 Issue のブランチを、main に入れる。
+/-- 親の PR。親 Issue に応えて、子の PR を集めたブランチを、main に入れる。応える Issue は、ブランチではなく親の PR が持つ。
+ブランチは Issue に依存しないため。
 子と承認された PR の表（`answers`）は、どの子にも、ブランチにマージされて解決した PR があることを求める。
 ブランチが取り込んだ要件を外さず、最後の成果物が正しければ、表があること自体が、親の要件が満たされたことの証明になる。 -/
 structure ParentPullRequest where
-  branch : Branch                                    -- 親 Issue のブランチ
-  covered : branch.issue.Covered                     -- 子が親の要件を覆う
-  answers : ∀ c ∈ branch.issue.children,             -- 子と承認された PR の表
+  issue : Issue                                      -- 応える親 Issue
+  branch : Branch                                    -- 子の PR を集めたブランチ
+  covered : issue.Covered                            -- 子が親の要件を覆う
+  answers : ∀ c ∈ issue.children,                    -- 子と承認された PR の表
     ∃ p ∈ branch.merged, p.1.issue = c ∧ p.1.Resolves
   keeps : ∀ p ∈ branch.merged, ∀ r ∈ p.1.result.requirements,   -- ブランチは、取り込んだ要件を外さない
     r ∈ branch.artifact.requirements
   correct : branch.artifact.Correct                  -- ブランチの成果物は正しい
   leftovers : List Issue                             -- 取りこぼしの行き先（振り返りで見つかったものを引き受ける Issue）
 
-/-- 親の PR が応える Issue -/
-def ParentPullRequest.issue (pp : ParentPullRequest) : Issue :=
-  pp.branch.issue
-
 /-- 表の子は、どれもブランチの成果物で済んでいる。子に応えて解決した PR が、子の要件を取り込み、ブランチはそれを外さないため。 -/
 theorem ParentPullRequest.done (pp : ParentPullRequest) :
-    ∀ c ∈ pp.branch.issue.children, c.DoneAt pp.branch.artifact := by
+    ∀ c ∈ pp.issue.children, c.DoneAt pp.branch.artifact := by
   intro c hc r hr
   obtain ⟨p, hp, hpi, hres⟩ := pp.answers c hc
   subst hpi
