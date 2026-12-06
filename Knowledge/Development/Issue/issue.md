@@ -6,6 +6,7 @@ tags: [development, issue, requirement]
 sources:
   - resource: ./Model.lean
   - resource: ./Document.lean
+  - resource: ./Writer.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 
@@ -76,6 +77,23 @@ Issue の読者の役割（`Issue.reader`）と文書の種類（`Issue.genre`�
 | --- | --- | --- |
 | leaf の Issue | `Issue.leafReader`（実装する人と承認者） | `Issue.leafGenre`（上の表） |
 | 親 Issue | `Issue.parentReader` | `Issue.parentGenre`（下の「親 Issue の文書」） |
+### 内容が leaf の Issue を表す
+
+leaf の Issue の書き手は Requestor である（[Requestor](../Requestor/requestor.md)）。書き手は、leaf の Issue の文書の種類に従い、伝えたいことだけを決める（`Issue.leafWriter`）。伝えたいことは、Issue から決まる。いつもの PR の内容が PR を表す（`PullRequest.Describes`）のと同じ形で、内容が leaf の Issue を表す（`Issue.Leaf.Describes`）を定める。
+
+| 読者が読まなければならない部分（`Issue.Leaf.parts`） | 答える問い |
+| --- | --- |
+| 一文の要約 | 要するに、何を求めているのか |
+| なぜ（変更要件の理由） | なぜ求めるのか |
+| 要件一つずつ（`Issue.atoms`） | Issueは何を求めているのか |
+| どうなれば満たしたと言えるか（要件の並びと、範囲の外） | どうなれば満たしたと言えるのか |
+| 従う設計ルールと、変える設計ルール | どの設計ルールに従い、どれを変えるのか |
+| 前提とする要件（あるときだけ） | 何が先に取り込まれていなければならないか |
+
+- 内容が leaf の Issue を表すとは、部分のそれぞれに、それを述べる事柄があり、どの事柄も、いずれかの部分を述べることである。事柄の話題は、それが述べる部分の話題である。
+- 前提の節は、種類では省いてよいが、前提とする要件があれば、Issue を表すことで述べなければならなくなる（`Issue.Leaf.Describes.prerequisites_mem`）。
+- PR の内容は、逸脱が開発者で決まるので、開発者を引数に取る。Issue の部分は書き手（Requestor）に依存しないので、引数に取らない。
+- 内容が親 Issue を表すことは、まだ定めていない。PR の側でも、親の PR と破棄の PR は内容が PR を表すことを持たないので、揃えるなら一緒に扱う。
 
 ## 詰めていく
 
