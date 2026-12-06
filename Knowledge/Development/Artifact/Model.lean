@@ -231,6 +231,18 @@ def Artifact.WellStructured (a : Artifact) : Prop :=
   (∀ d ∈ a.documents, ∀ s ∈ d.sections, Block.Everywhere Block.WellStructured s) ∧
     ∀ s ∈ a.sources, ∀ b ∈ s.blocks, Block.Everywhere Block.WellStructured b
 
+/-- ドキュメントの見出しは、読ませる（道しるべ）。どのドキュメントの節の木の、どのブロックも、中身を読ませる。
+見出しで要点を言い切って中身を省けるようにする書き方（読ませない）は、ソースの宣言（`theorem` の主張など）が担う。
+ドキュメントの要約は、節の見出しではなく、ファイルの説明（OKF の `description`）が受け持つ。
+ソースで宣言の形が読ませるかを決める（`Source.Block.Formed`）のと同じく、ドキュメントでは書式の決まりとして、読ませるかを決める。 -/
+def Artifact.DocumentsGuide (a : Artifact) : Prop :=
+  ∀ d ∈ a.documents, ∀ s ∈ d.sections, Block.Everywhere (fun b => b.intent = some .read) s
+
+/-- 見出しが読ませるドキュメントは、よく構造化されている。読ませるかが書式から読み取れ、読ませないブロックがないため。 -/
+theorem Artifact.documents_wellStructured {a : Artifact} (h : a.DocumentsGuide) :
+    ∀ d ∈ a.documents, ∀ s ∈ d.sections, Block.Everywhere Block.WellStructured s :=
+  fun d hd s hs => (h d hd s hs).imp fun _ hb => Block.wellStructured_of_read hb
+
 /-! ## よく地図になっていること
 
 よく地図になっていることも、成果物が満たすべき性質で、よく構造化されていることと同じく程度の問題である。外れても理由は要らず、

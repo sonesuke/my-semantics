@@ -93,6 +93,16 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - 新しい量は作らず、その程度は読む費用の差として表れる。よく構造化された読ませないブロックを読む費用は、見出しを読む費用に等しい（`Block.cost_of_wellStructured`）。ソースでは、そうしたブロックは、同じ見出しのどのブロックより読む費用が大きくない（`Developer.blockCost_of_wellStructured`、[開発者](../Developer/developer.md)）。
 - 誰が読むかによらず、成果物を見れば決まるので、成果物の性質として置く。
 
+読ませるかは、ソースとドキュメントで決め方が違う。
+
+| | 読ませるかを決めるもの | 要約を受け持つもの |
+| --- | --- | --- |
+| ソース | 宣言の形（`Source.Block.Formed`）。`theorem` は主張で止まれる | 宣言の見出し（名前と型と docstring） |
+| ドキュメント（md） | 書式の決まり：見出しは読ませる（道しるべ、`Artifact.DocumentsGuide`） | ファイルの説明（OKF の `description`） |
+
+- 見出しで要点を言い切って中身を省けるようにする書き方（読ませない）は、ソースの宣言が担う。md の見出しは、中身の答える問いや話題を示して、本文へ案内する。
+- 見出しが読ませるドキュメントは、よく構造化されている（`Artifact.documents_wellStructured`）。
+
 ## よく地図になっていること
 
 よく地図になっていること（`Artifact.WellMapped`）は、次の二つが成り立つことである（[地図](../../InformationArchitecture/Map/map.md)）。
