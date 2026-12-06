@@ -1,3 +1,5 @@
+import Knowledge.Documentation.Block.Model
+
 /-! # 地図
 
 人が読むものは、ブロックの木だけではない。ディレクトリとファイルも、名前の木（地図）をなしている。
@@ -105,8 +107,11 @@ def Searcher.narrowCost (s : Searcher F) : Map F → List String → Nat
       | none => 0
   | _, _ => 0
 
-/-- `m.Summarizes` は「節 `m` の名前が、一段下を要約している」。読む人によらない（中身は #129）。 -/
-opaque Summarizes : Map F → Prop
+/-- 名前が一段下を要約している。ディレクトリなら名前が下の節の名前を、ファイルなら名前がファイルを、短く言っている（`Block.Condenses`）。
+ブロックの見出しの要約（`Block.Summarizes`）と同じく、一段下だけを相手にし、読む人によらない。 -/
+def Summarizes : Map F → Prop
+  | file n f => Block.Condenses n f
+  | dir n ms => Block.Condenses n (ms.map name)
 
 open Classical in
 /-- 探す費用。名前の道 `p` をたどり、各段で並んだ名前を見て、選んだ節だけを下る。道が尽きたら、その範囲の中を探す。
@@ -174,6 +179,104 @@ theorem Searcher.searchCost_of_along (s : Searcher F) {m t : Map F} {p : List St
     have hn : s.narrowCost (dir d ms) (n :: p) = s.namesCost ms + s.narrowCost c p := by
       rw [Searcher.narrowCost]; split <;> simp_all
     rw [ih hsel, hn, Nat.add_assoc]
+
+/-! ## よく地図になっている節
+
+名前が下を言っていないディレクトリは、探す人（人も機械も）に、範囲を絞らせない。絞れなければ、探す費用は全体を探す費用に近づく。
+よく地図になっていることは、よく構造化されていること（`Block.WellStructured`）と似た形の、別の性質である。
+ルールではなく程度の問題で、外れても理由は要らない。その程度は、探す費用の差として表れる。 -/
+
+/-- よく地図になっている。名前が一段下を要約している。ルールは少ないほうがよいので、この一つだけにする。
+節は中身も読ませるかも持たないので、よく構造化されていることの「読ませるかが読み取れる」に当たるものはない。 -/
+def WellMapped (m : Map F) : Prop :=
+  m.Summarizes
+
+/-- `Everywhere P m` は「節 `m` と、その下のどの節も、`P` を満たす」。 -/
+def Everywhere (P : Map F → Prop) (m : Map F) : Prop :=
+  ∀ t ∈ m.nodes, P t
+
+/-- たどって選んだどの節もよく地図になっていれば、探す費用は、範囲を絞る費用と、選んだ節の範囲の中を探す費用の和である。 -/
+theorem Searcher.searchCost_of_wellMapped (s : Searcher F) {m t : Map F} {p : List String}
+    (h : Along WellMapped m p) (ht : m.select p = some t) :
+    s.searchCost m p = s.narrowCost m p + s.rangeCost t :=
+  s.searchCost_of_along h ht
+
+/-- 選んだ節がよく地図になっていなければ、絞れず、その段の範囲をすべて探す。 -/
+theorem Searcher.searchCost_of_not_wellMapped (s : Searcher F) {d n : String} {ms : List (Map F)} {c : Map F}
+    (p : List String) (hc : child? ms n = some c) (hw : ¬c.WellMapped) :
+    s.searchCost (dir d ms) (n :: p) = s.namesCost ms + s.rangeCost (dir d ms) :=
+  s.searchCost_of_not_summarizes p hc hw
+
+private theorem le_sum_of_mem {l : List Nat} {x : Nat} (h : x ∈ l) : x ≤ l.sum := by
+  induction l with
+  | nil => simp at h
+  | cons y l ih =>
+    rw [List.sum_cons]
+    rcases List.mem_cons.mp h with rfl | h
+    · exact Nat.le_add_right _ _
+    · exact Nat.le_trans (ih h) (Nat.le_add_left _ _)
+
+/-- 選んだ節の範囲の中を探す費用は、範囲全体の中を探す費用を超えない。 -/
+theorem Searcher.rangeCost_le_of_select (s : Searcher F) {m t : Map F} {p : List String}
+    (ht : m.select p = some t) : s.rangeCost t ≤ s.rangeCost m := by
+  induction p generalizing m with
+  | nil => simp [select] at ht; subst ht; exact Nat.le_refl _
+  | cons n p ih =>
+    cases m with
+    | file _ _ => simp [select] at ht
+    | dir d ms =>
+      rw [select] at ht
+      split at ht
+      · rename_i c hc
+        refine Nat.le_trans (ih ht) ?_
+        rw [s.rangeCost_dir]
+        exact le_sum_of_mem (List.mem_map.mpr ⟨c, mem_of_child? hc, rfl⟩)
+      · simp at ht
+
+/-! ## 見落とさないこと
+
+名前の言うことに当たるものが、すべてその範囲にあること（絞っても見落とさないこと）は、事実をどこに置くかの問題で、SSoT の側で扱う。
+ここでは定めず、仮定として置く。 -/
+
+/-- `Says n q` は「名前 `n` が、探しているもの `q` を言う」（名前を見て、`q` がその範囲にありそうだと分かる）。 -/
+opaque Says {Q : Type} : String → Q → Prop
+
+/-- 見落とさない。地図 `m` のどの節も、名前が `q` を言うなら、`q` を持つ（`has`）ファイルは、すべてその節の範囲にある。 -/
+def Exhaustive {Q : Type} (has : F → Q → Prop) (q : Q) (m : Map F) : Prop :=
+  ∀ t ∈ m.nodes, Says t.name q → ∀ f ∈ m.files, has f q → f ∈ t.files
+
+/-- 下の節の下の節は、上の節の下の節でもある。 -/
+theorem mem_nodes_dir {n : String} {ms : List (Map F)} {c t : Map F} (hc : c ∈ ms) (ht : t ∈ c.nodes) :
+    t ∈ (dir n ms).nodes := by
+  rw [nodes]
+  refine List.mem_cons_of_mem _ (List.mem_flatten.mpr ⟨c.nodes, ?_, ht⟩)
+  exact List.mem_map.mpr ⟨⟨c, hc⟩, List.mem_attach _ _, rfl⟩
+
+/-- 節は、自分の下の節の一つである。 -/
+theorem self_mem_nodes (m : Map F) : m ∈ m.nodes := by
+  cases m <;> simp [nodes]
+
+/-- 名前の道をたどって選んだ節は、地図の節の一つである。 -/
+theorem mem_nodes_of_select {m t : Map F} {p : List String} (ht : m.select p = some t) : t ∈ m.nodes := by
+  induction p generalizing m with
+  | nil => simp [select] at ht; subst ht; exact self_mem_nodes _
+  | cons n p ih =>
+    cases m with
+    | file _ _ => simp [select] at ht
+    | dir d ms =>
+      rw [select] at ht
+      split at ht
+      · rename_i c hc
+        exact mem_nodes_dir (mem_of_child? hc) (ih ht)
+      · simp at ht
+
+/-- よく地図になった道で探す。見落とさない地図で、名前が `q` を言う節を、よく地図になった節だけをたどって選べば、
+`q` を持つファイルはすべて選んだ範囲にあり、探す費用は、たどった道で見た名前と、その範囲の分で済む。 -/
+theorem Searcher.search_of_wellMapped {Q : Type} (s : Searcher F) (has : F → Q → Prop) {q : Q}
+    {m t : Map F} {p : List String} (hx : m.Exhaustive has q) (hw : Along WellMapped m p)
+    (ht : m.select p = some t) (hs : Says t.name q) :
+    (∀ f ∈ m.files, has f q → f ∈ t.files) ∧ s.searchCost m p = s.narrowCost m p + s.rangeCost t :=
+  ⟨hx t (mem_nodes_of_select ht) hs, s.searchCost_of_wellMapped hw ht⟩
 
 end Map
 
