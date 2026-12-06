@@ -15,12 +15,16 @@ open Knowledge.InformationArchitecture (Block Map)
 
 /-- 開発者。これからソースを読む人。読む前の頭の中のモデル（どのルールを知っているか）によって、ソースの読みやすさが変わる。
 読むのはコードとコメントの両方なので、読む費用はソースにかかる。費用の単位は何でもよいが、同じ基準で測る。
-ソースはブロックの木なので、見出しと中身を読む費用を持ち、ソースを読む費用はブロックの木を読む費用とする。 -/
+ソースはブロックの木なので、見出しと中身を読む費用を持ち、ソースを読む費用はブロックの木を読む費用とする。
+ルールを覚えると、ソースが読みやすくなることを前提とする（`learned_helps`）。ルールは、ソースを読む費用を下げるために置くからである。 -/
 structure Developer where
   rule : Rule → Nat                              -- ルールを覚える費用
   learned : List Rule → MentalModel              -- それらのルールを覚えた後の頭の中のモデル
   heading : MentalModel → Source.Heading → Nat   -- その頭の中のモデルで、見出し（名前と型と docstring）を読む費用
   body : MentalModel → Source.Body → Nat         -- その頭の中のモデルで、中身（本文のコードとコメント）を読む費用
+  learned_helps : ∀ rs rs' : List Rule, rs ⊆ rs' →
+    (∀ h, heading (learned rs') h ≤ heading (learned rs) h) ∧ (∀ b, body (learned rs') b ≤ body (learned rs) b)
+    -- 前提：覚えたルールが増えれば、見出しと中身を読む費用は大きくならない
 
 /-- 宣言のブロックを読む費用。頭の中のモデル `K` で、見出しは必ず読み、見出しで止まれないときだけ中身と下のブロックも読む（`Block.cost`）。 -/
 noncomputable def Developer.blockCost (c : Developer) (K : MentalModel) (b : Source.Block) : Nat :=
@@ -79,7 +83,34 @@ theorem Artifact.sourceCost_split (c : Developer) (rs : List Rule) (a : Artifact
   rw [← Map.leaves_map_snd, List.map_map]
   exact sum_map_filter_add _ (fun x : List String × Place => z.Contains x.1) _
 
-/-- ルールとソースの費用。ルールを増やすと前者が増え後者が減るので、和で釣り合いを測る。 -/
+/-- ルールが増えれば、ルールを覚える費用は小さくならない。 -/
+theorem Rule.cost_le_of_sublist (c : Developer) {rs rs' : List Rule} (h : rs.Sublist rs') :
+    Rule.cost c rs ≤ Rule.cost c rs' := by
+  unfold Rule.cost
+  induction h with
+  | slnil => exact Nat.le_refl _
+  | cons a _ ih => simp only [List.map_cons, List.sum_cons]; omega
+  | cons_cons a _ ih => simp only [List.map_cons, List.sum_cons]; omega
+
+/-- 覚えたルールが増えれば、ソースを読む費用は大きくならない（前提 `Developer.learned_helps` から）。 -/
+theorem Source.cost_le_of_subset (c : Developer) {rs rs' : List Rule} (h : rs ⊆ rs') (ss : List Source) :
+    Source.cost c rs' ss ≤ Source.cost c rs ss := by
+  obtain ⟨hh, hb⟩ := c.learned_helps rs rs' h
+  unfold Source.cost
+  induction ss with
+  | nil => exact Nat.le_refl _
+  | cons s ss ih =>
+    simp only [List.map_cons, List.sum_cons]
+    refine Nat.add_le_add ?_ ih
+    unfold Developer.source
+    induction s.blocks with
+    | nil => exact Nat.le_refl _
+    | cons b bs ihb =>
+      simp only [List.map_cons, List.sum_cons]
+      exact Nat.add_le_add (Block.cost_mono hh hb b) ihb
+
+/-- ルールとソースの費用。ルールを増やすと、覚える費用は増え（`Rule.cost_le_of_sublist`）、ソースを読む費用は減る
+（`Source.cost_le_of_subset`）ので、和で釣り合いを測る。 -/
 noncomputable def Artifact.ruleSourceCost (c : Developer) (a : Artifact) : Nat :=
   Rule.cost c a.rules + Source.cost c a.rules a.sources
 

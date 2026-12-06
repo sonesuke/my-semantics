@@ -27,7 +27,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## 土台
 
-要求の PR の既定路線（[既定路線と逸脱](../Deviation/deviation.md)）は、Issue の区域の外を作った時点のままにする。ソースの費用は区域の中と外の和に分かれる（`Artifact.sourceCost_split`）ので、要求の PR が下げられるのは区域の中の費用だけで、区域の外の費用を下げられるのはリファクタリングだけである。リファクタリングは、以後の要求の PR の土台になる。
+要求の PR の既定路線（[既定路線と逸脱](../Deviation/deviation.md)）は、Issue の区域の外を作った時点のままにする（`Change.outsideSources_eq_of_default`）。ソースの費用は区域の中と外の和に分かれる（`Artifact.sourceCost_split`）ので、要求の PR が下げられるのは区域の中の費用だけで、区域の外の費用を下げられるのはリファクタリングだけである。リファクタリングは、以後の要求の PR の土台になる。
 
 - リファクタリングの区域が要求の Issue の区域に含まれ（`Map.Zone.Sub`）、リファクタリングの PR が自分の区域の外に触れなければ、その上での要求の PR の既定路線は、リファクタリングがなかった場合と変わらない（`PullRequest.defaultMinimalSource_iff_of_sub`）。要求の PR でもできたことだからである。
 - 土台になるのは、要求の Issue の区域の外の費用を下げた分である。リファクタリングが区域の外のソースの費用を下げ、要求の PR の区域の中の組み替えが、リファクタリングの後の断面にも載せ替えられるなら、リファクタリングの後の既定路線の費用は、リファクタリングがなかった場合より大きくならない（`PullRequest.default_cost_le_of_refactoring`）。

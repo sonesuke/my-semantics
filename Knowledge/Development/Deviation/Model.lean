@@ -66,6 +66,12 @@ theorem Change.cost_le_default (c : Developer) (ch : Change)
     _ = b'.ruleSourceCost c := heq.symm
     _ ≤ b.ruleSourceCost c := hle
 
+/-- 既定路線では、区域の外のソースは作った時点と同じ。そのため、既定路線をたどる変更は、区域の外の費用を変えない。
+区域の外の費用を下げられるのは、区域の外まで区域に入れた変更（リファクタリング）だけである。 -/
+theorem Change.outsideSources_eq_of_default {c : Developer} {ch : Change} {b : Artifact}
+    (h : ch.DefaultMinimalSource c b) : b.outsideSources ch.zone = ch.base.outsideSources ch.zone :=
+  (Artifact.SameOutside.outsideSources_eq h.2.2.2.2.2.1).symm
+
 /-- 作った時点の成果物の要件・振る舞い・ルールが同じで、区域の外で一致する二つの変更は、変更要件と区域が同じなら、既定路線が同じである。 -/
 theorem Change.defaultMinimalSource_iff_of_sameOutside {c : Developer} {ch ch' : Change}
     (hr : ch'.request = ch.request) (hz : ch'.zone = ch.zone)

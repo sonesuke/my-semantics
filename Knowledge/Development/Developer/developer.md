@@ -27,7 +27,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## ルールとソースの費用
 
-ルールを増やすと、覚える費用は増え、ソースを読む費用は減る。その釣り合いを、和（`Artifact.ruleSourceCost`）で測る。区域（[成果物](../Artifact/artifact.md)）の外がある断面のままで、要求・振る舞い・ルールが同じものの中でソースの費用が最小のものを、区域の中でソースが最小（`Artifact.MinimalSource`）という。区域の外はその断面のまま比べるので、区域の外の汚れ（前からあるデッドコードなど）は、最小かどうかに関わらない。断面全体を区域にすれば、成果物全体でソースが最小であることになる（`Artifact.minimalSource_whole_iff`）。費用はどれも程度の段にあり（`NoWorse`、[規則の強さ](../../Discipline/discipline.md)）、比べるだけで線を引かない。
+ルールを増やすと、覚える費用は増え（`Rule.cost_le_of_sublist`）、ソースを読む費用は減る（`Source.cost_le_of_subset`）。後者は、覚えたルールが増えれば見出しと中身を読む費用は大きくならない、という開発者の前提（`Developer.learned_helps`）から出る。ルールは、ソースを読む費用を下げるために置くからである。その釣り合いを、和（`Artifact.ruleSourceCost`）で測る。区域（[成果物](../Artifact/artifact.md)）の外がある断面のままで、要求・振る舞い・ルールが同じものの中でソースの費用が最小のものを、区域の中でソースが最小（`Artifact.MinimalSource`）という。区域の外はその断面のまま比べるので、区域の外の汚れ（前からあるデッドコードなど）は、最小かどうかに関わらない。断面全体を区域にすれば、成果物全体でソースが最小であることになる（`Artifact.minimalSource_whole_iff`）。費用はどれも程度の段にあり（`NoWorse`、[規則の強さ](../../Discipline/discipline.md)）、比べるだけで線を引かない。
 
 ## ゲートキーパーとしての承認者
 

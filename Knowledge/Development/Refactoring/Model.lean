@@ -42,7 +42,7 @@ theorem PullRequest.not_resolves_of_not_keeps {p : PullRequest} (h : p.issue.Ref
 /-! ## 土台
 
 リファクタリングは、要求の PR をやりやすくする土台である。ソースの費用は区域の中と外の和に分かれ（`Artifact.sourceCost_split`）、
-要求の PR の既定路線は区域の外を作った時点のままにするので、区域の外の費用を下げられるのは、リファクタリングだけである。
+要求の PR の既定路線は区域の外を作った時点のままにする（`Change.outsideSources_eq_of_default`）ので、区域の外の費用を下げられるのは、リファクタリングだけである。
 
 - リファクタリングの区域が要求の Issue の区域に含まれるなら、要求の PR の既定路線は変わらない（要求の PR でもできたことだから）。
 - 土台になるのは、要求の Issue の区域の外の費用を下げた分である。 -/
