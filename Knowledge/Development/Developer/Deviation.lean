@@ -7,6 +7,8 @@ PRの理由は、既定路線との差を正当化する。 -/
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (Justification)
+
 /-- 既定路線。作った時点の成果物にIssueの変更要件をそのまま当て、ソースが最小である成果物 `b`。 -/
 def PullRequest.DefaultMinimalSource (c : Developer) (p : PullRequest) (b : Artifact) :
     Prop :=

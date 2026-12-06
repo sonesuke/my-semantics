@@ -74,7 +74,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 | --- | --- | --- |
 | 同じもの | 断面の中の同じ位置 | ― |
 | ずれない写し（`Artifact.SyncedCopy`） | 写しが正本から機械的に求まり（`Place.DerivedFrom`）、一致が断面の中で確かめられている（`Artifact.ChecksMatch`） | 逸脱ではない |
-| 理由つきの写し（`Artifact.JustifiedCopy`） | 写しが、正本と、そうあり続ける理由（[理由](../Justification/justification.md)）を、自分の中に持つ（`Place.Cites`） | 逸脱である |
+| 理由つきの写し（`Artifact.JustifiedCopy`） | 写しが、正本と、そうあり続ける理由（[理由](../../Discipline/Justification/justification.md)）を、自分の中に持つ（`Place.Cites`） | 逸脱である |
 
 - 置き場所は値ではなく、断面の中の位置で比べる。同じ中身のファイルが二つあっても、別の置き場所だからである。
 - 写しのそばに置く理由は「そうあり続ける理由」で、写しを入れた PR に書く「その時点の理由」とは別の事実である。理由つきの写しを入れることは、PR の逸脱になる（[PR](../PullRequest/pull-request.md) の「写しの逸脱」）。

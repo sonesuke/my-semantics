@@ -4,6 +4,8 @@ import Knowledge.Development.Artifact.Model
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (Justification)
+
 /-- 証拠。テストの実行結果や動作確認など。 -/
 opaque Evidence : Type
 

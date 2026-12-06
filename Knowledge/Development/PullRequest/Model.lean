@@ -8,6 +8,8 @@ PRは、足りない部分を書いていなければ作れない。レビュー
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (Justification)
+
 /-! ## CI -/
 
 /-- CI結果。CIは自動で走るので、その結果は観測されたものとして証拠に使ってよい。 -/
