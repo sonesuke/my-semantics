@@ -163,14 +163,6 @@ noncomputable def Searcher.understandCost (s : Searcher F) (fc : String → Stri
     (p : List String) : Nat :=
   s.narrowCost m p + s.zoneCost t + ((t.files.flatMap uses).map (s.findCost fc m t p)).sum
 
-private theorem sum_map_le {α : Type} {l : List α} {f g : α → Nat} (h : ∀ x ∈ l, f x ≤ g x) :
-    (l.map f).sum ≤ (l.map g).sum := by
-  induction l with
-  | nil => simp
-  | cons x l ih =>
-    simp only [List.map_cons, List.sum_cons]
-    exact Nat.add_le_add (h x (by simp)) (ih fun y hy => h y (by simp [hy]))
-
 /-- 外部の振る舞いを兄弟で説明できる地図では、節を理解する費用は、区域を絞る費用と、選んだ節の区域の中を探す費用と、
 使う先のファイルの中を探す費用の和を超えない。使う先を探すのに、名前をさらに見ることも、地図全体を探すこともない。 -/
 theorem Searcher.understandCost_of_usesSeen (s : Searcher F) {fc : String → String → Bool} {uses : F → List F} {m t : Map F}

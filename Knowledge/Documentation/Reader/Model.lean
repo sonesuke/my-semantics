@@ -49,16 +49,7 @@ noncomputable def Reader.treeCost (R : Reader) (d : Document) : Nat :=
 
 /-- 節一つを読む費用は、ブロックの木の費用を超えない。 -/
 theorem Reader.blockCost_le_treeCost (R : Reader) {d : Document} {s : Section} (hs : s ∈ d.sections) :
-    R.blockCost s ≤ R.treeCost d := by
-  have key : ∀ l : List Section, s ∈ l → R.blockCost s ≤ (l.map R.blockCost).sum := by
-    intro l hl
-    induction l with
-    | nil => cases hl
-    | cons x xs ih =>
-      simp only [List.map_cons, List.sum_cons]
-      rcases List.mem_cons.mp hl with rfl | h
-      · exact Nat.le_add_right _ _
-      · exact Nat.le_trans (ih h) (Nat.le_add_left _ _)
-  exact key _ hs
+    R.blockCost s ≤ R.treeCost d :=
+  Knowledge.InformationArchitecture.le_sum_of_mem (List.mem_map.mpr ⟨s, hs, rfl⟩)
 
 end Knowledge.Documentation

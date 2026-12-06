@@ -118,15 +118,6 @@ theorem Searcher.searchCost_of_along (s : Searcher F) {m t : Map F} {p : List St
       rw [Searcher.narrowCost]; split <;> simp_all
     rw [ih hsel, hn, Nat.add_assoc]
 
-private theorem le_sum_of_mem {l : List Nat} {x : Nat} (h : x ∈ l) : x ≤ l.sum := by
-  induction l with
-  | nil => simp at h
-  | cons y l ih =>
-    rw [List.sum_cons]
-    rcases List.mem_cons.mp h with rfl | h
-    · exact Nat.le_add_right _ _
-    · exact Nat.le_trans (ih h) (Nat.le_add_left _ _)
-
 /-- 選んだ節の区域の中を探す費用は、区域全体の中を探す費用を超えない（程度）。 -/
 theorem Searcher.zoneCost_le_of_select (s : Searcher F) {m t : Map F} {p : List String}
     (ht : m.select p = some t) : NoWorse s.zoneCost t m := by

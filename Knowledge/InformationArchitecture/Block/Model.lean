@@ -22,6 +22,29 @@ structure Block (H C : Type) where
   intent : Option Block.Intent   -- 読ませるか（形から読み取れなければ none）
   children : List (Block H C)    -- 下のブロックの並び
 
+/-! ## リストの和
+
+ブロックの木の読む費用も、地図の探す費用も、並びの費用の和で表す。和についての補題を、ここに一度だけ置く。 -/
+
+/-- 要素ごとに大きくなければ、和も大きくない。 -/
+theorem sum_map_le {α : Type} {l : List α} {f g : α → Nat} (h : ∀ x ∈ l, f x ≤ g x) :
+    (l.map f).sum ≤ (l.map g).sum := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    simp only [List.map_cons, List.sum_cons]
+    exact Nat.add_le_add (h x (by simp)) (ih fun y hy => h y (by simp [hy]))
+
+/-- 並びの要素は、並びの和を超えない。 -/
+theorem le_sum_of_mem {l : List Nat} {x : Nat} (h : x ∈ l) : x ≤ l.sum := by
+  induction l with
+  | nil => simp at h
+  | cons y l ih =>
+    rw [List.sum_cons]
+    rcases List.mem_cons.mp h with rfl | h
+    · exact Nat.le_add_right _ _
+    · exact Nat.le_trans (ih h) (Nat.le_add_left _ _)
+
 namespace Block
 
 variable {H C : Type}
@@ -86,14 +109,6 @@ open Classical in
 theorem cost_of_not_stops (hc : H → Nat) (cc : C → Nat) {b : Block H C} (h : ¬b.Stops) :
     cost hc cc b = hc b.heading + (cc b.content + (b.children.map (cost hc cc)).sum) := by
   rw [cost_eq, ite_eq_right_iff.mpr (fun hn => absurd hn h)]
-
-private theorem sum_map_le {α : Type} {l : List α} {f g : α → Nat} (h : ∀ x ∈ l, f x ≤ g x) :
-    (l.map f).sum ≤ (l.map g).sum := by
-  induction l with
-  | nil => simp
-  | cons x l ih =>
-    simp only [List.map_cons, List.sum_cons]
-    exact Nat.add_le_add (h x (by simp)) (ih fun y hy => h y (by simp [hy]))
 
 open Classical in
 /-- 見出しと中身を読む費用がどれも大きくなければ、ブロックを読む費用も大きくない。止まれるかは費用によらないため。 -/

@@ -16,6 +16,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 `Model.lean` に、次の順で置いている。
 
+- リストの和：`sum_map_le`・`le_sum_of_mem`（ブロックの木の読む費用と、地図の探す費用の両方が使う）
 - 形：`Block.Intent`・`Block`・`Block.flatten`
 - 要約と読む費用：`Block.Condenses`・`Block.Summarizes`・`Block.Stops`・`Block.cost`・`Block.cost_eq`・`Block.heading_le_cost`・`Block.cost_of_stops`・`Block.cost_of_not_stops`・`Block.cost_mono`
 - よく構造化されたブロック：`Block.WellStructured`・`Block.Everywhere`・`Block.wellStructured_of_read`・`Block.Everywhere.imp`・`Block.WellStructured.stops`・`Block.cost_of_wellStructured`
