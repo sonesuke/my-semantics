@@ -13,7 +13,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 # リポジトリ
 
-リポジトリ（`Repository`）は、幹（main）と、幹でないブランチを持つ。作られたすべての Issue と PR、PR の承認の記録も持つ。
+リポジトリ（`Repository`）は、幹（main）と、幹でないブランチを持つ。作られたすべての Issue と PR、PR の承認の記録、親 Issue と親のブランチの対応も持つ。
 
 今の成果物も、Issue と PR の状態も、フィールドとしては持たず、main の履歴と承認の記録から求める。状態を別に持つと、履歴と食い違い得るためである。
 
@@ -40,7 +40,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 短命の統合（`shortIntegration`） | 子の PR を集め、上へ取り込んで閉じる |
 | 作業（`work`） | ファイルの変更を積み、PR で上へ取り込んで閉じる |
 
-- 短命の統合ブランチを切る目安は、途中の状態を上に入れたくないとき、子の範囲が変わりそうなとき。長く生きるほど、分かれ元との差を取り込み直す（アップデートする）手間がかかる。
+- 短命の統合ブランチは、親 Issue の親のブランチとして使う（下の「親のブランチ」）。長く生きるほど、分かれ元との差を取り込み直す（アップデートする）手間がかかる。
 - 短命の統合ブランチを持つと、上へ取り込む PR の承認で必ず振り返ることになる。子をすべて直接 main に入れると、振り返りは、誰かが思い出さないと起きない。
 
 ### 分かれ元
@@ -75,7 +75,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ### 決まり
 
-ブランチは、次の決まりに従う（`Branch.WellFormed`）。リポジトリは、幹が main 一つで、どのブランチも決まりに従い、分かれ元から分かれていることを求める（`Repository.WellFormed`）。PR の側の決まり（`Repository.Based`・`Repository.Sourced`）も、ここに含める。
+ブランチは、次の決まりに従う（`Branch.WellFormed`）。リポジトリは、幹が main 一つで、どのブランチも決まりに従い、分かれ元から分かれていることを求める（`Repository.WellFormed`）。PR の側の決まり（`Repository.Based`・`Repository.Sourced`）と、親 Issue と親のブランチの対応（`Repository.Paired`）も、ここに含める。
 
 | 決まり | 中身 |
 | --- | --- |
@@ -87,6 +87,15 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - いつもの PR は、入れ先のその時点の成果物から作られている（`Repository.Based`）。
 - 親の PR は、出し元のブランチを名前で指し、名前で引いたブランチに合っている（`Repository.Sourced`、[PR](../PullRequest/pull-request.md)）。
 
+### 親のブランチ
+
+親 Issue は、必ず親のブランチ（短命の統合ブランチ）を一つ持ち、子の PR をそこに集め、親の PR で上へ入れる。
+
+- 対応（`Repository.ParentBranch`）は、ブランチではなく、リポジトリが親の PR より前から持つ（`parentBranches`）。ブランチは Issue に依存しないので、ブランチの側には持たせられない。親の PR は最後に作るので、それより前の子の PR の入れ先を決められない。
+- 親 Issue 一つにブランチは一つ、ブランチ一つに親 Issue は一つ。対応する Issue は子を持ち、ブランチは短命の統合ブランチである（`Repository.Paired`）。
+- 親の PR は、応える親 Issue に対応するブランチを出し元とする（`Repository.WellFormed`）。
+- 子の Issue に応える PR は、親のブランチへ入れる。入れないのは、ブランチの逸脱（`offParent`）である。親のブランチを持たない親 Issue の子の PR も、これに当たる（`Repository.carries_offParent_of_unpaired`）。親のブランチへ入れれば、この逸脱は運ばない（`Repository.not_carries_offParent`）。
+
 ## ブランチの逸脱
 
 ブランチの逸脱（`PullRequest.BranchDeviation`）は、ブランチの決まりから外れる行為である。逸脱は、理由（Justification）が必要な行為でしかない。release や hotfix のように、外れることに理由がある場合のためにある。
@@ -97,6 +106,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 分かれ元以外から取り込む（`foreignUpdate`） | 兄弟のブランチの変更を、アップデートで取り込む | そのブランチを上へ入れる PR |
 | 閉じない役割のブランチを閉じる（`closesLongLived`） | 使わなくなった develop を閉じる | 長命のブランチを閉じる破棄の PR |
 | 作業ブランチが子の PR を受ける（`intoWork`） | 作業ブランチに、さらに子の PR を入れる | 入れ先が作業ブランチの PR |
+| 親のブランチへ入れない（`offParent`） | 親のブランチを持たず、子の PR を main へ直接入れる | 子の Issue に応え、入れ先が、その親 Issue の親のブランチでない PR |
 
 - どれも、それを運ぶ PR の逸脱として理由を持つ（`Repository.Justified`）。開いている PR は、どれも理由を持たなければならない（`Repository.BranchJustified`）。承認者が、承認する前に理由を読めるようにするためである。
 - 分かれ元以外から取り込むのは PR を伴わないアップデートなので、そのブランチを上へ入れる PR が負う。
