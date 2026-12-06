@@ -14,20 +14,30 @@ structure Reader where
   role : Role                              -- 役割
   initial : MentalModel                    -- 読む前の頭の中のモデル
   reads : Document → MentalModel → Prop    -- reads e K：文書 e を読み終えたモデルが K になり得る
-  sectionCost : Section → Nat              -- 節一つを読む費用
-  sectionCost_pos : ∀ s, 0 < sectionCost s  -- 節を読む費用は常に正
+  headingCost : String → Nat               -- 見出し一つを読む費用
+  headingCost_pos : ∀ h, 0 < headingCost h  -- 見出しを読む費用は常に正
+  bodyCost : Body → Nat                    -- 本文一つを読む費用
   expects : Genre → Prop                   -- 知っている文書の種類
   surprise : Nat                           -- 知っている種類に従わない文書を読むときの費用
   lookup : Nat                             -- 知らず、導入もされていない語一つあたりの費用
 
-/-- 読む基本の費用。節ごとの費用の和。 -/
-def Reader.baseCost (R : Reader) (d : Document) : Nat :=
-  (d.sections.map R.sectionCost).sum
+/-- 節（ブロック）を読む費用。見出しは必ず読み、見出しで止まれないときだけ、本文と下の節も読む（`Block.cost`）。
+書かれた形どおりに読む人の費用である。 -/
+noncomputable def Reader.blockCost (R : Reader) (s : Section) : Nat :=
+  Block.cost R.headingCost R.bodyCost s
 
-/-- 節一つを読む費用は、読む基本の費用を超えない。 -/
-theorem Reader.sectionCost_le_baseCost (R : Reader) {d : Document} {s : Section} (hs : s ∈ d.sections) :
-    R.sectionCost s ≤ R.baseCost d := by
-  have key : ∀ l : List Section, s ∈ l → R.sectionCost s ≤ (l.map R.sectionCost).sum := by
+/-- 節を読む費用は常に正。見出しは必ず読むため。 -/
+theorem Reader.blockCost_pos (R : Reader) (s : Section) : 0 < R.blockCost s :=
+  Nat.lt_of_lt_of_le (R.headingCost_pos s.heading) (Block.heading_le_cost _ _ s)
+
+/-- ブロックの木の費用。文書の節（ブロックの木）をそれぞれ読む費用の和。 -/
+noncomputable def Reader.treeCost (R : Reader) (d : Document) : Nat :=
+  (d.sections.map R.blockCost).sum
+
+/-- 節一つを読む費用は、ブロックの木の費用を超えない。 -/
+theorem Reader.blockCost_le_treeCost (R : Reader) {d : Document} {s : Section} (hs : s ∈ d.sections) :
+    R.blockCost s ≤ R.treeCost d := by
+  have key : ∀ l : List Section, s ∈ l → R.blockCost s ≤ (l.map R.blockCost).sum := by
     intro l hl
     induction l with
     | nil => cases hl

@@ -44,7 +44,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 ## ゲートキーパーとしての承認者
 
-承認の費用（`PullRequest.approvalCost`）は、承認者が PR の文書を読む費用（[読者](../../Documentation/Reader/reader.md)の `Reader.totalCost`）。読む基本の費用は節ごとの費用の和なので、逸脱があれば、逸脱の理由の節を読む費用が加わる（`PullRequest.Describes.approvalCost_of_deviation`）。
+承認の費用（`PullRequest.approvalCost`）は、承認者が PR の文書を読む費用（[読者](../../Documentation/Reader/reader.md)の `Reader.totalCost`）。ブロックの木の費用は節を読む費用の和なので、逸脱があれば、逸脱の理由の節を読む費用が加わる（`PullRequest.Describes.approvalCost_of_deviation`）。
 
 ROI（`PullRequest.roi`）は、承認者が一度払う費用（承認の費用）に対して、開発者たちが読むたびに減る費用を比べる。PR の価値 1 と、見積もりより減った費用を読まれる回数分だけ足したものを、承認の費用で割ったもの。価値を 1 に固定するのは、動かせると差の項を好きなだけ希薄にできるためである。見積もりを超えず、節が一つでもある PR の文書なら、ROI は正になる（`PullRequest.roi_pos`）。
 

@@ -87,8 +87,8 @@ theorem PullRequest.Describes.approvalCost_of_deviation {c : Developer} {p : Pul
     (hc : (PullRequest.writer content).Follows (PullRequest.document sections))
     (hd : p.deviations c ≠ []) (R : Reader) :
     ∃ s ∈ sections, s.heading = PullRequest.Move.deviation.name ∧
-      R.sectionCost s ≤ PullRequest.approvalCost R (PullRequest.document sections) := by
+      R.blockCost s ≤ PullRequest.approvalCost R (PullRequest.document sections) := by
   obtain ⟨s, hs, hname⟩ := List.mem_map.mp (h.deviation_mem hf hc hd)
-  exact ⟨s, hs, hname, R.sectionCost_le_totalCost hs⟩
+  exact ⟨s, hs, hname, R.blockCost_le_totalCost hs⟩
 
 end Knowledge.Development
