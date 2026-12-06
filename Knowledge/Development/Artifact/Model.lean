@@ -127,6 +127,7 @@ structure Artifact where
   requirements : List Requirement  -- 取り込まれた要件（すべてのかつ。要素一つが取り込みの単位）
   behaviors : List Behavior        -- 振る舞い
   map : Map Place                  -- 断面の地図（葉はドキュメント・ソース・それ以外）
+  refs : List String → List (List String)  -- 道 `p` の置き場所が参照する置き場所の道（Lean の import と md の `sources`）
   rules : List Rule                -- 設計ルール
 
 /-- 断面の置き場所の並び。地図の葉（ファイル）を、地図の順に並べる。 -/
@@ -271,10 +272,22 @@ theorem Artifact.documents_wellStructured {a : Artifact} (h : a.DocumentsGuide) 
 成果物の性質として置く。ファイルまでは探す費用が、ファイルの中は読む費用が効き、両者はファイルでつながる。
 外部の側（`Map.UsesSeen`）は、置き場所どうしの「使う」関係と、どの置き場所がフォルダの表かを要る。どちらも成果物を見れば決まる。 -/
 
-/-- `l.uses` は「置き場所 `l` が、説明に使う置き場所」。Lean の import は、その実現の一つ。
-md のリンクは、読む人を別の説明へ案内するもので、使うではない。リンク先がなくても、リンクした md の説明は成り立つため。
-md の `sources`（その説明の正本）は、使うである。正本がなければ、その説明は成り立たないため。 -/
-opaque Place.uses : Place → List Place
+/-- 道 `p` にある置き場所。地図の葉のうち、根からの名前の道が `p` のもの。 -/
+def Artifact.placeAt (a : Artifact) (p : List String) : Option Place :=
+  (a.map.leaves.find? fun x => x.1 == p).map (·.2)
+
+open Classical in
+/-- 置き場所 `l` の道。地図の葉のうち、`l` を持つものの、根からの名前の道。 -/
+noncomputable def Artifact.pathOf (a : Artifact) (l : Place) : Option (List String) :=
+  (a.map.leaves.find? fun x => decide (x.2 = l)).map (·.1)
+
+/-- `a.uses l` は「置き場所 `l` が、説明に使う置き場所」。`l` が参照する道（`Artifact.refs`）を、地図で引いて求める。
+参照には、Lean の import と md の `sources`（その説明の正本）が入る。正本がなければ、その説明は成り立たないため。
+md のリンクは入らない。読む人を別の説明へ案内するもので、リンク先がなくても、リンクした md の説明は成り立つため。 -/
+noncomputable def Artifact.uses (a : Artifact) (l : Place) : List Place :=
+  match a.pathOf l with
+  | some p => (a.refs p).filterMap a.placeAt
+  | none => []
 
 /-- 名前のケバブケース。大文字の前に `-` を入れ（先頭を除く）、小文字にする。フォルダ名から説明の md の名前を求めるのに使う。 -/
 def Place.kebab (s : String) : String :=
@@ -300,7 +313,7 @@ example : Place.face "PullRequest" "Approver.lean" = false := by decide
 /-- よく地図になっている。断面の地図のどの節も、内部の振る舞いを構成要素で説明でき（`Map.WellMapped`）、
 どの置き場所も、外部の振る舞いを兄弟で説明できる（`Map.UsesSeen`）。 -/
 def Artifact.WellMapped (a : Artifact) : Prop :=
-  Map.Everywhere Map.WellMapped a.map ∧ a.map.UsesSeen Place.face Place.uses
+  Map.Everywhere Map.WellMapped a.map ∧ a.map.UsesSeen Place.face a.uses
 
 /-! ## 区域
 
@@ -342,6 +355,7 @@ theorem Artifact.sameOutside_whole (a b : Artifact) : Artifact.SameOutside Map.Z
 /-- ファイル。断面の地図。葉はドキュメント・ソース・それ以外のどれか。PR が変えるのは、断面のこの部分である。 -/
 structure Artifact.Files where
   map : Map Place  -- 断面の地図
+  refs : List String → List (List String)  -- 置き場所の参照（`Artifact.refs`）
 
 /-- 差分。操作ではなく前後の組にするのは、どの成果物に対する差分かを自分で示すため。 -/
 structure Artifact.Diff where
@@ -366,6 +380,7 @@ def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
   { requirements := cr.requirements a.requirements
     behaviors := cr.behaviors a.behaviors
     map := fs.map
+    refs := fs.refs
     rules := cr.rules a.rules }
 
 /-- 何も変えない変更要件。何も提案せず、要件・振る舞い・設計ルールを、どれもそのままにする。理由 `j` だけを持つ。 -/

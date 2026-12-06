@@ -23,7 +23,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - 正しさと適合：`Proposition.Holds`・`Requirement.Holds`・`Artifact.Correct`・`Artifact.Conforms`
 - SSoT：`Place.DerivedFrom`・`Artifact.ChecksMatch`・`Place.Cites`・`Artifact.SyncedCopy`・`Artifact.JustifiedCopy`・`Artifact.SingleSource`
 - よく構造化されていること：`Artifact.WellStructured`・`Artifact.DocumentsGuide`・`Artifact.documents_wellStructured`
-- よく地図になっていること：`Place.uses`・`Place.face`・`Artifact.WellMapped`
+- よく地図になっていること：`Artifact.placeAt`・`Artifact.pathOf`・`Artifact.uses`・`Place.kebab`・`Place.face`・`Artifact.WellMapped`
 - 区域：`Artifact.zonePlaces`・`Artifact.SameOutside`・`Artifact.zoneSources`・`Artifact.outsideSources` など
 - 変更：`Artifact.Files`・`Artifact.Diff`・`Artifact.ChangeRequest`・`Artifact.ChangeRequest.apply`・`Artifact.ChangeRequest.keep`
 
@@ -47,7 +47,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ## このリポジトリでの当てはめ
 
 - フォルダの表（`Place.face`）は、`index.md`（OKF の仕様が入口と定める）と、フォルダの `Model.lean` と説明の md（このリポジトリの決まり）である。
-- 使う（`Place.uses`）には、Lean の import と md の `sources` が入り、md のリンクは入らない。
+- 使う（`Artifact.uses`）は、成果物が持つ参照の道（`Artifact.refs`）を地図で引いて求める。参照には Lean の import と md の `sources` が入り、md のリンクは入らない。
 - 説明の md は Lean の正本の読み物で、Lean の定義を言い直さない（`README.md` の「知識の書き方」）。言い直すと、手で書いた写しになり、SSoT に反する。
 
 ## ほかとのつながり
