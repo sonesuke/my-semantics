@@ -1,5 +1,5 @@
 import Knowledge.Development.PullRequest.Genre
-import Knowledge.Documentation.Writer.Model
+import Knowledge.Documentation.Model
 
 /-! # PRの書き手
 

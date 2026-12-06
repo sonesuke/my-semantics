@@ -1,5 +1,5 @@
 import Knowledge.Development.Issue.Document
-import Knowledge.Documentation.Writer.Model
+import Knowledge.Documentation.Model
 
 /-! # leaf の Issue の書き手
 

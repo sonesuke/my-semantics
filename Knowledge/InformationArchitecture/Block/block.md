@@ -2,7 +2,7 @@
 type: concept
 title: ブロックの木
 description: 人が読むもの（ドキュメントもソースも）の共通の形。ブロックは見出しと中身と下のブロックの並びを持ち、中身を読ませるかを、文章の形に表れた設計意図として持つ。
-tags: [documentation, block, structure]
+tags: [information-architecture, block, structure]
 sources:
   - resource: ./Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
@@ -23,7 +23,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 読ませるか（`Block.intent`） | 中身を読ませるか、読ませないか。形から読み取れないこともある |
 | 下のブロック（`Block.children`） | 中に入れ子になったブロックの並び |
 
-見出しと中身が何であるかは、人が読むものの種類が決める。[文書](../Document/document.md)の節は、見出しが文字列で、中身が本文のブロックである。[ソース](../../Development/Artifact/artifact.md)は、見出しが宣言の形と名前と型と docstring で、中身が本文のコードと本文の中のコメントのブロックである。
+見出しと中身が何であるかは、人が読むものの種類が決める。[文書](../../Documentation/Document/document.md)の節は、見出しが文字列で、中身が本文のブロックである。[ソース](../../Development/Artifact/artifact.md)は、見出しが宣言の形と名前と型と docstring で、中身が本文のコードと本文の中のコメントのブロックである。
 
 ## 読ませるか
 
@@ -42,14 +42,14 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - 見出しで止まれる（`Block.Stops`）のは、読ませないブロックで、見出しが一段下を要約している（`Block.Summarizes`、下の「要約」）ときだけ。そのときの費用は、見出しを読む費用に等しい（`Block.cost_of_stops`）。
 - 読ませるブロック、要約になっていないブロック、読ませるかが形から読み取れないブロックでは止まれず、中身と下のブロックも読む（`Block.cost_of_not_stops`）。
 
-見出しを読む費用と中身を読む費用は読む人が持つ。文書の読者の費用は、これを節に当てはめたもの（`Reader.blockCost`、[読者](../Reader/reader.md)）。目的によって、読ませないブロックの中身まで読む人の費用は扱わない。
+見出しを読む費用と中身を読む費用は読む人が持つ。文書の読者の費用は、これを節に当てはめたもの（`Reader.blockCost`、[読者](../../Documentation/Reader/reader.md)）。目的によって、読ませないブロックの中身まで読む人の費用は扱わない。
 
 ## 要約
 
 見出しが一段下を要約している（`Block.Summarizes`）とは、葉のブロックなら見出しが中身を、下を持つブロックなら見出しが下のブロックの見出しを、短く言っている（`Block.Condenses`）こと。
 
 - 要約は一段下だけを相手にする。
-- 読む人によらず、文章そのものについて決まる。読む人が見出しから中身をつかめるかは、読む人の費用（語彙など、[情報伝達](../communication.md)）が扱う。
+- 読む人によらず、文章そのものについて決まる。読む人が見出しから中身をつかめるかは、読む人の費用（語彙など、[情報伝達](../../Documentation/communication.md)）が扱う。
 
 ## よく構造化されたブロック
 
@@ -61,7 +61,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 読ませないなら要約している | 読ませないブロックでは、見出しが一段下を要約している |
 
 - ルールは少ないほうがよいので、この二つだけにする。大きさや抽象度の揃いは、別のルールにせず、要約に吸収する。大きすぎるブロックは抽象化で解消されるべき問題で、よく構造化されていることは、よい抽象化でもある。
-- 読ませるブロックの見出しが中身の問いを示しているかは、ここでは問わない。文書では、種類に従うこと（`Document.Placed` など、[文書](../Document/document.md)）が見る。
+- 読ませるブロックの見出しが中身の問いを示しているかは、ここでは問わない。文書では、種類に従うこと（`Document.Placed` など、[文書](../../Documentation/Document/document.md)）が見る。
 - よく構造化されていることは、ルールではなく程度の問題で、外れても理由は要らない。その程度は、読む費用の差として表れる。よく構造化された読ませないブロックを読む費用は、見出しを読む費用に等しい（`Block.cost_of_wellStructured`）。文書の読者では、そうした節は、同じ見出しのどの節より読む費用が大きくない（`Reader.blockCost_of_wellStructured`。程度の段の `NoWorse`、[規則の強さ](../../Discipline/discipline.md)）。
 - 名前を見て範囲を絞れるかを問う、よく地図になっていること（`Map.WellMapped`、[地図](../Map/map.md)）は、似た形の別の性質で、探す費用の差として表れる。
 - ブロックとその下のどのブロックもよく構造化されていることは、`Block.Everywhere Block.WellStructured` で表す。成果物の性質としては、[成果物](../../Development/Artifact/artifact.md)の `Artifact.WellStructured` に置く。

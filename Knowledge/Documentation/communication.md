@@ -52,7 +52,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 | 種類 | 種類に従って書く（`Writer.Follows`：書き手の種類の文書として出し、種類に従う） | 知っている種類を期待して読む（`Reader.expects`） | 種類の費用（`Reader.genreCost`）：知っている種類の文書が従っていなければ `surprise` |
 | 語彙 | 読者が知っていそうな語で書き、新しい概念は語を導入して定義する | 語彙を広げながら読む | 語彙の費用（`Reader.vocabularyCost`）：知らず、導入もされていない語（`Document.unfamiliar`）一つごとに `lookup` |
 
-読む費用（`Reader.totalCost`）は、ブロックの木の費用（`Reader.treeCost`：節を[ブロックの木](./Block/block.md)としてたどり、見出しで止まれるところで止まる費用の和）に、種類の費用と語彙の費用を加えたもの。PR の承認の費用は、承認者が PR の文書を読む費用として、これで表す（[PR](../Development/PullRequest/pull-request.md)）。どちらも受け入れられる文書のうち、読む費用が小さい方を優先する（`Reader.Prefers`）。
+読む費用（`Reader.totalCost`）は、ブロックの木の費用（`Reader.treeCost`：節を[ブロックの木](../InformationArchitecture/Block/block.md)としてたどり、見出しで止まれるところで止まる費用の和）に、種類の費用と語彙の費用を加えたもの。PR の承認の費用は、承認者が PR の文書を読む費用として、これで表す（[PR](../Development/PullRequest/pull-request.md)）。どちらも受け入れられる文書のうち、読む費用が小さい方を優先する（`Reader.Prefers`）。
 
 コストは程度の段にある（`NoWorse`、[規則の強さ](../Discipline/discipline.md)）。費用で比べるだけで、何以下なら受け入れる、という線は引かない。
 

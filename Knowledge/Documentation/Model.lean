@@ -9,6 +9,8 @@ import Knowledge.Documentation.Reader.Model
 
 namespace Knowledge.Documentation
 
+open Knowledge.InformationArchitecture (Block)
+
 open Knowledge.Discipline (NoWorse Accepts)
 
 /-! ## 理解する -/

@@ -1,5 +1,5 @@
 import Knowledge.Discipline.Model
-import Knowledge.Documentation.Block.Model
+import Knowledge.InformationArchitecture.Block.Model
 
 /-! # 地図
 
@@ -7,9 +7,9 @@ import Knowledge.Documentation.Block.Model
 ブロックの木は読んだ分だけ見えるが、地図は何も開かずに全体が見え、どの節もパスとして区域を指せる。
 人も機械も（ツリー表示、`grep -r`、グロブ、エージェントの探索）、同じ名前で探す区域を絞れる。
 ファイルの中のブロックは、汎用の道具では区域として指せないので、区域として指せる最小の単位はファイルであり、地図の葉はファイルである。
-地図の形はファイルの種類によらないので、ブロックの木と同じく、ここに置く。ファイルが何であるかは、使う側が決める（`F`）。 -/
+地図の形はファイルの種類によらないので、ブロックの木と同じく、情報アーキテクチャに置く。ファイルが何であるかは、使う側が決める（`F`）。 -/
 
-namespace Knowledge.Documentation
+namespace Knowledge.InformationArchitecture
 
 open Knowledge.Discipline (NoWorse)
 
@@ -594,4 +594,4 @@ theorem Searcher.findCost_of_not_seen (s : Searcher F) {fc : F → Bool} {m t : 
 
 end Map
 
-end Knowledge.Documentation
+end Knowledge.InformationArchitecture

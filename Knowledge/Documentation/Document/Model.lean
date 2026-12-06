@@ -1,6 +1,6 @@
 import Knowledge.Documentation.Content.Model
 import Knowledge.Documentation.Document.Genre.Model
-import Knowledge.Documentation.Block.Model
+import Knowledge.InformationArchitecture.Model
 
 /-! # 文書のモデル
 
@@ -8,6 +8,8 @@ import Knowledge.Documentation.Block.Model
 どの働きの節か、どう書かれているか、何を述べているかは、節から読み取る。 -/
 
 namespace Knowledge.Documentation
+
+open Knowledge.InformationArchitecture (Block)
 
 /-! ## 節 -/
 

@@ -9,6 +9,8 @@ import Knowledge.Documentation.Reader.MentalModel.Model
 
 namespace Knowledge.Documentation
 
+open Knowledge.InformationArchitecture (Block)
+
 open Knowledge.Discipline (NoWorse)
 
 /-- 読者。ある役割で読む人。同じ文書から理解にも誤解にも進み得るので、読み終えたモデルは関係にする。

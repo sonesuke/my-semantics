@@ -21,7 +21,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## 節が持つもの
 
-節（`Section`）は、見出しが文字列で、中身が本文の[ブロック](../Block/block.md)である。見出しと本文と、下の節の並びだけを持つ。
+節（`Section`）は、見出しが文字列で、中身が本文の[ブロック](../../InformationArchitecture/Block/block.md)である。見出しと本文と、下の節の並びだけを持つ。
 
 | 持つもの | 意味 |
 | --- | --- |

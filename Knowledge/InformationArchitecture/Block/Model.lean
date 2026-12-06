@@ -4,7 +4,7 @@
 ソースは、同じ一つの文章を、人と機械の両方が読むもの。コードは、人には中身として、機械には実行するものとして読まれる。
 よく構造化されていることと読む費用をドキュメントとソースで一度だけ定めるため、共通の形としてここに置く。 -/
 
-namespace Knowledge.Documentation
+namespace Knowledge.InformationArchitecture
 
 /-- 読ませるか。ブロックが、読む人に中身を読ませるか。書き手の意図ではなく、文章の形に表れた、ブロック自体の設計意図である。 -/
 inductive Block.Intent where
@@ -111,4 +111,4 @@ theorem cost_of_wellStructured (hc : H → Nat) (cc : C → Nat) {b : Block H C}
 
 end Block
 
-end Knowledge.Documentation
+end Knowledge.InformationArchitecture

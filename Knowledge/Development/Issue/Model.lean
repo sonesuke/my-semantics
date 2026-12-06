@@ -21,7 +21,7 @@ structure Issue where
   kind : Issue.Kind                       -- 種類（要求の Issue なら変更要件、リファクタリングの Issue ならなぜ）
   prerequisites : List Requirement        -- 前提とする要件
   children : List Issue                   -- 子の Issue
-  zone : Documentation.Map.Zone           -- 区域（触れてよい場所）
+  zone : InformationArchitecture.Map.Zone           -- 区域（触れてよい場所）
 
 /-- Issue の変更要件。要求の Issue なら、持っている変更要件。リファクタリングの Issue なら、何も変えない変更要件
 （`Artifact.ChangeRequest.keep`）で、なぜだけを持つ。リファクタリングの縛り（要件・振る舞い・ルールを変えない）は、

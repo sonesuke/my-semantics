@@ -1,5 +1,5 @@
 import Knowledge.Development.Artifact.Model
-import Knowledge.Documentation.Reader.MentalModel.Model
+import Knowledge.Documentation.Model
 
 /-! # 開発者のモデル
 
@@ -11,6 +11,7 @@ namespace Knowledge.Development
 open Knowledge.Discipline (NoWorse)
 
 open Knowledge.Documentation
+open Knowledge.InformationArchitecture (Block Map)
 
 /-- 開発者。これからソースを読む人。読む前の頭の中のモデル（どのルールを知っているか）によって、ソースの読みやすさが変わる。
 読むのはコードとコメントの両方なので、読む費用はソースにかかる。費用の単位は何でもよいが、同じ基準で測る。

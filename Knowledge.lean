@@ -27,8 +27,9 @@ import Knowledge.Documentation.Document.Style.Format
 import Knowledge.Documentation.Document.Style.Diction
 import Knowledge.Documentation.Document.Style.Construction
 import Knowledge.Documentation.Document.Genre.Model
-import Knowledge.Documentation.Block.Model
-import Knowledge.Documentation.Map.Model
+import Knowledge.InformationArchitecture.Block.Model
+import Knowledge.InformationArchitecture.Map.Model
+import Knowledge.InformationArchitecture.Model
 import Knowledge.Documentation.Document.Model
 import Knowledge.Documentation.Reader.MentalModel.Model
 import Knowledge.Documentation.Role.Model
