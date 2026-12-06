@@ -1,5 +1,4 @@
 import Knowledge.Development.Repository.Branch
-import Knowledge.Development.PullRequest.Parent
 import Knowledge.Development.Developer.Deviation
 
 /-! # Repositoryのモデル
@@ -42,12 +41,50 @@ def Repository.Forked (s : Repository) (b : Branch) : Prop :=
 def Repository.Based (s : Repository) (p : PullRequest) : Prop :=
   ∃ tb, s.branch? p.target = some tb ∧ p.point ≤ tb.history.length ∧ p.base = tb.artifactAt p.point
 
+/-! ### 親の PR の出し元
+
+親の PR は、出し元のブランチを名前で指す。子と承認された PR の表などは、名前で引いたブランチについて成り立つことを求める。 -/
+
+/-- 親の PR が、出し元のブランチ `b` に合っている。子と承認された PR の表・取り込んだ要件を外さない・衝突の解消・正しさが、
+`b` で成り立つ。子の中身は子の PR で承認済みなので、親の PR は、それを外していないか（`keeps`）だけを見る。
+ブランチで生まれた中身である衝突の解消（`resolved`）は、親の PR が承認する。 -/
+structure ParentPullRequest.Fits (pp : ParentPullRequest) (b : Branch) : Prop where
+  answers : ∀ c ∈ pp.issue.children,                 -- 子と承認された PR の表
+    ∃ p ∈ b.merged, p.1.issue = c ∧ p.1.Resolves
+  keeps : ∀ p ∈ b.merged, ∀ r ∈ p.1.result.requirements,   -- ブランチは、取り込んだ要件を外さない
+    r ∈ b.artifact.requirements
+  resolved : b.ResolutionsSound                      -- 衝突の解消は、先に入った PR の要件を外さず、成果物を正しく保つ
+  correct : b.artifact.Correct                       -- ブランチの成果物は正しい
+
+/-- 表の子は、どれもブランチの成果物で済んでいる。子に応えて解決した PR が、子の要件を取り込み、ブランチはそれを外さないため。 -/
+theorem ParentPullRequest.done {pp : ParentPullRequest} {b : Branch} (h : pp.Fits b) :
+    ∀ c ∈ pp.issue.children, c.DoneAt b.artifact := by
+  intro c hc r hr
+  obtain ⟨p, hp, hpi, hres⟩ := h.answers c hc
+  subst hpi
+  apply h.keeps p hp r
+  rw [hres.1]
+  exact p.1.issue.changeRequest.proposed_mem p.1.base.requirements r hr
+
+/-- 親の PR が出し元のブランチに合っていれば、親の要件は、ブランチの成果物で成り立つ。子と承認された PR の表から、
+どの子も済んでおり、子が親を覆うため。 -/
+theorem ParentPullRequest.requirements_hold {pp : ParentPullRequest} {b : Branch} (h : pp.Fits b) :
+    ∀ r ∈ pp.issue.requirements, r.Holds b.artifact :=
+  pp.issue.requirements_hold_of_children pp.covered fun c hc r hr =>
+    h.correct.1 r (ParentPullRequest.done h c hc r hr)
+
+/-- 親の PR の出し元は、名前で引いたリポジトリのブランチで、親の PR は、その今の姿に合っている。
+いつもの PR の `Repository.Based` と並ぶ決まり。 -/
+def Repository.Sourced (s : Repository) (pp : ParentPullRequest) : Prop :=
+  ∃ sb, s.branch? pp.source = some sb ∧ pp.Fits sb
+
 /-- 決まりに従う。幹は main 一つで、どのブランチも決まりに従い、分かれ元から分かれている。
-いつもの PR は、入れ先のその時点の成果物から作られている。 -/
+いつもの PR は、入れ先のその時点の成果物から作られている。親の PR は、名前で引いた出し元のブランチに合っている。 -/
 def Repository.WellFormed (s : Repository) : Prop :=
   s.main.role = .trunk ∧ s.main.WellFormed ∧
     (∀ b ∈ s.branches, b.role ≠ .trunk ∧ b.WellFormed ∧ s.Forked b) ∧
-    ∀ p, .leaf p ∈ s.pullRequests → s.Based p
+    (∀ p, .leaf p ∈ s.pullRequests → s.Based p) ∧
+    ∀ pp, .parent pp ∈ s.pullRequests → s.Sourced pp
 
 /-! ## ブランチの逸脱
 
@@ -85,6 +122,23 @@ theorem Repository.Justified.deviations_ne_nil {s : Repository} {c : Developer} 
 
 /-! ## 承認の実行 -/
 
+/-- 承認された PR が入れ先に入れる中身。親の PR は、出し元のブランチを名前で引き、その今の成果物を添える。
+破棄の PR は何も入れない。 -/
+def Repository.incoming? (s : Repository) : AnyPullRequest.Approved → Option Branch.Incoming
+  | ⟨.leaf p, a⟩ => some (.change ⟨p, a⟩)
+  | ⟨.parent p, a⟩ => (s.branch? p.source).map fun b => .parent ⟨p, a⟩ b.artifact
+  | ⟨.discard _, _⟩ => none
+
+/-- 出し元に合う親の PR は、入れ先に、親の要件が成り立つ成果物を入れる。入れる成果物は、リポジトリから引いた出し元の今の成果物で、
+親の PR はそれに合っているため。 -/
+theorem Repository.Sourced.incoming {s : Repository} {pp : ParentPullRequest} (h : s.Sourced pp)
+    (a : ParentPullRequest.Approval pp) :
+    ∃ m, s.incoming? ⟨.parent pp, a⟩ = some m ∧ m.issue = pp.issue ∧
+      ∀ r ∈ pp.issue.requirements, r.Holds m.result := by
+  obtain ⟨sb, hb, hf⟩ := h
+  exact ⟨.parent ⟨pp, a⟩ sb.artifact, by simp [Repository.incoming?, hb], rfl,
+    ParentPullRequest.requirements_hold hf⟩
+
 /-- 上へ取り込まれた出し元。上への取り込みを積み、短命のブランチなら閉じる。 -/
 def Branch.integrated (b : Branch) : Branch :=
   let b := b.record .integrate
@@ -99,8 +153,9 @@ theorem Branch.closed_integrated_iff (b : Branch) (hn : ¬b.Closed) :
 /-- 承認された PR を、提案どおりに実行したリポジトリ。承認を記録し、
 取り込みなら入れ先に中身をマージして、出し元を上へ取り込む（短命なら閉じる）。破棄なら出し元を閉じる。 -/
 def Repository.execute (s : Repository) (a : AnyPullRequest.Approved) : Repository :=
+  let m? := s.incoming? a
   let s := { s with approvals := s.approvals ++ [a] }
-  match a.incoming? with
+  match m? with
   | some m => (s.modify a.1.target (·.record (.merge m))).modify a.1.source Branch.integrated
   | none => s.modify a.1.source (·.record .close)
 
@@ -139,7 +194,7 @@ theorem Repository.integrated_or_discarded (s : Repository) {p : AnyPullRequest}
 theorem Repository.approved_execute (s : Repository) (a : AnyPullRequest.Approved) :
     (s.execute a).Approved a.1 := by
   unfold Repository.execute
-  split <;> simp [Repository.approvals_modify, Repository.Approved]
+  cases s.incoming? a <;> simp [Repository.approvals_modify, Repository.Approved]
 
 /-! ## main から求めるもの -/
 
