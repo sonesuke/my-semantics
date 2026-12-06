@@ -27,6 +27,10 @@ import Knowledge.Documentation.Document.Style.Diction
 import Knowledge.Documentation.Document.Style.Construction
 import Knowledge.Documentation.Document.Genre.Model
 import Knowledge.InformationArchitecture.Block.Model
+import Knowledge.InformationArchitecture.Map.Shape
+import Knowledge.InformationArchitecture.Map.Search
+import Knowledge.InformationArchitecture.Map.Zone
+import Knowledge.InformationArchitecture.Map.Uses
 import Knowledge.InformationArchitecture.Map.Model
 import Knowledge.InformationArchitecture.Model
 import Knowledge.Documentation.Document.Model
