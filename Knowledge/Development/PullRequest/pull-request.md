@@ -9,6 +9,7 @@ sources:
   - resource: ./Genre.lean
   - resource: ./Writer.lean
   - resource: ./Theorems.lean
+  - resource: ../Developer/Deviation.lean
   - resource: ./Parent.lean
   - resource: ./Discard.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
@@ -41,7 +42,7 @@ PR は、出し元を入れ先へ取り込むか、破棄するかを提案す�
 
 ## 本文
 
-本文（`PullRequest.Body`）は、範囲・検証・見積もり・実装の理由を持つ。本文は Issue・作った時点の成果物・変更後の実装・CI 結果に依存する型なので、その変更の検証しか持てない（[検証](../Verification/verification.md)）。見積もりは既定路線の費用で、既定路線の実装はないので提案者が見積もる。
+本文（`PullRequest.Body`）は、範囲・検証・見積もり・実装の理由・ブランチの逸脱・写しの逸脱を持つ。本文は Issue・作った時点の成果物・変更後のファイル・CI 結果に依存する型なので、その変更の検証しか持てない（[検証](../Verification/verification.md)）。見積もりは既定路線の費用で、既定路線の実装はないので提案者が見積もる。
 
 ## 届けることと解決すること
 
@@ -82,6 +83,7 @@ PR の文書の読者は、承認者という[役割](../../Documentation/Reader
 | なぜ確かめなくてよいのか | 逸脱の理由 |
 | なぜ見積もりを超えてよいのか | 逸脱の理由 |
 | なぜブランチの決まりから外れてよいのか | 逸脱の理由 |
+| なぜ写しを置いてよいのか | 逸脱の理由 |
 
 - 問いは、PR のフィールド（`title`・`scope`・`estimate`・`verification` など）から立てる。
 - 承認者が読まなければならない部分（`PullRequest.Approver.parts`）は、問いと一対一に対応する。ただし理由の問いは、外れ方の理由一つごとに部分がある。
@@ -195,3 +197,13 @@ PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応え�
 ## ブランチの逸脱
 
 どの PR も、自分が運ぶブランチの逸脱（`PullRequest.BranchDeviation`、[リポジトリ](../Repository/repository.md)）と、その理由を持つ（`AnyPullRequest.branchDeviations`）。いつもの PR では、本文（`PullRequest.Body.branchDeviations`）に持ち、逸脱（`PullRequest.deviations`）に加わる。承認者の問いに「なぜブランチの決まりから外れてよいのか」が加わり、逸脱の理由の節で答える。親の PR と破棄の PR の文書にも、ブランチの逸脱があるときだけ、逸脱の理由の節を最後に置く。
+
+## 写しの逸脱
+
+理由つきの写し（`Artifact.JustifiedCopy`、[成果物](../Artifact/artifact.md)）は逸脱であり、逸脱は承認で理由を読まれなければならない。
+
+- PR の結果の断面に、作った時点の断面になかった理由つきの写しがあれば（`PullRequest.CopyDeviation.Introduced`）、それは PR の逸脱（`PullRequest.CopyDeviation`）である。
+- 本文は、写しの逸脱と、その時点の理由を持つ（`PullRequest.Body.copyDeviations`）。入れた理由つきの写しは結果の断面から決まるので、どれにも理由を持たせ（`PullRequest.Body.copies`）、書かずに済ませられないようにする。
+- 写しのそばの理由は「そうあり続ける理由」、PR の理由は「その時点の理由」で、二つは別の事実である。
+- 写しの逸脱の理由は、逸脱（`PullRequest.deviations`）に加わる。承認者の問いに「なぜ写しを置いてよいのか」が加わり、逸脱の理由の節で答える。
+- PR が理由つきの写しを入れれば、逸脱は空でない（`PullRequest.deviations_ne_nil_of_copy`）。そのため、PR の文書には逸脱の理由の節がある。

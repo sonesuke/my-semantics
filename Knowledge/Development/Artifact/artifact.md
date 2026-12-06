@@ -68,7 +68,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 | 理由つきの写し（`Artifact.JustifiedCopy`） | 写しが、正本と、そうあり続ける理由（[理由](../Justification/justification.md)）を、自分の中に持つ（`Place.Cites`） | 逸脱である |
 
 - 置き場所は値ではなく、断面の中の位置で比べる。同じ中身のファイルが二つあっても、別の置き場所だからである。
-- 写しのそばに置く理由は「そうあり続ける理由」で、写しを入れた PR に書く「その時点の理由」とは別の事実である。
+- 写しのそばに置く理由は「そうあり続ける理由」で、写しを入れた PR に書く「その時点の理由」とは別の事実である。理由つきの写しを入れることは、PR の逸脱になる（[PR](../PullRequest/pull-request.md) の「写しの逸脱」）。
 - SSoT は、誰が読むかによらず、成果物を見れば決まる。そのため、[開発者](../Developer/developer.md)ではなく、成果物の性質として置く。
 - 理由つきの写しがなければ、SSoT に従う断面では、同じ事実を持つ二つの置き場所は、同じものか、ずれない写しである（`Artifact.SingleSource.synced_of_no_justified`）。
 

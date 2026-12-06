@@ -39,10 +39,24 @@ inductive PullRequest.BranchDeviation where
   | intoWork         -- 作業ブランチが子の PR を受ける
   deriving DecidableEq
 
+/-! ## 写しの逸脱 -/
+
+/-- 写しの逸脱。作った時点の断面になかった理由つきの写し（`Artifact.JustifiedCopy`）を、結果の断面に入れること。
+写しのそばの理由は「そうあり続ける理由」で、写しを入れた PR には「その時点の理由」が要る。二つは別の事実なので、
+PR の逸脱として、その時点の理由を持つ。 -/
+structure PullRequest.CopyDeviation where
+  origin : Place  -- 正本
+  copy : Place    -- 写し
+
+/-- 写しを入れた。作った時点の断面 `base` になかった理由つきの写しが、結果の断面 `result` にある。 -/
+def PullRequest.CopyDeviation.Introduced (d : PullRequest.CopyDeviation) (base result : Artifact) : Prop :=
+  result.JustifiedCopy d.origin d.copy ∧ ¬base.JustifiedCopy d.origin d.copy
+
 /-! ## 本文 -/
 
 /-- 本文。Issue、作った時点の成果物 `base`、変更後のファイル `fs` に依存し、その変更の検証しか持てない。
 CI結果 `ci` にも依存し、検証ではCI結果を書き写さずに証拠として使える。
+入れた理由つきの写しも、結果の断面から決まるので、どれにも理由を持たせ、書かずに済ませられないようにする。
 見積もりは既定路線のルールとソースの費用で、既定路線のソースはないので提案者が見積もる。 -/
 structure PullRequest.Body (issue : Issue) (base : Artifact) (fs : Artifact.Files)
     (ci : PullRequest.CI) where
@@ -51,6 +65,9 @@ structure PullRequest.Body (issue : Issue) (base : Artifact) (fs : Artifact.File
   estimate : Nat                                                                            -- 既定路線の費用の見積もり
   implementationJustification : Justification                                               -- 費用が見積もりを超えてよい理由
   branchDeviations : List (PullRequest.BranchDeviation × Justification)                     -- ブランチの逸脱と、その理由
+  copyDeviations : List (PullRequest.CopyDeviation × Justification)                         -- 写しの逸脱と、その時点の理由
+  copies : ∀ d : PullRequest.CopyDeviation,                                                -- 入れた理由つきの写しは、どれも理由を持つ
+    d.Introduced base ((scope.changeRequest issue).apply base fs) → ∃ j, (d, j) ∈ copyDeviations
 
 /-- 要約。本文に依存させ、その本文の要約でしかあり得ないようにする。 -/
 opaque PullRequest.Summary {issue : Issue} {base : Artifact} {fs : Artifact.Files}
