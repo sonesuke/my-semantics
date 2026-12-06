@@ -8,6 +8,8 @@ import Knowledge.Development.PullRequest.Parent
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (Accepts)
+
 /-- ブランチの役割。途中では変わらない。変えたいときは、ブランチを切り直す。
 役割によって、分かれ元を持つか、閉じるかが変わるため、ブランチの一生を通じて一つに決める。 -/
 inductive Branch.Role where
@@ -136,8 +138,8 @@ def Branch.Closed (b : Branch) : Prop :=
   .close ∈ b.history
 
 /-- ブランチの履歴が一貫している。どのいつもの PR も、その時点のブランチの成果物に適用可能である。 -/
-def Branch.Consistent (b : Branch) : Prop :=
-  b.start.Replayable b.history
+def Branch.Consistent : Branch → Prop :=
+  Accepts fun b => b.start.Replayable b.history
 
 /-- 出来事を一つ積んだブランチ。 -/
 def Branch.record (b : Branch) (e : Branch.Event) : Branch :=
@@ -187,8 +189,8 @@ def Branch.Protected (b : Branch) : Prop :=
   b.role = .trunk → ∀ e ∈ b.history, e.IsMerge
 
 /-- 決まりに従う。 -/
-def Branch.WellFormed (b : Branch) : Prop :=
-  b.Rooted ∧ b.ClosedLast ∧ b.Protected
+def Branch.WellFormed : Branch → Prop :=
+  Accepts fun b => b.Rooted ∧ b.ClosedLast ∧ b.Protected
 
 /-- 閉じたブランチに積めるのは、何もない。閉じた後に出来事を積むと、決まりに従わない。 -/
 theorem Branch.not_closedLast_record_of_closed {b : Branch} (hc : b.Closed) (e : Branch.Event) :

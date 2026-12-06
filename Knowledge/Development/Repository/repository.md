@@ -78,7 +78,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ### 決まり
 
-ブランチは、次の決まりに従う（`Branch.WellFormed`）。リポジトリは、幹が main 一つで、どのブランチも決まりに従い、分かれ元から分かれていることを求める（`Repository.WellFormed`）。PR の側の決まり（`Repository.Based`・`Repository.Sourced`）と、親 Issue と親のブランチの対応（`Repository.Paired`）も、ここに含める。
+ブランチは、次の決まりに従う（`Branch.WellFormed`）。リポジトリは、幹が main 一つで、どのブランチも決まりに従い、分かれ元から分かれていることを求める（`Repository.WellFormed`）。PR の側の決まり（`Repository.Based`・`Repository.Sourced`）と、親 Issue と親のブランチの対応（`Repository.Paired`）も、ここに含める。これらの決まりと一貫していること（`Branch.Consistent`・`Repository.Consistent`）は条件の段（`Accepts`、[規則の強さ](../../Discipline/discipline.md)）にあり、理由を書いても外れられない。決まりから外れることに理由があるものは、下の「ブランチの逸脱」として逸脱の段に置く。
 
 | 決まり | 中身 |
 | --- | --- |
