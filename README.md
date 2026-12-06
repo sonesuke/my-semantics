@@ -28,6 +28,7 @@ statix check flake.nix && deadnix --fail flake.nix # Nix ファイルの lint (C
 
 - 概念ごとに、型・構造体・定義を置き、docstring に何を表すかと、そう定めた理由を書く。
 - 構造体のフィールドの意味は、行末の `--` コメントで書く。設計の理由は構造体の docstring に書く。
+- 宣言の名前は、ドット記法（`s.Healthy`）で書けるよう、扱う対象の型で付ける（例：`Repository.Healthy`）。置き場所は、名前ではなく概念で決める（`Repository.Healthy` は、それを確かめる Requestor の `Requestor/Model.lean` に置く）。そのため、名前から置き場所は引けない。名前を探すときは、説明の md の「Lean で読むもの」を見る。
 - モデルの意図は、定理として示す。docstring にだけ主張を書かない。定理にできない前提は、構造体のフィールドなどの前提として置く。
 - 規則はどれも、規則の強さ（`Knowledge/Discipline/`）の段の持ち方のどれかで定め、段が定義の中に現れるようにする。
 - 概念の説明は、`Knowledge/` の各フォルダに、フォルダ名をケバブケースにしたファイル名 (例：`Artifact/artifact.md`、`PullRequest/pull-request.md`。`Place.face` で定義している) で書く。frontmatter に `type` (必須)、`title`、`description`、`tags`、`sources`、`generated` を書く。
