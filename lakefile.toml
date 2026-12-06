@@ -1,5 +1,7 @@
 name = "MySemantics"
 defaultTargets = ["Knowledge"]
 
+# Knowledge/ の下のすべての .lean をビルドする。モジュールの一覧を手で書くと、ファイルの並びの写しになり、足し忘れてもビルドから外れるだけで気づけないため。
 [[lean_lib]]
 name = "Knowledge"
+globs = ["Knowledge.+"]
