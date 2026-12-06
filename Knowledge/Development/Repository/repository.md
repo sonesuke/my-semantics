@@ -6,7 +6,7 @@ tags: [development, repository, branch]
 sources:
   - resource: ./Branch.lean
   - resource: ./Model.lean
-  - resource: ../Developer/Deviation.lean
+  - resource: ../Deviation/Model.lean
   - resource: ../PullRequest/Parent.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
@@ -139,4 +139,4 @@ PR の一生は、提案と承認から求める。
 - 実行すれば、その PR は承認されていて、もう開いていない（`Repository.approved_execute`）。
 - いつもの PR がマージされた（`Repository.Merged`）とは、取り込まれたことである。
 
-見積もりを超えない PR だけを積み重ねれば、main のどの時点でもリポジトリの費用は、直前の PR の既定路線を超えない（`Repository.cost_le_default`、[開発者](../Developer/developer.md)）。
+見積もりを超えない PR だけを積み重ねれば、main のどの時点でもリポジトリの費用は、直前の PR の既定路線を超えない（`Repository.cost_le_default`、[既定路線と逸脱](../Deviation/deviation.md)）。
