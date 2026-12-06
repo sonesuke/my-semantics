@@ -1,5 +1,4 @@
 import Knowledge.Development.Repository.Branch
-import Knowledge.Development.PullRequest.Parent
 import Knowledge.Development.Developer.Deviation
 
 /-! # Repositoryのモデル
@@ -16,6 +15,7 @@ structure Repository where
   issues : List Issue                        -- 作られたすべてのIssue
   pullRequests : List AnyPullRequest         -- 作られたすべてのPR
   approvals : List AnyPullRequest.Approved   -- 承認の記録（古い順）
+  parentBranches : List (Issue × String)     -- 親 Issue と親のブランチの対応（親の PR より前から持つ）
 
 /-- 名前でブランチを引く。幹も含める。 -/
 def Repository.branch? (s : Repository) (name : String) : Option Branch :=
@@ -42,12 +42,84 @@ def Repository.Forked (s : Repository) (b : Branch) : Prop :=
 def Repository.Based (s : Repository) (p : PullRequest) : Prop :=
   ∃ tb, s.branch? p.target = some tb ∧ p.point ≤ tb.history.length ∧ p.base = tb.artifactAt p.point
 
+/-! ### 親の PR の出し元
+
+親の PR は、出し元のブランチを名前で指す。子と承認された PR の表などは、名前で引いたブランチについて成り立つことを求める。 -/
+
+/-- 親の PR が、出し元のブランチ `b` に合っている。子と承認された PR の表・取り込んだ要件を外さない・衝突の解消・正しさが、
+`b` で成り立つ。子の中身は子の PR で承認済みなので、親の PR は、それを外していないか（`keeps`）だけを見る。
+ブランチで生まれた中身である衝突の解消（`resolved`）は、親の PR が承認する。
+子が親 Issue なら、その子には、いつもの PR ではなく、入れ子の親の PR が応える。表は、どちらも数える。 -/
+structure ParentPullRequest.Fits (pp : ParentPullRequest) (b : Branch) : Prop where
+  answers : ∀ c ∈ pp.issue.children,                 -- 子と承認された PR の表（いつもの PR も、入れ子の親の PR も数える）
+    ∃ m ∈ b.incomings, m.issue = c ∧ m.Answers
+  keeps : ∀ m ∈ b.incomings, m.Kept b.artifact       -- ブランチは、入れた中身を外さない
+  resolved : b.ResolutionsSound                      -- 衝突の解消は、先に入った PR の要件を外さず、成果物を正しく保つ
+  correct : b.artifact.Correct                       -- ブランチの成果物は正しい
+
+/-- ブランチに入って子を解決したいつもの PR の子は、ブランチの成果物で済んでいる。PR が子の要件を取り込み、ブランチはそれを外さないため。 -/
+theorem ParentPullRequest.done {pp : ParentPullRequest} {b : Branch} (h : pp.Fits b) :
+    ∀ p ∈ b.merged, p.1.Resolves → p.1.issue.DoneAt b.artifact := by
+  intro p hp hres r hr
+  apply h.keeps (.change p) (Branch.change_mem_incomings hp) r
+  rw [hres.1]
+  exact p.1.issue.changeRequest.proposed_mem p.1.base.requirements r hr
+
+/-- 表の子は、どれも、その要件がブランチの成果物で成り立つ。いつもの PR が応えた子は済んでいて、成果物が正しいため。
+入れ子の親の PR が応えた子は、その要件をブランチが外さないため。 -/
+theorem ParentPullRequest.children_hold {pp : ParentPullRequest} {b : Branch} (h : pp.Fits b) :
+    ∀ c ∈ pp.issue.children, ∀ r ∈ c.requirements, r.Holds b.artifact := by
+  intro c hc r hr
+  obtain ⟨m, hm, hmi, ha⟩ := h.answers c hc
+  subst hmi
+  cases m with
+  | change p =>
+    have hp : p ∈ b.merged := by
+      simp only [Branch.incomings, List.mem_filterMap] at hm
+      obtain ⟨e, he, hem⟩ := hm
+      simp only [Branch.merged, List.mem_filterMap]
+      refine ⟨e, he, ?_⟩
+      cases e <;> simp_all [Branch.Event.change?]
+    exact h.correct.1 r (ParentPullRequest.done h p hp ha r hr)
+  | parent q res => exact h.keeps _ hm r hr
+
+/-- 親の PR が出し元のブランチに合っていれば、親の要件は、ブランチの成果物で成り立つ。子と承認された PR の表から、
+どの子の要件も成り立ち、子が親を覆うため。子が親 Issue でも成り立つ。 -/
+theorem ParentPullRequest.requirements_hold {pp : ParentPullRequest} {b : Branch} (h : pp.Fits b) :
+    ∀ r ∈ pp.issue.requirements, r.Holds b.artifact :=
+  pp.issue.requirements_hold_of_children pp.covered (ParentPullRequest.children_hold h)
+
+/-- 親の PR の出し元は、名前で引いたリポジトリのブランチで、親の PR は、その今の姿に合っている。
+いつもの PR の `Repository.Based` と並ぶ決まり。 -/
+def Repository.Sourced (s : Repository) (pp : ParentPullRequest) : Prop :=
+  ∃ sb, s.branch? pp.source = some sb ∧ pp.Fits sb
+
+/-! ### 親のブランチ
+
+親 Issue は、親のブランチ（短命の統合ブランチ）を一つ持ち、子の PR をそこに集め、親の PR で上へ入れる。
+ブランチは Issue に依存しないので、対応はブランチの側には持たせない。親の PR は最後に作るので、それより前の子の PR の入れ先を決められない。
+そのため、対応は、リポジトリが親の PR より前から持つ。 -/
+
+/-- 親のブランチ。リポジトリが、親 Issue `i` と、名前 `name` のブランチを対応させている。 -/
+def Repository.ParentBranch (s : Repository) (i : Issue) (name : String) : Prop :=
+  (i, name) ∈ s.parentBranches
+
+/-- 親 Issue と親のブランチが、一つずつ対応している。親 Issue 一つにブランチは一つ、ブランチ一つに親 Issue は一つ。
+対応する Issue は子を持ち、ブランチはリポジトリにある短命の統合ブランチである。 -/
+def Repository.Paired (s : Repository) : Prop :=
+  (∀ i n n', s.ParentBranch i n → s.ParentBranch i n' → n = n') ∧
+    (∀ i i' n, s.ParentBranch i n → s.ParentBranch i' n → i = i') ∧
+    ∀ i n, s.ParentBranch i n → i.children ≠ [] ∧ ∃ b, s.branch? n = some b ∧ b.role = .shortIntegration
+
 /-- 決まりに従う。幹は main 一つで、どのブランチも決まりに従い、分かれ元から分かれている。
-いつもの PR は、入れ先のその時点の成果物から作られている。 -/
+いつもの PR は、入れ先のその時点の成果物から作られている。親の PR は、名前で引いた出し元のブランチに合っている。
+親 Issue と親のブランチは一つずつ対応し、親の PR は、応える親 Issue に対応するブランチを出し元とする。 -/
 def Repository.WellFormed (s : Repository) : Prop :=
   s.main.role = .trunk ∧ s.main.WellFormed ∧
     (∀ b ∈ s.branches, b.role ≠ .trunk ∧ b.WellFormed ∧ s.Forked b) ∧
-    ∀ p, .leaf p ∈ s.pullRequests → s.Based p
+    (∀ p, .leaf p ∈ s.pullRequests → s.Based p) ∧
+    (∀ pp, .parent pp ∈ s.pullRequests → s.Sourced pp) ∧
+    s.Paired ∧ ∀ pp, .parent pp ∈ s.pullRequests → s.ParentBranch pp.issue pp.source
 
 /-! ## ブランチの逸脱
 
@@ -61,6 +133,21 @@ def Repository.Carries (s : Repository) (p : AnyPullRequest) : PullRequest.Branc
       ∃ src n r, .update src n r ∈ sb.history ∧ sb.origin.map (·.branch) ≠ some src
   | .closesLongLived => p.proposal = .discard ∧ ∃ sb, s.branch? p.source = some sb ∧ sb.role.shortLived = false
   | .intoWork => p.proposal = .integrate ∧ ∃ tb, s.branch? p.target = some tb ∧ tb.role = .work
+  | .offParent => ∃ P ∈ s.issues, ∃ c ∈ P.children, p.issue? = some c ∧ ¬s.ParentBranch P p.target
+
+/-- 親のブランチを持たない親 Issue の子に応える PR は、親のブランチへ入れない逸脱を運ぶ。その理由は、子の PR が負う。 -/
+theorem Repository.carries_offParent_of_unpaired {s : Repository} {P c : Issue} {p : AnyPullRequest}
+    (hP : P ∈ s.issues) (hc : c ∈ P.children) (hi : p.issue? = some c) (hn : ∀ n, ¬s.ParentBranch P n) :
+    s.Carries p .offParent :=
+  ⟨P, hP, c, hc, hi, hn _⟩
+
+/-- 子の Issue に応える PR は、親のブランチへ入れれば、親のブランチへ入れない逸脱を運ばない。
+ブランチ一つに親 Issue は一つなので、その子のどの親についても、入れ先が親のブランチであるため。 -/
+theorem Repository.not_carries_offParent {s : Repository} {p : AnyPullRequest}
+    (h : ∀ P ∈ s.issues, ∀ c ∈ P.children, p.issue? = some c → s.ParentBranch P p.target) :
+    ¬s.Carries p .offParent := by
+  rintro ⟨P, hP, c, hc, hi, hn⟩
+  exact hn (h P hP c hc hi)
 
 /-- 理由を持つ。PR が運ぶブランチの逸脱には、どれも、その PR が理由を持つ。 -/
 def Repository.Justified (s : Repository) (p : AnyPullRequest) : Prop :=
@@ -85,6 +172,23 @@ theorem Repository.Justified.deviations_ne_nil {s : Repository} {c : Developer} 
 
 /-! ## 承認の実行 -/
 
+/-- 承認された PR が入れ先に入れる中身。親の PR は、出し元のブランチを名前で引き、その今の成果物を添える。
+破棄の PR は何も入れない。 -/
+def Repository.incoming? (s : Repository) : AnyPullRequest.Approved → Option Branch.Incoming
+  | ⟨.leaf p, a⟩ => some (.change ⟨p, a⟩)
+  | ⟨.parent p, a⟩ => (s.branch? p.source).map fun b => .parent ⟨p, a⟩ b.artifact
+  | ⟨.discard _, _⟩ => none
+
+/-- 出し元に合う親の PR は、入れ先に、応えた親 Issue に答える中身（親の要件が成り立つ成果物）を入れる。
+入れる成果物は、リポジトリから引いた出し元の今の成果物で、親の PR はそれに合っているため。
+そのため、入れ先の親の PR の表は、この中身を、入れ子の子への答えとして数えられる。 -/
+theorem Repository.Sourced.incoming {s : Repository} {pp : ParentPullRequest} (h : s.Sourced pp)
+    (a : ParentPullRequest.Approval pp) :
+    ∃ m, s.incoming? ⟨.parent pp, a⟩ = some m ∧ m.issue = pp.issue ∧ m.Answers := by
+  obtain ⟨sb, hb, hf⟩ := h
+  exact ⟨.parent ⟨pp, a⟩ sb.artifact, by simp [Repository.incoming?, hb], rfl,
+    ParentPullRequest.requirements_hold hf⟩
+
 /-- 上へ取り込まれた出し元。上への取り込みを積み、短命のブランチなら閉じる。 -/
 def Branch.integrated (b : Branch) : Branch :=
   let b := b.record .integrate
@@ -99,8 +203,9 @@ theorem Branch.closed_integrated_iff (b : Branch) (hn : ¬b.Closed) :
 /-- 承認された PR を、提案どおりに実行したリポジトリ。承認を記録し、
 取り込みなら入れ先に中身をマージして、出し元を上へ取り込む（短命なら閉じる）。破棄なら出し元を閉じる。 -/
 def Repository.execute (s : Repository) (a : AnyPullRequest.Approved) : Repository :=
+  let m? := s.incoming? a
   let s := { s with approvals := s.approvals ++ [a] }
-  match a.incoming? with
+  match m? with
   | some m => (s.modify a.1.target (·.record (.merge m))).modify a.1.source Branch.integrated
   | none => s.modify a.1.source (·.record .close)
 
@@ -139,7 +244,7 @@ theorem Repository.integrated_or_discarded (s : Repository) {p : AnyPullRequest}
 theorem Repository.approved_execute (s : Repository) (a : AnyPullRequest.Approved) :
     (s.execute a).Approved a.1 := by
   unfold Repository.execute
-  split <;> simp [Repository.approvals_modify, Repository.Approved]
+  cases s.incoming? a <;> simp [Repository.approvals_modify, Repository.Approved]
 
 /-! ## main から求めるもの -/
 
@@ -157,10 +262,29 @@ def Artifact.ResolvesAlong (a : Artifact) (i : Issue) : List Branch.Event → Pr
   | e :: es => (∃ p, e = .merge (.change p) ∧ p.1.issue = i ∧ p.1.Applicable a ∧ p.1.Delivers) ∨
       (e.apply a).ResolvesAlong i es
 
-/-- 解決された。main の履歴の中に、その時点の成果物でIssueに応えて範囲を届けたPRのマージがある。
-PRは承認されてマージされ、承認は範囲の変更を認めることでもあるので、範囲を変えていても解決とみなす。 -/
-def Repository.Resolved (s : Repository) (i : Issue) : Prop :=
-  s.main.start.ResolvesAlong i s.main.history
+/-- 解決された。次のどれか。
+- main の履歴の中に、その時点の成果物で Issue に応えて範囲を届けたいつもの PR のマージがある。PR は承認されてマージされ、
+  承認は範囲の変更を認めることでもあるので、範囲を変えていても解決とみなす。
+- main に、親 Issue に答える親の PR が入った。
+- 親のブランチを持たない（逸脱した）親 Issue は、子がすべて解決された。親の PR がないので、振り返りは抜ける。 -/
+inductive Repository.Resolved (s : Repository) : Issue → Prop
+  | change {i : Issue} :
+      s.main.start.ResolvesAlong i s.main.history → s.Resolved i
+  | parent {i : Issue} {pp : ParentPullRequest.Approved} {r : Artifact} :
+      .parent pp r ∈ s.main.incomings → pp.1.issue = i → (Branch.Incoming.parent pp r).Answers → s.Resolved i
+  | unpaired {i : Issue} :
+      i.children ≠ [] → (∀ n, ¬s.ParentBranch i n) → (∀ c ∈ i.children, s.Resolved c) → s.Resolved i
+
+/-- 親 Issue に答える親の PR が main に入れば、その親 Issue は解決された。出し元に合う親の PR を main へ入れると、
+入れる中身は親 Issue に答えるので（`Repository.Sourced.incoming`）、この形で入る。 -/
+theorem Repository.resolved_of_parent {s : Repository} {pp : ParentPullRequest.Approved} {r : Artifact}
+    (hm : .parent pp r ∈ s.main.incomings) (ha : (Branch.Incoming.parent pp r).Answers) : s.Resolved pp.1.issue :=
+  .parent hm rfl ha
+
+/-- 親のブランチを持たない親 Issue は、どの子も解決されれば、解決された。 -/
+theorem Repository.resolved_of_unpaired {s : Repository} {i : Issue} (hc : i.children ≠ [])
+    (hn : ∀ n, ¬s.ParentBranch i n) (h : ∀ c ∈ i.children, s.Resolved c) : s.Resolved i :=
+  .unpaired hc hn h
 
 /-- 開いているIssue -/
 def Repository.OpenIssue (s : Repository) (i : Issue) : Prop :=

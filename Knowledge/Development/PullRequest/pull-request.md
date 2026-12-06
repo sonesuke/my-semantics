@@ -12,6 +12,7 @@ sources:
   - resource: ../Developer/Deviation.lean
   - resource: ./Parent.lean
   - resource: ./Discard.lean
+  - resource: ../Repository/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 
@@ -136,7 +137,7 @@ PR の文書の種類（`PullRequest.genre`）は、[文書の種類](../../Docu
 
 PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応えるいつもの PR（`PullRequest`）か、親の Issue に応える親の PR（`ParentPullRequest`）か、ブランチを閉じる破棄の PR（`DiscardPullRequest`、下の「破棄の PR」）のどれか。いつもの PR と親の PR は取り込みを、破棄の PR は破棄を提案する（`AnyPullRequest.proposal`）。承認（`AnyPullRequest.Approval`）・承認者・文書の種類も、どの PR かで場合分けする。
 
-親の PR は、子の PR を集めたブランチ（[リポジトリ](../Repository/repository.md)）を、入れ先（分かれ元）に入れる。入れ先には、ブランチの今の成果物が入る（`AnyPullRequest.Approved.incoming?`）。応える Issue は、ブランチではなく親の PR が持つ。ブランチは Issue に依存しないため。
+親の PR は、子の PR を集めたブランチ（[リポジトリ](../Repository/repository.md)）を、入れ先（分かれ元）に入れる。応える Issue は、ブランチではなく親の PR が持つ。ブランチは Issue に依存しないため。
 
 | | いつもの PR | 親の PR |
 | --- | --- | --- |
@@ -150,14 +151,27 @@ PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応え�
 | 持つもの | 意味 |
 | --- | --- |
 | 応える Issue（`issue`） | 親 Issue |
-| ブランチ（`branch`） | 子の PR を集めたブランチ（出し元） |
+| 出し元（`source`） | 子の PR を集めたブランチの名前。応える親 Issue に対応する親のブランチ（[リポジトリ](../Repository/repository.md)） |
 | 入れ先（`target`） | 入れ先のブランチ |
 | 子が親を覆う（`covered`） | 親の要件一つずつが、どれかの子の要件一つ |
-| 子と承認された PR の表（`answers`） | どの子にも、ブランチにマージされて解決した PR がある |
-| 取り込んだ要件を外さない（`keeps`） | ブランチの後の PR が、先に取り込んだ要件を外さない |
+| 取りこぼしの行き先（`leftovers`） | 振り返りで見つかった取りこぼしを引き受ける Issue |
+| ブランチの逸脱（`branchDeviations`） | ブランチの逸脱と、その理由 |
+
+### 出し元を名前で指す
+
+親の PR は、出し元のブランチを名前で指し、ブランチの値は持たない。ブランチの今の成果物は、リポジトリから引いて求める。入れ先に入れる中身（`Branch.Incoming`）は、承認された親の PR を持ち、入れた先のブランチの履歴から、応えた親 Issue が分かる。ブランチの履歴が親の PR を持つので、親の PR がブランチの値を持つと、循環するためである。
+
+名前で引いたブランチについて、次が成り立つことを、決まりとして求める（`ParentPullRequest.Fits`、`Repository.Sourced`）。いつもの PR の作った時点の成果物が、入れ先との一致を決まり（`Repository.Based`）として求めるのと並ぶ。
+
+| 決まり | 意味 |
+| --- | --- |
+| 子と承認された PR の表（`answers`） | どの子にも、ブランチに入って、それに答えた PR がある（`Branch.Incoming.Answers`）。いつもの PR なら解決し、入れ子の親の PR なら、その子の要件が入れた成果物で成り立つ |
+| 入れた中身を外さない（`keeps`） | ブランチの後の PR が、先に入れた中身を外さない（`Branch.Incoming.Kept`）。いつもの PR の要件は取り込まれたまま、入れ子の親の PR の親 Issue の要件は成り立ったまま |
 | 衝突の解消（`resolved`） | アップデートでの解消が、先に入った PR の要件を外さず、成果物を正しく保つ（`Branch.ResolutionsSound`） |
 | 正しい（`correct`） | ブランチの成果物が正しい |
-| 取りこぼしの行き先（`leftovers`） | 振り返りで見つかった取りこぼしを引き受ける Issue |
+
+- 承認を実行するとき、入れ先には、名前で引いた出し元の今の成果物が入る（`Repository.incoming?`）。
+- 出し元に合う親の PR は、入れ先に、応えた親 Issue に答える中身（親の要件が成り立つ成果物）を入れる（`Repository.Sourced.incoming`）。そのため、入れ先の親の PR の表は、それを入れ子の子への答えとして数えられる。
 
 ### 中身を承認するのは一度だけ
 
@@ -170,7 +184,7 @@ PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応え�
 
 ### 親の要件が満たされたことの証明
 
-- 子と承認された PR の表があれば、どの子もブランチの成果物で済んでいる（`ParentPullRequest.done`）。そのため、親の要件はブランチの成果物で成り立つ（`ParentPullRequest.requirements_hold`）。証明は、子が親を覆う・表・外さない・正しいに頼るので、解消があっても保たれる。
+- 親の PR が出し元のブランチに合っていれば、いつもの PR が解決した子は、ブランチの成果物で済んでいる（`ParentPullRequest.done`）。入れ子の親の PR が応えた子も含めて、どの子の要件もブランチの成果物で成り立つ（`ParentPullRequest.children_hold`）。そのため、親の要件はブランチの成果物で成り立つ（`ParentPullRequest.requirements_hold`）。子が親 Issue でも、入れ子にできる。証明は、子が親を覆う・表・外さない・正しいに頼るので、解消があっても保たれる。
 
 ### 承認者と文書
 

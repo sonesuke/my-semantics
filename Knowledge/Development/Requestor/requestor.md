@@ -41,12 +41,12 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 | --- | --- |
 | 健全（`Repository.Healthy`） | 済んでいない親 Issue は、どれも今の成果物で良い親 Issue である |
 | 行き先がある（`Repository.Rehomed`） | 範囲を変えてマージされた PR の、引き受けなかった要件（`PullRequest.uncoveredAtoms`）のうち親の要件であるものは、開いている子が引き受けている |
-| 振り返った（`Repository.Retrospected`） | 上へ取り込まれた短命の統合ブランチ（[リポジトリ](../Repository/repository.md)）には、どれも、それを取り込んだ親の PR（[PR](../PullRequest/pull-request.md)）がある |
+| 振り返った（`Repository.Retrospected`） | 上へ取り込まれた短命の統合ブランチ（[リポジトリ](../Repository/repository.md)）は、どれも親のブランチで、対応する親 Issue に応える親の PR（[PR](../PullRequest/pull-request.md)）で上へ入った |
 | 取りかかれる（`Repository.Ready`） | 開いていて、仕掛り可能（`Issue.StartableAt`）で、応える PR がまだ開いていない |
 | 流れている（`Repository.Flowing`） | 済んでいない Issue が残っていれば、取りかかれる Issue か、開いている PR がある |
 
 - 行き先を作るには、引き受けなかった要件を別の子に移すか、親から外す。親の要件でなくなれば、行き先は要らない。
-- 子を持つ Issue は、親の PR なしには閉じない。親の PR は、子と承認された PR の表と、取りこぼしの行き先を持ち、文書に振り返りの節を持つ。Requestor は、親の PR を出して振り返る。
+- 子を持つ Issue は、親の PR が main に入って解決される。親の PR は、子と承認された PR の表と、取りこぼしの行き先を持ち、文書に振り返りの節を持つ。Requestor は、親の PR を出して振り返る。親のブランチを持たない（逸脱した）親 Issue だけは、子がすべて解決されれば解決され、振り返りは抜ける。
 - 範囲を変えていない PR には、引き受けなかった要件がないので、行き先は要らない（`Repository.rehomed_of_not_rescoped`）。
 
 ## 手当て
