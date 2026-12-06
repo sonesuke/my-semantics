@@ -41,24 +41,24 @@ inductive PullRequest.BranchDeviation where
 
 /-! ## 本文 -/
 
-/-- 本文。Issue、作った時点の成果物 `base`、変更後の実装 `is` に依存し、その変更の検証しか持てない。
+/-- 本文。Issue、作った時点の成果物 `base`、変更後のソース `ss` に依存し、その変更の検証しか持てない。
 CI結果 `ci` にも依存し、検証ではCI結果を書き写さずに証拠として使える。
-見積もりは既定路線のルールと実装の費用で、既定路線の実装はないので提案者が見積もる。 -/
-structure PullRequest.Body (issue : Issue) (base : Artifact) (is : List Implementation)
+見積もりは既定路線のルールとソースの費用で、既定路線のソースはないので提案者が見積もる。 -/
+structure PullRequest.Body (issue : Issue) (base : Artifact) (ss : List Source)
     (ci : PullRequest.CI) where
   scope : PullRequest.Scope                                                                 -- 範囲
-  verification : Verification ⟨base, (scope.changeRequest issue).apply base is⟩ ci.results  -- 検証
+  verification : Verification ⟨base, (scope.changeRequest issue).apply base ss⟩ ci.results  -- 検証
   estimate : Nat                                                                            -- 既定路線の費用の見積もり
   implementationJustification : Justification                                               -- 費用が見積もりを超えてよい理由
   branchDeviations : List (PullRequest.BranchDeviation × Justification)                     -- ブランチの逸脱と、その理由
 
 /-- 要約。本文に依存させ、その本文の要約でしかあり得ないようにする。 -/
-opaque PullRequest.Summary {issue : Issue} {base : Artifact} {is : List Implementation}
-  {ci : PullRequest.CI} : PullRequest.Body issue base is ci → Type
+opaque PullRequest.Summary {issue : Issue} {base : Artifact} {ss : List Source}
+  {ci : PullRequest.CI} : PullRequest.Body issue base ss ci → Type
 
 /-! ## PR -/
 
-/-- PR。Issueに応えて、作った時点の成果物に対する実装の変更と範囲を持つ。
+/-- PR。Issueに応えて、作った時点の成果物に対するソースの変更と範囲を持つ。
 出し元のブランチの変更を、入れ先のブランチへ取り込むことを提案する。作った時点の成果物は、入れ先のその時点の成果物である
 （`Repository.Based`）。本文が作った時点の成果物に依存する型なので、成果物はフィールドとして持ち、入れ先との一致は決まりとして求める。 -/
 structure PullRequest where
@@ -67,9 +67,9 @@ structure PullRequest where
   target : String                                        -- 入れ先のブランチ
   point : Nat                                            -- 作った時点（入れ先の履歴の、先頭からの出来事の数）
   base : Artifact                                        -- 作った時点の成果物
-  implementations : List Implementation                  -- 変更後の実装
+  sources : List Source                                  -- 変更後のソース
   ci : PullRequest.CI                                    -- CI結果
-  body : PullRequest.Body issue base implementations ci  -- 本文
+  body : PullRequest.Body issue base sources ci          -- 本文
   title : PullRequest.Summary body                       -- タイトル（本文の要約）
 
 /-- 引き受けた変更要件 -/
@@ -78,7 +78,7 @@ def PullRequest.changeRequest (p : PullRequest) : Artifact.ChangeRequest :=
 
 /-- 変更後の成果物 -/
 def PullRequest.result (p : PullRequest) : Artifact :=
-  p.changeRequest.apply p.base p.implementations
+  p.changeRequest.apply p.base p.sources
 
 /-- 成果物の差分 -/
 def PullRequest.artifactDiff (p : PullRequest) : Artifact.Diff :=
@@ -113,7 +113,7 @@ theorem PullRequest.delivers_iff_resolves (p : PullRequest) (h : ¬p.Rescoped) :
 /-- 届けるなら、引き受けた変更要件の提案する要件は、変更後の成果物で成り立つ。 -/
 theorem PullRequest.Delivers.proposed_holds {p : PullRequest} (h : p.Delivers)
     {r : Requirement} (hr : r ∈ p.changeRequest.proposed) : r.Holds p.result :=
-  h.1.1 r (p.changeRequest.proposed_mem_apply p.base p.implementations hr)
+  h.1.1 r (p.changeRequest.proposed_mem_apply p.base p.sources hr)
 
 /-- 解決するなら、Issue が提案する要件は、変更後の成果物で成り立つ。 -/
 theorem PullRequest.Resolves.requirements_hold {p : PullRequest} (h : p.Resolves)

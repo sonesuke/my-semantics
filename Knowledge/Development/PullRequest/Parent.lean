@@ -5,7 +5,7 @@ import Knowledge.Development.PullRequest.Discard
 
 大きな親 Issue は、子の PR をブランチに集める。親の PR は、そのブランチを分かれ元に入れる PR で、
 いつもの PR（leaf の Issue に応える `PullRequest`）とは形が違う。中身を承認するのは、それが生まれたブランチの PR で、一度だけ。
-子の実装の変更・見積もり・検証は子の PR で承認済みなので持たず、子の Issue ごとに承認された PR を持つ。
+子のソースの変更・見積もり・検証は子の PR で承認済みなので持たず、子の Issue ごとに承認された PR を持つ。
 このブランチで生まれた中身は、アップデートでの衝突の解消だけなので、親の PR は、解消を承認する。
 子と承認された PR の表と、子の要件を外さない解消が、親の要件が満たされたことの証明になる。 -/
 
@@ -59,7 +59,7 @@ theorem ParentPullRequest.requirements_hold (pp : ParentPullRequest) :
 /-- PR。leaf の Issue に応えるいつもの PR か、親の Issue に応える親の PR か、ブランチを閉じる破棄の PR のどれか。
 文書の種類と承認者の問いも、どの PR かで場合分けして定める。 -/
 inductive AnyPullRequest where
-  | leaf (p : PullRequest)            -- いつもの PR：実装の変更・見積もり・検証を持つ
+  | leaf (p : PullRequest)            -- いつもの PR：ソースの変更・見積もり・検証を持つ
   | parent (p : ParentPullRequest)    -- 親の PR：子と承認された PR の表と、取りこぼしの行き先を持つ
   | discard (p : DiscardPullRequest)  -- 破棄の PR：破棄の理由を持つ
 

@@ -17,7 +17,7 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 | 役割 | 書くもの | 読むもの | すること |
 | --- | --- | --- | --- |
 | Requestor | [Issue](../Issue/issue.md) | ― | なぜを持ち、要件を書き、構造を保ち、仕事をキックする |
-| [開発者](../Developer/developer.md) | PR | Issue | Issue に応えて PR を書く。ルールと実装を読む費用を払う |
+| [開発者](../Developer/developer.md) | PR | Issue | Issue に応えて PR を書く。ルールとソースを読む費用を払う |
 | 承認者（[PR](../PullRequest/pull-request.md)） | ― | Issue・PR | PR を受け入れるかを、開発者たちに代わって判断する |
 
 - PR の書き手が開発者で、読者が承認者であるのと並んで、Issue の書き手が Requestor で、読者が実装する人（開発者）と承認者である。
