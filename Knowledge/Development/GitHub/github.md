@@ -18,12 +18,14 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 - 二つのコンテキストと縦の境界：`Context.model`・`Context.gitHub`・`Source.Block.Realizes`
 - GitHub の言葉：`GitHub.Issue`・`GitHub.Repo`・`GitHub.Merge`・`GitHub.Repo.Closed`・`GitHub.Repo.closedBy`
-- このモデルの言葉を GitHub で実現したもの：`GitHub.Resolved`・`GitHub.ChildDone`・`GitHub.Blocked`・`GitHub.Branch`・`GitHub.Repo.closedBy_eq_nil`
+- このモデルの言葉を GitHub で実現したもの：`GitHub.Repo.RepresentsChildren`・`GitHub.Resolved`・`GitHub.ChildDone`・`GitHub.Blocked`・`GitHub.Branch`・`GitHub.Repo.closedBy_eq_nil`
 
 ## 言葉の対応
 
 | このモデルの言葉（見出し） | GitHub の言葉（本文） |
 | --- | --- |
+| 要求と [Task](../Task/task.md) を伝える [Issue](../Issue/issue.md) | GitHub の Issue の本文 |
+| 子の Task の分け方 | sub-issue の親子関係 |
 | 解決された（[リポジトリ](../Repository/repository.md)） | Issue が閉じている |
 | 子が済んだ（[Issue](../Issue/issue.md)） | 親の Issue の sub-issue が閉じている |
 | Blocked（[Issue](../Issue/issue.md)） | blocked by の相手に、閉じていない Issue がある |

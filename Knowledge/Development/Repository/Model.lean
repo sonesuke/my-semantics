@@ -60,8 +60,11 @@ structure ParentPullRequest.Fits (pp : ParentPullRequest) (b : Branch) : Prop wh
 
 /-- ブランチに入って子を解決したいつもの PR の子は、ブランチの成果物で済んでいる。PR が子の要件を取り込み、ブランチはそれを外さないため。 -/
 theorem ParentPullRequest.done {pp : ParentPullRequest} {b : Branch} (h : pp.Fits b) :
-    ∀ p ∈ b.merged, p.1.Resolves → p.1.issue.DoneAt b.artifact := by
-  intro p hp hres r hr
+    ∀ p ∈ b.merged, p.1.Resolves → p.1.issue.DoneAt b.artifact
+      (fun i => ∃ q ∈ b.merged, q.1.issue = i ∧ q.1.Resolves) := by
+  intro p hp hres
+  refine ⟨?_, fun _ => ⟨p, hp, rfl, hres⟩⟩
+  intro r hr
   apply h.keeps (.change p) (Branch.change_mem_incomings hp) r
   rw [hres.1]
   exact p.1.issue.changeRequest.proposed_mem p.1.base.requirements r hr
@@ -81,7 +84,7 @@ theorem ParentPullRequest.children_hold {pp : ParentPullRequest} {b : Branch} (h
       simp only [Branch.merged, List.mem_filterMap]
       refine ⟨e, he, ?_⟩
       cases e <;> simp_all [Branch.Event.change?]
-    exact h.correct.1 r (ParentPullRequest.done h p hp ha r hr)
+    exact h.correct.1 r ((ParentPullRequest.done h p hp ha).1 r hr)
   | parent q res => exact h.keeps _ hm r hr
 
 /-- 親の PR が出し元のブランチに合っていれば、親の要件は、ブランチの成果物で成り立つ。子と承認された PR の表から、
@@ -292,6 +295,12 @@ theorem Repository.resolved_of_unpaired {s : Repository} {i : Issue} (hc : i.chi
 /-- 開いている Issue。リポジトリにあり、まだ解決されていない（`Repository.Resolved` でない）。 -/
 def Repository.OpenIssue (s : Repository) (i : Issue) : Prop :=
   i ∈ s.issues ∧ ¬s.Resolved i
+
+/-- リファクタリングの作業を取り込んだ記録。main か、対応する親のブランチの履歴で、
+Issue に応えて解決した PR のマージを探す。承認だけでは、作業を取り込んだことにならない。 -/
+def Repository.RefactoringMerged (s : Repository) (i : Issue) : Prop :=
+  ∃ b, (b = s.main ∨ ∃ parent, i ∈ parent.children ∧ s.ParentBranch parent b.name ∧
+    s.branch? b.name = some b) ∧ ∃ p ∈ b.merged, p.1.issue = i ∧ p.1.Resolves
 
 /-! ## 費用 -/
 

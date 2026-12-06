@@ -2,6 +2,7 @@ import Knowledge.Discipline.Model
 import Knowledge.Development.Requirement.Model
 import Knowledge.Documentation.Model
 import Knowledge.InformationArchitecture.Model
+import Knowledge.DomainModeling.Model
 
 /-! # 成果物のモデル
 
@@ -373,6 +374,20 @@ structure Artifact.ChangeRequest where
   behaviors : List Behavior → List Behavior           -- 振る舞いの変え方
   rules : List Rule → List Rule                       -- 設計ルールの変え方
   justification : Justification                       -- なぜこの変更を求めるか
+
+/-- 変更要件が提案する要件の葉。満たされたかは、葉の命題一つずつで判断できる。 -/
+def Artifact.ChangeRequest.atoms (cr : Artifact.ChangeRequest) : List Proposition :=
+  (cr.proposed.map Requirement.atoms).flatten
+
+/-- 詰め終わった。提案する要件の葉がどれも形式的に検証できる。 -/
+def Artifact.ChangeRequest.Refined (cr : Artifact.ChangeRequest) : Prop :=
+  ∀ p ∈ cr.atoms, p.Formal
+
+/-- 要件一つずつが、使う人から見た要求の言葉（上のコンテキスト `upper`）で書かれている。
+層で横に分けると内部の振る舞いの言葉になり、満たしても困りごとがどう解消するかが見えにくい。 -/
+def Artifact.ChangeRequest.RequestWorded (cr : Artifact.ChangeRequest)
+    (upper : Knowledge.DomainModeling.Context) : Prop :=
+  ∀ p ∈ cr.atoms, ∀ w ∈ p.words, w ∈ upper.words
 
 /-- 変更要件を当てた成果物。適用先 `a` に変更要件 `cr` を当て、ファイルを `fs` にしたもの。 -/
 def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)

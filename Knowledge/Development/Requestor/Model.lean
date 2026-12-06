@@ -32,7 +32,8 @@ inductive Repository.Step : Repository → Repository → Prop
 
 /-- Issue の構造が健全。済んでいない親 Issue は、どれも今の成果物で良い親 Issue である。 -/
 def Repository.Healthy (s : Repository) : Prop :=
-  ∀ i ∈ s.issues, i.children ≠ [] → ¬i.DoneAt s.artifact → i.HealthyAt s.artifact
+  ∀ i ∈ s.issues, i.children ≠ [] → ¬i.DoneAt s.artifact s.RefactoringMerged →
+    i.HealthyAt s.artifact s.RefactoringMerged
 
 /-- 引き受けなかった要件に、行き先がある。PR が応えた Issue の親で、引き受けなかった要件のうち親の要件であるものは、
 開いている子が引き受けている。行き先を作るには、別の子に移すか、親から外す（親の要件でなくなれば、行き先は要らない）。 -/
@@ -49,7 +50,7 @@ theorem Repository.rehomed_of_not_rescoped (s : Repository) {p : PullRequest} (h
 
 /-- 取りかかれる。開いていて、仕掛り可能で、応える PR がまだ開いていない。 -/
 def Repository.Ready (s : Repository) (i : Issue) : Prop :=
-  s.OpenIssue i ∧ i.StartableAt s.artifact ∧ ¬∃ p, s.OpenPullRequest p ∧ p.issue? = some i
+  s.OpenIssue i ∧ i.StartableAt s.artifact s.RefactoringMerged ∧ ¬∃ p, s.OpenPullRequest p ∧ p.issue? = some i
 
 /-- 振り返った。上へ取り込まれた短命の統合ブランチは、どれも親のブランチで、それに対応する親 Issue に応える親の PR で
 上へ入った。親の PR は、子と承認された PR の表と、取りこぼしの行き先を持つので、子の PR を集めたブランチは、振り返りなしには上へ入らない。 -/
@@ -59,12 +60,13 @@ def Repository.Retrospected (s : Repository) : Prop :=
 
 /-- 流れている。済んでいない Issue が残っていれば、取りかかれる Issue か、開いている PR がある。仕事が止まっていない。 -/
 def Repository.Flowing (s : Repository) : Prop :=
-  (∃ i, s.OpenIssue i ∧ ¬i.DoneAt s.artifact) → (∃ i, s.Ready i) ∨ ∃ p, s.OpenPullRequest p
+  (∃ i, s.OpenIssue i ∧ ¬i.DoneAt s.artifact s.RefactoringMerged) → (∃ i, s.Ready i) ∨ ∃ p, s.OpenPullRequest p
 
 /-- 作業可能でない理由。開いていて、済んでおらず、leaf で、応える PR もない Issue が、取りかかれないなら、
 詰め終わっていないか、Blocked かのどちらか。 -/
 theorem Repository.not_ready_cases (s : Repository) {i : Issue} (ho : s.OpenIssue i)
-    (hd : ¬i.DoneAt s.artifact) (hl : i.Leaf) (hp : ¬∃ p, s.OpenPullRequest p ∧ p.issue? = some i)
+    (hd : ¬i.DoneAt s.artifact s.RefactoringMerged) (hl : i.Leaf)
+    (hp : ¬∃ p, s.OpenPullRequest p ∧ p.issue? = some i)
     (hn : ¬s.Ready i) : ¬i.Refined ∨ i.BlockedAt s.artifact := by
   by_cases hr : i.Refined
   · by_cases hb : i.BlockedAt s.artifact
@@ -86,7 +88,7 @@ inductive Requestor.Remedy where
 /-- 手当てを当てたリポジトリ。分解では、子の Issue も足す。 -/
 noncomputable def Repository.remedy (s : Repository) : Requestor.Remedy → Repository
   | .split i cs => (cs.foldl Repository.addIssue s).rewrite i { i with children := cs }
-  | .refine i cr => s.rewrite i { i with kind := .request cr }
+  | .refine i cr => s.rewrite i { i with task := { i.task with kind := .request cr } }
   | .prerequisite j => s.addIssue j
   | .rewrite i j => s.rewrite i j
 

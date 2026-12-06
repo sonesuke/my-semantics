@@ -3,7 +3,7 @@ import Knowledge.Development.PullRequest.Model
 /-! # リファクタリング
 
 費用を下げる仕事は、二つに分かれる。要求の PR は、変更の周り（Issue の区域の中）を整える。リファクタリングは、変更と関係ない場所まで含めて、
-区域のソースを組み替える。リファクタリングの Issue（`Issue.Kind.refactoring`）は、なぜ（区域の読む費用が高いこと）と区域を持ち、
+区域のソースを組み替える。リファクタリングの Issue（`Task.Kind.refactoring`）は、なぜ（区域の読む費用が高いこと）と区域を持ち、
 変更要件を持たない。
 
 | | 縛り | 終わったか |
