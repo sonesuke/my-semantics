@@ -30,13 +30,13 @@ Issue（`Issue`）は、変更を求めるもの。ファイルの変更は持�
 
 Issue が提案する要件（`Issue.requirements`）は、変更要件の提案する要件である。その葉の命題の並びが、Issue の要件一つずつ（`Issue.atoms`）になる。PR で取り込まれるまでは、提案された状態にある（[要件](../Requirement/requirement.md)）。PR が Issue を解決するなら、提案した要件は、変更後の成果物で成り立つ（`PullRequest.Resolves.requirements_hold`）。
 
-Issue の理由は要求の価値を述べ、PR の既定路線を定める。既定路線は、作った時点の成果物に Issue の変更要件をそのまま当て、区域の外は作った時点のままで、区域の中でソースが最小であるものである（[開発者](../Developer/developer.md)）。
+Issue の理由は要求の価値を述べ、PR の既定路線を定める。既定路線は、作った時点の成果物に Issue の変更要件をそのまま当て、区域の外は作った時点のままで、区域の中でソースが最小であるものである（[既定路線と逸脱](../Deviation/deviation.md)）。
 
 Issue の区域は、PR が整えてよい変更の周りを渡す。区域の外の汚れ（前からあるデッドコードなど）は、既定路線でも残るので、それに触れない PR も見積もりを超えない。PR が区域の外に触れたら、逸脱として理由を示す（[PR](../PullRequest/pull-request.md)）。「範囲」は PR が引き受ける変更要件（`PullRequest.Scope`）の意味で使うので、触れてよい場所は区域と呼ぶ。
 
 ## 要求の Issue とリファクタリングの Issue
 
-費用を下げる仕事は、二つに分かれる。要求の PR は変更の周り（区域の中）を整え、リファクタリングは変更と関係ない場所まで含めて、区域のソースを組み替える。Issue は、どちらに応えるかで種類（`Issue.Kind`）が分かれる。
+費用を下げる仕事は、二つに分かれる。要求の PR は変更の周り（区域の中）を整え、リファクタリングは変更と関係ない場所まで含めて、区域のソースを組み替える（[リファクタリング](../Refactoring/refactoring.md)）。Issue は、どちらに応えるかで種類（`Issue.Kind`）が分かれる。
 
 | | 要求の Issue（`Issue.Kind.request`） | リファクタリングの Issue（`Issue.Kind.refactoring`） |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Issue の区域は、PR が整えてよい変更の周りを渡す。区域の�
 - リファクタリングの Issue の変更要件（`Issue.changeRequest`）は、何も変えない変更要件（`Artifact.ChangeRequest.keep`）として導く。何も提案せず（`Issue.proposed_of_refactoring`）、なぜだけを持つ。そのため、PR がリファクタリングの Issue を解決すること（`PullRequest.Resolves`）は、変えず、変更後の成果物が正しく、ルールに適合することになる（`PullRequest.resolves_iff_of_refactoring`）。縛りを破れば、理由を書いても解決しない（`PullRequest.not_resolves_of_not_keeps`）。振る舞いを変えたいなら、要求の Issue にする。
 - 終わったか（`PullRequest.Refactors`）は、解決に、区域のソースの費用（`Artifact.zoneSourceCost`）が作った時点より大きくないこと（`PullRequest.ZoneNoWorse`、`NoWorse`）を添えたもの。費用は開発者で決まるので、開発者を取る。程度には線を引かないので、リポジトリが Issue を解決済みとする判断（`Repository.Resolved`）には入れない。
 - ルールの変更は、リファクタリングに含めない。
-- 既定路線は、要求の Issue と同じ形（区域の外は作った時点のままで、区域の中でソースが最小）である。リファクタリングの Issue では、要件・振る舞い・ルールをそのまま、区域の中でソースが最小にしたものになる（[開発者](../Developer/developer.md)）。
+- 既定路線は、要求の Issue と同じ形（区域の外は作った時点のままで、区域の中でソースが最小）である。リファクタリングの Issue では、要件・振る舞い・ルールをそのまま、区域の中でソースが最小にしたものになる（[既定路線と逸脱](../Deviation/deviation.md)）。
 
 ## 読者
 

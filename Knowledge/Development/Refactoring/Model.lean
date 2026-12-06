@@ -1,4 +1,4 @@
-import Knowledge.Development.Developer.Deviation
+import Knowledge.Development.Deviation.Model
 
 /-! # リファクタリング
 
