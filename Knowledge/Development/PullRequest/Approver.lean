@@ -116,7 +116,7 @@ noncomputable def PullRequest.Approver.parts (c : Developer) (p : PullRequest) :
   [.title, .approval, .requested p.issue.atoms, .covered p.coveredAtoms, .uncovered p.uncoveredAtoms,
     .added p.addedAtoms, .change, .estimate,
     .verificationScope, .verified, .unverified] ++
-    p.body.scope.justifications.map .rescopeReason ++
+    p.body.scope.justification.toList.map .rescopeReason ++
     p.body.verification.uncovered.map .unverifiedReason ++
     (if p.OverEstimate c then [.overrunReason p.body.implementationJustification] else []) ++
     p.body.branchDeviations.map (fun x => .branchDeviationReason x.1 x.2) ++
@@ -162,7 +162,7 @@ theorem PullRequest.approvalCost_pos (R : Reader) {d : Document} (h : d.sections
 /-- 見積もりを超えないPRは、ROIが正になる。 -/
 theorem PullRequest.roi_pos (c : Developer) (reads : Nat) (R : Reader) {d : Document} (p : PullRequest)
     (h : ¬p.OverEstimate c) (hd : d.sections ≠ []) : 0 < p.roi c reads R d := by
-  have hle : p.result.ruleSourceCost c ≤ p.body.estimate := Nat.not_lt.mp h
+  have hle : p.result.ruleSourceCost c ≤ p.body.estimate := Classical.not_not.mp h
   have hnum : (0 : Int) < 1 + reads * ((p.body.estimate : Int) - p.result.ruleSourceCost c) := by
     have : (0 : Int) ≤ (p.body.estimate : Int) - p.result.ruleSourceCost c := by omega
     have := Int.mul_nonneg (Int.natCast_nonneg reads) this

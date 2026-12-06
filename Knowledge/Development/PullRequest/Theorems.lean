@@ -24,7 +24,8 @@ theorem PullRequest.Describes.deviation_mem {c : Developer} {p : PullRequest} {c
       x.topic = PullRequest.Approver.Question.branchDeviationReason ∨ x.topic = PullRequest.Approver.Question.copyReason := by
     simp only [PullRequest.deviations, List.mem_append] at hj
     rcases hj with (((hj | hj) | hj) | hj) | hj
-    · exact ⟨.rescopeReason j, by simp [PullRequest.Approver.parts, hj], by simp [PullRequest.Approver.Part.topic]⟩
+    · have hs : p.body.scope.justification = some j := by simpa using hj
+      exact ⟨.rescopeReason j, by simp [PullRequest.Approver.parts, hs], by simp [PullRequest.Approver.Part.topic]⟩
     · exact ⟨.unverifiedReason j, by simp [PullRequest.Approver.parts, hj], by simp [PullRequest.Approver.Part.topic]⟩
     · by_cases ho : p.OverEstimate c
       · exact ⟨.overrunReason p.body.implementationJustification, by simp [PullRequest.Approver.parts, ho],

@@ -7,7 +7,7 @@ PRの理由は、既定路線との差を正当化する。 -/
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Justification)
+open Knowledge.Discipline (Justification Admits NoWorseThan)
 
 /-- 既定路線。作った時点の成果物にIssueの変更要件をそのまま当て、ソースが最小である成果物 `b`。 -/
 def PullRequest.DefaultMinimalSource (c : Developer) (p : PullRequest) (b : Artifact) :
@@ -21,14 +21,15 @@ def PullRequest.DefaultMinimalSource (c : Developer) (p : PullRequest) (b : Arti
 def PullRequest.EstimateAccurate (c : Developer) (p : PullRequest) : Prop :=
   ∃ b, p.DefaultMinimalSource c b ∧ b.ruleSourceCost c = p.body.estimate
 
-/-- 見積もりを超える。結果のルールとソースの費用が、既定路線の見積もりより大きい。 -/
+/-- 見積もりを超える。結果のルールとソースの費用が、既定路線の見積もりより大きい（基準と比べる程度を満たさない）。 -/
 def PullRequest.OverEstimate (c : Developer) (p : PullRequest) : Prop :=
-  p.body.estimate < p.result.ruleSourceCost c
+  ¬NoWorseThan (Artifact.ruleSourceCost c) p.body.estimate p.result
 
-/-- 範囲を変えた理由。変えていなければない。 -/
-def PullRequest.Scope.justifications : PullRequest.Scope → List Justification
-  | .asIssued => []
-  | .rescoped _ j => [j]
+/-- 見積もりとの比較は、逸脱の段にある。見積もりに収まるか、超えてよい理由を持つ。
+本文が超えてよい理由をいつも持つので、どのPRもこの規則を通り、理由を読むかは見積もりを超えたかで決まる（`PullRequest.deviations`）。 -/
+theorem PullRequest.admits_estimate (c : Developer) (p : PullRequest) :
+    Admits (NoWorseThan (Artifact.ruleSourceCost c) p.body.estimate p.result) (· = p.body.implementationJustification) :=
+  .inr ⟨_, rfl⟩
 
 /-- 見積もりが正確で見積もりを超えないPRは、既定路線より費用が大きくならない。
 範囲を変えていれば、既定路線より小さくなることもある。 -/
@@ -48,14 +49,15 @@ theorem PullRequest.cost_le_default (c : Developer) (p : PullRequest)
     simp only [Artifact.ruleSourceCost]
     rw [hrules] at hsrc ⊢
     exact Nat.add_le_add_left hsrc _
-  calc p.result.ruleSourceCost c ≤ p.body.estimate := Nat.not_lt.mp hover
+  calc p.result.ruleSourceCost c ≤ p.body.estimate := Classical.not_not.mp hover
     _ = b'.ruleSourceCost c := heq.symm
     _ ≤ b.ruleSourceCost c := hle
 
 open Classical in
-/-- 逸脱。既定路線との差のうち、承認で理由を読まなければならないもの。 -/
+/-- 逸脱。既定路線との差のうち、承認で理由を読まなければならないもの。逸脱の段の規則（範囲・検証・見積もり・ブランチ・写し）の、
+満たさなかった規則に添えた理由の集まり。 -/
 noncomputable def PullRequest.deviations (c : Developer) (p : PullRequest) : List Justification :=
-  p.body.scope.justifications ++
+  p.body.scope.justification.toList ++
     p.body.verification.uncovered ++
     (if p.OverEstimate c then [p.body.implementationJustification] else []) ++
     p.body.branchDeviations.map (·.2) ++
@@ -66,7 +68,7 @@ noncomputable def PullRequest.deviations (c : Developer) (p : PullRequest) : Lis
 theorem PullRequest.deviations_ne_nil_of_copy (c : Developer) (p : PullRequest) {d : PullRequest.CopyDeviation}
     (hd : d.Introduced p.base p.result) : p.deviations c ≠ [] := by
   intro he
-  obtain ⟨j, hj⟩ := p.body.copies d hd
+  obtain ⟨j, hj⟩ := (p.body.copies d).resolve_left (Classical.not_not.mpr hd)
   have hm : j ∈ p.deviations c := by
     simp only [PullRequest.deviations, List.mem_append, List.mem_map]
     exact .inr ⟨(d, j), hj, rfl⟩

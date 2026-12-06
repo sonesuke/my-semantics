@@ -33,7 +33,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 ## 既定路線と逸脱
 
-既定路線（`PullRequest.DefaultMinimalSource`）は、作った時点の成果物に Issue の変更要件をそのまま当て、ソースが最小であるもの。PR の理由は、既定路線との差を正当化する。差（逸脱、`PullRequest.deviations`）は五つある。逸脱は、理由（Justification）が必要な行為でしかない。
+既定路線（`PullRequest.DefaultMinimalSource`）は、作った時点の成果物に Issue の変更要件をそのまま当て、ソースが最小であるもの。PR の理由は、既定路線との差を正当化する。差（逸脱、`PullRequest.deviations`）は五つある。どれも逸脱＋理由の段の規則（`Admits`、[規則の強さ](../../Discipline/discipline.md)）で、逸脱は、満たさなかった規則に添えた理由の集まりである。逸脱は、理由（Justification）が必要な行為でしかない。
 
 | 逸脱 | 読む理由 |
 | --- | --- |
@@ -42,6 +42,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 | 見積もりを超えた（`PullRequest.OverEstimate`） | 実装の理由 |
 | ブランチの決まりから外れた（`PullRequest.BranchDeviation`、[リポジトリ](../Repository/repository.md)） | ブランチの逸脱の理由 |
 | 理由つきの写しを入れた（`PullRequest.CopyDeviation`、[成果物](../Artifact/artifact.md)） | 写しを入れた、その時点の理由 |
+
+見積もりを超えることは、程度に線を引くのではなく、見積もりという基準と比べる（`NoWorseThan`）。その比較を逸脱の段に乗せ、見積もりに収まるか、超えてよい理由を持つ（`PullRequest.admits_estimate`）。
 
 見積もりが正確（`PullRequest.EstimateAccurate`）とは、既定路線の費用が見積もりと一致すること。承認ではこれを判断する。
 
