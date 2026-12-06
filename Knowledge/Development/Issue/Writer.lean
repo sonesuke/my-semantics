@@ -20,6 +20,7 @@ open Knowledge.Documentation
 inductive Issue.Leaf.Part where
   | summary                            -- 一文の要約
   | why (j : Justification)            -- なぜこの変更を求めるか（変更要件の理由）
+  | formReason (j : Justification)     -- なぜ Task の既定の形から外れてよいか
   | requested (ps : List Proposition)  -- 要件一つずつ
   | done                               -- どうなれば満たしたと言えるか（要件の並びと、範囲の外）
   | rules                              -- 従う設計ルールと、変える設計ルール（変更要件の設計ルールの変え方）
@@ -28,7 +29,7 @@ inductive Issue.Leaf.Part where
 /-- 部分の話題。その部分を述べる事柄が答える、読者の問い。 -/
 def Issue.Leaf.Part.topic : Issue.Leaf.Part → Topic
   | .summary => Issue.Leaf.Reader.Question.summary
-  | .why _ => Issue.Leaf.Reader.Question.why
+  | .why _ | .formReason _ => Issue.Leaf.Reader.Question.why
   | .requested _ => PullRequest.Approver.Question.requested
   | .done => Issue.Leaf.Reader.Question.done
   | .rules => Issue.Leaf.Reader.Question.rules
@@ -36,10 +37,11 @@ def Issue.Leaf.Part.topic : Issue.Leaf.Part → Topic
 
 open Classical in
 /-- 読者が読まなければならない部分。前提とする要件は、あるときだけ読む（前提の節は省いてよい）。
-要件一つずつの部分は、PR の範囲の表の行になる並び（`Issue.atoms`）を持つ。 -/
+要件一つずつの部分は、PR の範囲の表の行になる並び（`Issue.atoms`）を持つ。Task の形から外れる理由があれば、なぜの節で伝える。 -/
 noncomputable def Issue.Leaf.parts (i : Issue) : List Issue.Leaf.Part :=
   [.summary, .why i.changeRequest.justification, .requested i.atoms, .done, .rules] ++
-    (if i.prerequisites = [] then [] else [.prerequisites i.prerequisites])
+    (if i.prerequisites = [] then [] else [.prerequisites i.prerequisites]) ++
+    (i.task.formReason.toList.map Issue.Leaf.Part.formReason)
 
 /-! ## 内容が leaf の Issue を表す -/
 
@@ -68,6 +70,13 @@ theorem Issue.Leaf.Describes.prerequisites_mem {i : Issue} {content : Content} (
     ∃ q ∈ content.points, q.topic = Issue.Leaf.Reader.Question.prerequisites := by
   obtain ⟨q, hq, _, ht⟩ := h.complete (.prerequisites i.prerequisites) (by simp [Issue.Leaf.parts, hp])
   exact ⟨q, hq, ht⟩
+
+/-- Task が形から外れる理由を持てば、その理由を述べる事柄が本文に要る。 -/
+theorem Issue.Leaf.Describes.formReason_mem {i : Issue} {content : Content} {j : Justification}
+    (h : Issue.Leaf.Describes i content) (hj : i.task.formReason = some j) :
+    ∃ q ∈ content.points, i.States (.formReason j) q := by
+  obtain ⟨q, hq, hs, _⟩ := h.complete (.formReason j) (by simp [Issue.Leaf.parts, hj])
+  exact ⟨q, hq, hs⟩
 
 /-! ## 書き手が leaf の Issue を表すと言えること
 

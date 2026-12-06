@@ -69,7 +69,7 @@ def Issue.Reader.Question.children : Topic := ⟨"子の Issue は、それぞ�
 /-- この分け方で、なぜが解消すると言えるか（`Issue.Covered`） -/
 def Issue.Reader.Question.split : Topic := ⟨"この分け方で、なぜが解消すると言えるか"⟩
 
-/-- 何が何を待っているか（`Issue.Precedes`） -/
+/-- 何が何を待っているか（`Task.Precedes`） -/
 def Issue.Reader.Question.order : Topic := ⟨"何が何を待っているか"⟩
 
 /-- この親 Issue で扱わないことは何か -/
