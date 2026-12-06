@@ -46,15 +46,62 @@ def Rule.cost (c : Developer) (rules : List Rule) : Nat :=
 noncomputable def Source.cost (c : Developer) (rules : List Rule) (ss : List Source) : Nat :=
   (ss.map (c.source (c.learned rules))).sum
 
+/-- 区域のソースの費用。区域 `z` のソースを、成果物のルールを覚えた開発者の頭の中のモデルで読む費用の合計。 -/
+noncomputable def Artifact.zoneSourceCost (c : Developer) (z : Map.Zone) (a : Artifact) : Nat :=
+  Source.cost c a.rules (a.zoneSources z)
+
+private theorem sum_map_filter_add {β : Type} (l : List β) (P : β → Prop) [DecidablePred P] (h : β → Nat) :
+    (l.map h).sum = ((l.filter fun x => decide (P x)).map h).sum + ((l.filter fun x => decide (¬P x)).map h).sum := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    by_cases hx : P x <;> simp [hx, ih] <;> omega
+
+/-- 置き場所を、ソースなら読む費用で、そうでなければ 0 で数える。 -/
+private noncomputable def placeCost (c : Developer) (rs : List Rule) : Place → Nat
+  | .source s => c.source (c.learned rs) s
+  | _ => 0
+
+private theorem cost_filterMap (c : Developer) (rs : List Rule) (l : List Place) :
+    Source.cost c rs (l.filterMap Place.source?) = (l.map (placeCost c rs)).sum := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    cases x <;> simp_all [Source.cost, placeCost, Place.source?, List.filterMap_cons]
+
+open Classical in
+/-- ソースの費用は、区域の中と外の和に分かれる。ソースを読む費用はソース一つずつの和で、区域の中と外は断面のファイルを分けるため。 -/
+theorem Artifact.sourceCost_split (c : Developer) (rs : List Rule) (a : Artifact) (z : Map.Zone) :
+    Source.cost c rs a.sources = Source.cost c rs (a.zoneSources z) + Source.cost c rs (a.outsideSources z) := by
+  simp only [Artifact.sources, Artifact.zoneSources, Artifact.outsideSources, Artifact.zonePlaces, Artifact.places,
+    Map.Zone.files, Map.Zone.outsideFiles, Map.Zone.inside, Map.Zone.outside, cost_filterMap, List.map_map]
+  rw [← Map.leaves_map_snd, List.map_map]
+  exact sum_map_filter_add _ (fun x : List String × Place => z.Contains x.1) _
+
 /-- ルールとソースの費用。ルールを増やすと前者が増え後者が減るので、和で釣り合いを測る。 -/
 noncomputable def Artifact.ruleSourceCost (c : Developer) (a : Artifact) : Nat :=
   Rule.cost c a.rules + Source.cost c a.rules a.sources
 
-/-- ソースが最小。要求・振る舞い・ルールが同じものの中で、ソースの費用がどれより大きくない（程度）。 -/
-def Artifact.MinimalSource (c : Developer) (a : Artifact) : Prop :=
-  a.Correct ∧ a.Conforms ∧
+/-- 区域の中でソースが最小。区域 `z` の外が断面 `o` のままで、要求・振る舞い・ルールが同じものの中で、
+ソースの費用がどれより大きくない（程度）。区域の外は `o` のまま比べるので、区域の外の汚れは、最小かどうかに関わらない。 -/
+def Artifact.MinimalSource (c : Developer) (a : Artifact) (z : Map.Zone) (o : Artifact) : Prop :=
+  a.Correct ∧ a.Conforms ∧ Artifact.SameOutside z o a ∧
     ∀ b : Artifact, b.requirements = a.requirements → b.behaviors = a.behaviors →
-      b.rules = a.rules → b.Correct → b.Conforms →
+      b.rules = a.rules → b.Correct → b.Conforms → Artifact.SameOutside z o b →
       NoWorse (fun x : Artifact => Source.cost c x.rules x.sources) a b
+
+/-- 断面全体を区域にすれば、区域の中でソースが最小であることは、成果物全体でソースが最小であること
+（要求・振る舞い・ルールが同じどの成果物より、ソースの費用が大きくない）になる。 -/
+theorem Artifact.minimalSource_whole_iff (c : Developer) (o a : Artifact) :
+    a.MinimalSource c Map.Zone.whole o ↔
+      a.Correct ∧ a.Conforms ∧
+        ∀ b : Artifact, b.requirements = a.requirements → b.behaviors = a.behaviors →
+          b.rules = a.rules → b.Correct → b.Conforms →
+          NoWorse (fun x : Artifact => Source.cost c x.rules x.sources) a b := by
+  constructor
+  · rintro ⟨hc, hf, _, hm⟩
+    exact ⟨hc, hf, fun b h1 h2 h3 h4 h5 => hm b h1 h2 h3 h4 h5 (Artifact.sameOutside_whole o b)⟩
+  · rintro ⟨hc, hf, hm⟩
+    exact ⟨hc, hf, Artifact.sameOutside_whole o a, fun b h1 h2 h3 h4 h5 _ => hm b h1 h2 h3 h4 h5⟩
 
 end Knowledge.Development

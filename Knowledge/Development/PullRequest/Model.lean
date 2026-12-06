@@ -8,7 +8,7 @@ PRは、足りない部分を書いていなければ作れない。レビュー
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Justification Admits)
+open Knowledge.Discipline (Justification Admits Accepts)
 
 /-! ## CI -/
 
@@ -51,11 +51,19 @@ structure PullRequest.CopyDeviation where
 def PullRequest.CopyDeviation.Introduced (d : PullRequest.CopyDeviation) (base result : Artifact) : Prop :=
   result.JustifiedCopy d.origin d.copy ∧ ¬base.JustifiedCopy d.origin d.copy
 
+/-! ## 区域の逸脱 -/
+
+/-- 区域の外に触れた。結果の断面が、Issue の区域（`Issue.zone`）の外で、作った時点の断面と一致しない。
+PR が整えるのは区域の中までで、区域の外に触れるには理由が要る（範囲を変えた `PullRequest.Rescoped` と同じ形）。 -/
+def PullRequest.Body.OutOfZone (issue : Issue) (base result : Artifact) : Prop :=
+  ¬Artifact.SameOutside issue.zone base result
+
 /-! ## 本文 -/
 
 /-- 本文。Issue、作った時点の成果物 `base`、変更後のファイル `fs` に依存し、その変更の検証しか持てない。
 CI結果 `ci` にも依存し、検証ではCI結果を書き写さずに証拠として使える。
 入れた理由つきの写しも、結果の断面から決まるので、どれにも理由を持たせ、書かずに済ませられないようにする。
+区域の外に触れたかも、結果の断面から決まるので、触れたなら理由を持たせる。
 見積もりは既定路線のルールとソースの費用で、既定路線のソースはないので提案者が見積もる。 -/
 structure PullRequest.Body (issue : Issue) (base : Artifact) (fs : Artifact.Files)
     (ci : PullRequest.CI) where
@@ -67,6 +75,9 @@ structure PullRequest.Body (issue : Issue) (base : Artifact) (fs : Artifact.File
   copyDeviations : List (PullRequest.CopyDeviation × Justification)                         -- 写しの逸脱と、その時点の理由
   copies : ∀ d : PullRequest.CopyDeviation,                                                -- 入れた理由つきの写しは、どれも理由を持つ
     Admits (¬d.Introduced base (scope.changeRequest.apply base fs)) fun j => (d, j) ∈ copyDeviations
+  zoneJustification : Option Justification                                                  -- 区域の外に触れた理由
+  zone : Admits (¬PullRequest.Body.OutOfZone issue base (scope.changeRequest.apply base fs))  -- 区域の外に触れないか、触れた理由を持つ
+    (zoneJustification = some ·)
 
 /-- 要約。本文に依存させ、その本文の要約でしかあり得ないようにする。 -/
 opaque PullRequest.Summary {issue : Issue} {base : Artifact} {fs : Artifact.Files}
@@ -108,6 +119,15 @@ def PullRequest.Applicable (p : PullRequest) (a : Artifact) : Prop :=
 def PullRequest.Rescoped (p : PullRequest) : Prop :=
   p.changeRequest ≠ p.issue.changeRequest
 
+/-- 区域の外に触れた。結果の断面が、Issue の区域の外で、作った時点の断面と一致しない。 -/
+def PullRequest.OutOfZone (p : PullRequest) : Prop :=
+  PullRequest.Body.OutOfZone p.issue p.base p.result
+
+/-- 区域の外に触れた PR は、触れた理由を持つ。 -/
+theorem PullRequest.zoneJustification_of_outOfZone {p : PullRequest} (h : p.OutOfZone) :
+    ∃ j, p.body.zoneJustification = some j :=
+  p.body.zone.resolve_left (Classical.not_not.mpr h)
+
 /-- 届ける。範囲を実現する。 -/
 def PullRequest.Delivers (p : PullRequest) : Prop :=
   p.result.Correct ∧ p.result.Conforms
@@ -118,6 +138,19 @@ def PullRequest.Resolves (p : PullRequest) : Prop :=
     p.result.behaviors = p.issue.changeRequest.behaviors p.base.behaviors ∧
     p.result.rules = p.issue.changeRequest.rules p.base.rules ∧
     p.result.Correct ∧ p.result.Conforms
+
+/-- 変えない（リファクタリングの縛り）。変更後の成果物の要件・振る舞い・ルールが、作った時点の成果物と同じ。条件の段に置き、
+破れば受け入れない。振る舞いを変えたいなら、要求の Issue にする。 -/
+def PullRequest.Keeps : PullRequest → Prop :=
+  Accepts fun p => p.result.requirements = p.base.requirements ∧ p.result.behaviors = p.base.behaviors ∧
+    p.result.rules = p.base.rules
+
+/-- リファクタリングの Issue に応える PR が解決するとは、変えず（縛り）、変更後の成果物が正しく、ルールに適合すること。
+Issue の変更要件が何も変えない変更要件なので、Issue の変更要件どおりに実現することが、変えないことになる。 -/
+theorem PullRequest.resolves_iff_of_refactoring (p : PullRequest) (h : p.issue.Refactoring) :
+    p.Resolves ↔ p.Keeps ∧ p.result.Correct ∧ p.result.Conforms := by
+  obtain ⟨j, hj⟩ := Issue.changeRequest_of_refactoring h
+  simp [PullRequest.Resolves, PullRequest.Keeps, Accepts, hj, Artifact.ChangeRequest.keep, and_assoc]
 
 /-- 範囲を変えていなければ、届けることと解決することは一致する。 -/
 theorem PullRequest.delivers_iff_resolves (p : PullRequest) (h : ¬p.Rescoped) :

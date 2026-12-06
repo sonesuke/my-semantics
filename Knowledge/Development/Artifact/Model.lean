@@ -115,9 +115,14 @@ def Artifact.places (a : Artifact) : List Place :=
 def Artifact.documents (a : Artifact) : List Document :=
   a.places.filterMap fun | .document d => some d | _ => none
 
+/-- 置き場所がソースなら、そのソース。 -/
+def Place.source? : Place → Option Source
+  | .source s => some s
+  | _ => none
+
 /-- ソース。地図の葉のうち、ソースであるもの。 -/
 def Artifact.sources (a : Artifact) : List Source :=
-  a.places.filterMap fun | .source s => some s | _ => none
+  a.places.filterMap Place.source?
 
 /-- それ以外。地図の葉のうち、ドキュメントでもソースでもないもの（人が書く設定、画像など）。 -/
 def Artifact.others (a : Artifact) : List Other :=
@@ -148,7 +153,7 @@ theorem Artifact.mem_places (a : Artifact) (l : Place) :
     | source s => exact .inr (.inl ⟨s, ⟨_, h, rfl⟩, rfl⟩)
     | other o => exact .inr (.inr ⟨o, ⟨_, h, rfl⟩, rfl⟩)
   · rintro (⟨d, ⟨l', hl, he⟩, rfl⟩ | ⟨s, ⟨l', hl, he⟩, rfl⟩ | ⟨o, ⟨l', hl, he⟩, rfl⟩) <;>
-      cases l' <;> simp_all
+      cases l' <;> simp_all [Place.source?]
 
 /-! ## 正しさと適合 -/
 
@@ -235,6 +240,41 @@ def Artifact.WellStructured (a : Artifact) : Prop :=
 def Artifact.WellMapped (a : Artifact) : Prop :=
   Map.Everywhere Map.WellMapped a.map
 
+/-! ## 区域
+
+区域（`Map.Zone`）は、断面の地図の節（ディレクトリかファイル）の並びで、触れてよい場所を渡すのに使う。
+節は根からの名前の道で指すので、どの時点の断面にも当てられる。 -/
+
+/-- 区域の置き場所。区域の節が指すファイル（`Map.Zone.files`）を、地図の順に並べたもの。 -/
+noncomputable def Artifact.zonePlaces (a : Artifact) (z : Map.Zone) : List Place :=
+  z.files a.map
+
+/-- 区域の外で一致する。二つの断面の、区域の外の置き場所が同じ（同じ道に同じ置き場所が、同じ順に並ぶ）。 -/
+def Artifact.SameOutside (z : Map.Zone) (a b : Artifact) : Prop :=
+  z.SameOutside a.map b.map
+
+/-- 区域のソース。区域の置き場所のうち、ソースであるもの。 -/
+noncomputable def Artifact.zoneSources (a : Artifact) (z : Map.Zone) : List Source :=
+  (a.zonePlaces z).filterMap Place.source?
+
+/-- 区域の外のソース。区域の外の置き場所のうち、ソースであるもの。 -/
+noncomputable def Artifact.outsideSources (a : Artifact) (z : Map.Zone) : List Source :=
+  (z.outsideFiles a.map).filterMap Place.source?
+
+/-- 区域の外で一致する二つの断面は、区域の外のソースが同じ。 -/
+theorem Artifact.SameOutside.outsideSources_eq {z : Map.Zone} {a b : Artifact} (h : Artifact.SameOutside z a b) :
+    a.outsideSources z = b.outsideSources z := by
+  simp only [Artifact.outsideSources, Map.Zone.outsideFiles]
+  rw [show z.outside a.map = z.outside b.map from h]
+
+/-- 断面全体を区域にすれば、区域の置き場所は、断面の置き場所すべてである。 -/
+theorem Artifact.zonePlaces_whole (a : Artifact) : a.zonePlaces Map.Zone.whole = a.places :=
+  Map.Zone.files_whole a.map
+
+/-- 断面全体を区域にすれば、どの二つの断面も、区域の外で一致する。 -/
+theorem Artifact.sameOutside_whole (a b : Artifact) : Artifact.SameOutside Map.Zone.whole a b :=
+  Map.Zone.sameOutside_whole a.map b.map
+
 /-! ## 変更 -/
 
 /-- ファイル。断面の地図。葉はドキュメント・ソース・それ以外のどれか。PR が変えるのは、断面のこの部分である。 -/
@@ -265,6 +305,15 @@ def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
     behaviors := cr.behaviors a.behaviors
     map := fs.map
     rules := cr.rules a.rules }
+
+/-- 何も変えない変更要件。何も提案せず、要件・振る舞い・設計ルールを、どれもそのままにする。理由 `j` だけを持つ。 -/
+def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest where
+  proposed := []
+  requirements := id
+  proposed_mem := by simp
+  behaviors := id
+  rules := id
+  justification := j
 
 /-- 変更要件を当てた成果物は、提案した要件を、取り込まれた要件として持つ。 -/
 theorem Artifact.ChangeRequest.proposed_mem_apply (cr : Artifact.ChangeRequest) (a : Artifact)

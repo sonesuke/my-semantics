@@ -1,7 +1,7 @@
 ---
 type: concept
 title: 成果物
-description: 開発者が作り保守するもの。リポジトリの断面として扱う。要件・振る舞い・断面の地図（葉はドキュメント・ソース・それ以外のファイル）・設計ルールからなり、正しさとルールへの適合と SSoT を問え、よく構造化されているか・よく地図になっているかを程度として問える。ファイルは、事実の置き場所である。要件は、下の要件に分けられ、葉の命題に行き着く。変更要件は、要件・振る舞い・ルールの変え方を持つ。
+description: 開発者が作り保守するもの。リポジトリの断面として扱う。要件・振る舞い・断面の地図（葉はドキュメント・ソース・それ以外のファイル）・設計ルールからなり、正しさとルールへの適合と SSoT を問え、よく構造化されているか・よく地図になっているかを程度として問える。ファイルは、事実の置き場所である。要件は、下の要件に分けられ、葉の命題に行き着く。変更要件は、要件・振る舞い・ルールの変え方を持つ。区域（地図の節の並び）で触れてよい場所を指し、二つの断面が区域の外で一致するかを問える。
 tags: [development, artifact]
 sources:
   - resource: ./Model.lean
@@ -102,8 +102,19 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - ファイルまでは探す費用（よく地図になっていること）が、ファイルの中は読む費用（よく構造化されていること）が効き、両者はファイルでつながる。
 - 絞っても見落とさないこと（`Map.Exhaustive`）は、事実をどこに置くかの問題で、SSoT の側の問題である。地図では仮定として置いている。
 
+## 区域
+
+区域は、断面の地図の節（ディレクトリかファイル）の並び（`Map.Zone`、[地図](../../Documentation/Map/map.md)）で、触れてよい場所を渡すのに使う（Issue の区域 `Issue.zone`、[Issue](../Issue/issue.md)）。節は根からの名前の道で指すので、どの時点の断面にも当てられる。
+
+- 区域の置き場所（`Artifact.zonePlaces`）は、区域の節が指すファイル（`Map.Zone.files`）を、地図の順に並べたものである。
+- 区域のソース（`Artifact.zoneSources`）は、区域の置き場所のうち、ソースであるもの（`Place.source?`）。区域の外のソース（`Artifact.outsideSources`）は、区域の外の置き場所のうち、ソースであるもの。区域の中と外は断面のファイルを分けるので、ソースの費用は区域の中と外の和に分かれる（`Artifact.sourceCost_split`、[開発者](../Developer/developer.md)）。区域の外で一致する二つの断面は、区域の外のソースが同じ（`Artifact.SameOutside.outsideSources_eq`）。
+- 二つの断面が区域の外で一致する（`Artifact.SameOutside`）とは、区域の外の置き場所が同じ（同じ道に同じ置き場所が、同じ順に並ぶ）ことである。
+- 断面全体を区域にすれば、区域の置き場所は断面の置き場所すべてで（`Artifact.zonePlaces_whole`）、どの二つの断面も区域の外で一致する（`Artifact.sameOutside_whole`）。
+
 ## 変更要件
 
 変更要件（`Artifact.ChangeRequest`）は、要件・振る舞い・設計ルールをどう変えるかを持つ。ファイル（`Artifact.Files`、断面の地図）の変更は持たない。変更前の状態ではなく変え方（関数）として持つので、どの時点の成果物にも当てられる（`Artifact.ChangeRequest.apply`）。Issue と PR の範囲は、この変更要件を持つ（[Issue](../Issue/issue.md)、[PR](../PullRequest/pull-request.md)）。
 
 変更要件は、提案する要件（`Artifact.ChangeRequest.proposed`）も、変え方とは別に、要件として持つ。要件の変え方は、どの時点の要件の並びに当てても、提案する要件を加える（`Artifact.ChangeRequest.proposed_mem`）。そのため、変更要件を当てた成果物は、提案した要件を取り込まれた要件として持つ（`Artifact.ChangeRequest.proposed_mem_apply`）。変え方は、ほかの要件を外すこともできる。
+
+何も変えない変更要件（`Artifact.ChangeRequest.keep`）は、何も提案せず、要件・振る舞い・設計ルールを、どれもそのままにする。理由だけを持つ。リファクタリングの Issue の変更要件は、これになる（[Issue](../Issue/issue.md)）。
