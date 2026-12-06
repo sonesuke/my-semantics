@@ -1,7 +1,7 @@
 ---
 type: concept
 title: 開発者
-description: これからコードを読む人。ルールと実装を読む費用は、開発者の頭の中のモデルで決まり、読まれるたびにかかる。承認者は開発者たちのゲートキーパーで、既定路線からの逸脱に理由を求める。見積もりを超えない PR を積み重ねれば、リポジトリは既定路線より悪くならない。
+description: これからソースを読む人。ルールとソースを読む費用は、開発者の頭の中のモデルで決まり、読まれるたびにかかる。承認者は開発者たちのゲートキーパーで、既定路線からの逸脱に理由を求める。見積もりを超えない PR を積み重ねれば、リポジトリは既定路線より悪くならない。
 tags: [development, developer, cost, deviation, roi]
 sources:
   - resource: ./Model.lean
@@ -12,7 +12,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 # 開発者
 
-開発者（`Developer`）は、これからコードを読む人。ルールと実装を読む費用は、開発者が払い、コードが読まれるたびにかかる。承認者（[PR](../PullRequest/pull-request.md)）は、開発者たちのゲートキーパーで、PR の文書を一度読み、この変更を入れても開発者たちの読む費用が不当に増えないかを、開発者たちに代わって判断する。承認者自身も開発者の一人で、リポジトリのルールを知った上で PR の文書を読む（`PullRequest.ReadsAsApprover`）。Issue を書き、その構造を保つのは、別の役割の [Requestor](../Requestor/requestor.md) である。開発者は、Requestor が書いた Issue を読んで、PR を書く。
+開発者（`Developer`）は、これからソースを読む人。ルールとソース（コードとコメント）を読む費用は、開発者が払い、ソースが読まれるたびにかかる。承認者（[PR](../PullRequest/pull-request.md)）は、開発者たちのゲートキーパーで、PR の文書を一度読み、この変更を入れても開発者たちの読む費用が不当に増えないかを、開発者たちに代わって判断する。承認者自身も開発者の一人で、リポジトリのルールを知った上で PR の文書を読む（`PullRequest.ReadsAsApprover`）。Issue を書き、その構造を保つのは、別の役割の [Requestor](../Requestor/requestor.md) である。開発者は、Requestor が書いた Issue を読んで、PR を書く。
 
 ## 開発者が持つもの
 
@@ -20,17 +20,17 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 | --- | --- |
 | ルールを覚える費用（`Developer.rule`） | ルールを頭の中のモデルに加える費用 |
 | ルールを覚えた後のモデル（`Developer.learned`） | それらのルールを覚えた後の、[頭の中のモデル](../../Documentation/Reader/MentalModel/mental-model.md) |
-| 実装を読む費用（`Developer.implementation`） | その頭の中のモデルで、実装を読む費用 |
+| ソースを読む費用（`Developer.source`） | その頭の中のモデルで、ソース（コードとコメント）を読む費用 |
 
-費用の単位は何でもよいが、すべて同じ基準で測る。ルールを知っているかで実装の読みやすさが変わることを、読む前の頭の中のモデルで読む費用が変わる、という形で表す。
+費用の単位は何でもよいが、すべて同じ基準で測る。ルールを知っているかでソースの読みやすさが変わることを、読む前の頭の中のモデルで読む費用が変わる、という形で表す。
 
-## ルールと実装の費用
+## ルールとソースの費用
 
-ルールを増やすと、覚える費用は増え、実装を読む費用は減る。その釣り合いを、和（`Artifact.ruleImplementationCost`）で測る。要求・振る舞い・ルールが同じものの中で実装の費用が最小のものを、実装が最小（`Artifact.MinimalImplementation`）という。
+ルールを増やすと、覚える費用は増え、ソースを読む費用は減る。その釣り合いを、和（`Artifact.ruleSourceCost`）で測る。要求・振る舞い・ルールが同じものの中でソースの費用が最小のものを、ソースが最小（`Artifact.MinimalSource`）という。
 
 ## 既定路線と逸脱
 
-既定路線（`PullRequest.DefaultMinimalImplementation`）は、作った時点の成果物に Issue の変更要件をそのまま当て、実装が最小であるもの。PR の理由は、既定路線との差を正当化する。差（逸脱、`PullRequest.deviations`）は四つある。逸脱は、理由（Justification）が必要な行為でしかない。
+既定路線（`PullRequest.DefaultMinimalSource`）は、作った時点の成果物に Issue の変更要件をそのまま当て、ソースが最小であるもの。PR の理由は、既定路線との差を正当化する。差（逸脱、`PullRequest.deviations`）は四つある。逸脱は、理由（Justification）が必要な行為でしかない。
 
 | 逸脱 | 読む理由 |
 | --- | --- |

@@ -173,9 +173,9 @@ def Repository.OpenIssue (s : Repository) (i : Issue) : Prop :=
 theorem Repository.cost_le_default (c : Developer) (s : Repository)
     (h : ∀ p ∈ s.main.merged, p.1.EstimateAccurate c ∧ ¬p.1.OverEstimate c) :
     ∀ hs p es, s.main.history = hs ++ .merge (.change p) :: es →
-      ∀ b, p.1.DefaultMinimalImplementation c b →
-        (s.main.start.replay (hs ++ [.merge (.change p)])).ruleImplementationCost c ≤
-          b.ruleImplementationCost c := by
+      ∀ b, p.1.DefaultMinimalSource c b →
+        (s.main.start.replay (hs ++ [.merge (.change p)])).ruleSourceCost c ≤
+          b.ruleSourceCost c := by
   intro hs p es he b hb
   rw [Artifact.replay_append_change]
   have hp : p ∈ s.main.merged := by

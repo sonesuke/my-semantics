@@ -34,9 +34,9 @@ def Coverage.justifications {automated : List Evidence} {α : Type} {P : α → 
 `automated` はCIのように自動で確かめられた証拠で、すべてで使える。実動作の証拠は葉の要件より大きな単位でよく、
 同じ証拠（e2e テストなど）を、いくつもの要件の確かめたで使ってよい。そこから要件が成り立つことを示すのが、形式的な論証。 -/
 structure Verification (d : Artifact.Diff) (automated : List Evidence) where
-  requirements : ∀ r ∈ d.after.requirements, Coverage automated (r.Holds d.after)                     -- 変更後の要件ごと
-  behaviors : ∀ b ∈ d.after.behaviors, Coverage automated (b.RealizedBy d.after.implementations)    -- 変更後の振る舞いごと
-  rules : ∀ r ∈ d.after.rules, Coverage automated (∀ i ∈ d.after.implementations, r.ConformedBy i)  -- 変更後のルールごと
+  requirements : ∀ r ∈ d.after.requirements, Coverage automated (r.Holds d.after)           -- 変更後の要件ごと
+  behaviors : ∀ b ∈ d.after.behaviors, Coverage automated (b.RealizedBy d.after.code)       -- 変更後の振る舞いごと
+  rules : ∀ r ∈ d.after.rules, Coverage automated (∀ x ∈ d.after.sources, r.ConformedBy x)  -- 変更後のルールごと
 
 /-- 確かめない部分の理由 -/
 def Verification.uncovered {d : Artifact.Diff} {automated : List Evidence} (v : Verification d automated) :
