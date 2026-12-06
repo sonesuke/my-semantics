@@ -1,5 +1,5 @@
 import Knowledge.Development.Deviation.Model
-import Knowledge.Documentation.Theorems
+import Knowledge.Documentation.Model
 
 /-! # PRの承認者
 

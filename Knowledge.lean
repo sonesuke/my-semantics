@@ -31,9 +31,8 @@ import Knowledge.Documentation.Block.Model
 import Knowledge.Documentation.Map.Model
 import Knowledge.Documentation.Document.Model
 import Knowledge.Documentation.Reader.MentalModel.Model
-import Knowledge.Documentation.Reader.Role.Model
+import Knowledge.Documentation.Role.Model
 import Knowledge.Documentation.Reader.Model
 import Knowledge.Documentation.Model
-import Knowledge.Documentation.Theorems
-import Knowledge.Documentation.Writer.Content.Model
+import Knowledge.Documentation.Content.Model
 import Knowledge.Documentation.Writer.Model

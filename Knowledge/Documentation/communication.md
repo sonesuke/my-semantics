@@ -5,13 +5,12 @@ description: 書き手が内容を種類に従って節にし、役割を持つ�
 tags: [documentation, communication, faithful, cost]
 sources:
   - resource: ./Model.lean
-  - resource: ./Theorems.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 ---
 
 # 情報伝達
 
-情報伝達としての文書は、[書き手](./Writer/writer.md)が内容を[文書の種類](./Document/Genre/genre.md)に従って節にし、[役割](./Reader/Role/role.md)を持つ[読者](./Reader/reader.md)がその節を読み取って[頭の中のモデル](./Reader/MentalModel/mental-model.md)を作るものである。[文書](./Document/document.md)は、その間にある実際に書かれたもの。
+情報伝達としての文書は、[書き手](./Writer/writer.md)が内容を[文書の種類](./Document/Genre/genre.md)に従って節にし、[役割](./Role/role.md)を持つ[読者](./Reader/reader.md)がその節を読み取って[頭の中のモデル](./Reader/MentalModel/mental-model.md)を作るものである。[文書](./Document/document.md)は、その間にある実際に書かれたもの。
 
 書き手・文書・読者の間に成り立つ性質は、2段に分かれる。
 
@@ -59,7 +58,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 ## 定理
 
-文書を書き換えたとき読む費用がどう変わるかを、定理として示す（Theorems.lean）。
+文書を書き換えたとき読む費用がどう変わるかを、定理として示す（`Model.lean`）。
 
 - 種類に従う文書は、種類の費用がかからない（`Reader.genreCost_eq_zero_of_conforms`）。種類を期待する読者にとって、ほかが同じなら、種類に従う文書の方が安い（`Reader.totalCost_lt_of_conforms`）。
 - 知らない語がない文書は、語彙の費用がかからない（`Reader.vocabularyCost_eq_zero`）。

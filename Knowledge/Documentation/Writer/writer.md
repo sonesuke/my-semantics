@@ -18,7 +18,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 | 持つもの | 意味 |
 | --- | --- |
-| 内容（`Writer.content`） | 伝えたいこと。事柄の並び（[内容](./Content/content.md)） |
+| 内容（`Writer.content`） | 伝えたいこと。事柄の並び（[内容](../Content/content.md)） |
 | 種類（`Writer.genre`） | 従う[文書の種類](../Document/Genre/genre.md) |
 
 ## 書き手が満たすこと

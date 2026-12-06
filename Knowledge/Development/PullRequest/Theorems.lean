@@ -1,5 +1,5 @@
 import Knowledge.Development.PullRequest.Writer
-import Knowledge.Documentation.Theorems
+import Knowledge.Documentation.Model
 
 /-! # PRの文書についての定理
 

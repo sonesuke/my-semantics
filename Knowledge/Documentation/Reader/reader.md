@@ -10,7 +10,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 # 読者
 
-読者（`Reader`）は、ある[役割](./Role/role.md)で文書を読み、[頭の中のモデル](./MentalModel/mental-model.md)を作る人。何のために読み、何に答えが要るかは役割（期待）が持ち、読者は実際に読む人の側を持つ。
+読者（`Reader`）は、ある[役割](../Role/role.md)で文書を読み、[頭の中のモデル](./MentalModel/mental-model.md)を作る人。何のために読み、何に答えが要るかは役割（期待）が持ち、読者は実際に読む人の側を持つ。
 
 ## 読者が持つもの
 

@@ -65,7 +65,7 @@ PR は、承認者が読む文書として書く。[情報伝達](../../Document
 
 ### 承認者（Approver.lean）
 
-PR の文書の読者は、承認者という[役割](../../Documentation/Reader/Role/role.md)（`PullRequest.approver`）である。承認者は、これからソースを読む[開発者](../Developer/developer.md)たちのゲートキーパーで、この変更を入れても開発者たちの読む費用が不当に増えないかを、開発者たちに代わって判断する。承認者自身も開発者の一人で、作った時点の成果物のルールを知った上で PR の文書を読む（`PullRequest.ReadsAsApprover`）。承認者の目的（`PullRequest.Approver.purpose`）は、承認するかを判断すること。そのために、次の問い（`PullRequest.Approver.Question`）に答えが要る。
+PR の文書の読者は、承認者という[役割](../../Documentation/Role/role.md)（`PullRequest.approver`）である。承認者は、これからソースを読む[開発者](../Developer/developer.md)たちのゲートキーパーで、この変更を入れても開発者たちの読む費用が不当に増えないかを、開発者たちに代わって判断する。承認者自身も開発者の一人で、作った時点の成果物のルールを知った上で PR の文書を読む（`PullRequest.ReadsAsApprover`）。承認者の目的（`PullRequest.Approver.purpose`）は、承認するかを判断すること。そのために、次の問い（`PullRequest.Approver.Question`）に答えが要る。
 
 | 承認者の問い | 答える働き |
 | --- | --- |

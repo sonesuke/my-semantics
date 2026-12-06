@@ -1,5 +1,5 @@
 import Knowledge.Discipline.Model
-import Knowledge.Documentation.Theorems
+import Knowledge.Documentation.Model
 
 /-! # ドメインモデリングのモデル
 
