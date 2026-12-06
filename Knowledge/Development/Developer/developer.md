@@ -2,16 +2,15 @@
 type: concept
 title: 開発者
 description: これからソースを読む人。ルールとソースを読む費用は、開発者の頭の中のモデルで決まり、読まれるたびにかかる。承認者は開発者たちのゲートキーパーで、既定路線からの逸脱に理由を求める。
-tags: [development, developer, cost, roi]
+tags: [development, developer, cost]
 sources:
   - resource: ./Model.lean
-  - resource: ../PullRequest/Approver.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 
 # 開発者
 
-開発者（`Developer`）は、これからソースを読む人。ルールとソース（コードとコメント）を読む費用は、開発者が払い、ソースが読まれるたびにかかる。承認者（[PR](../PullRequest/pull-request.md)）は、開発者たちのゲートキーパーで、PR の文書を一度読み、この変更を入れても開発者たちの読む費用が不当に増えないかを、開発者たちに代わって判断する。承認者自身も開発者の一人で、リポジトリのルールを知った上で PR の文書を読む（`PullRequest.ReadsAsApprover`）。Issue を書き、その構造を保つのは、別の役割の [Requestor](../Requestor/requestor.md) である。開発者は、Requestor が書いた Issue を読んで、PR を書く。
+開発者（`Developer`）は、これからソースを読む人。ルールとソース（コードとコメント）を読む費用は、開発者が払い、ソースが読まれるたびにかかる。承認者（[PR](../PullRequest/pull-request.md)）は、開発者たちのゲートキーパーで、PR の文書を一度読み、この変更を入れても開発者たちの読む費用が不当に増えないかを、開発者たちに代わって判断する。承認者自身も開発者の一人で、リポジトリのルールを知った上で PR の文書を読む。Issue を書き、その構造を保つのは、別の役割の [Requestor](../Requestor/requestor.md) である。開発者は、Requestor が書いた Issue を読んで、PR を書く。
 
 ## 開発者が持つもの
 
@@ -32,8 +31,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## ゲートキーパーとしての承認者
 
-承認の費用（`PullRequest.approvalCost`）は、承認者が PR の文書を読む費用（[読者](../../Documentation/Reader/reader.md)の `Reader.totalCost`）。ブロックの木の費用は節を読む費用の和なので、逸脱（[既定路線と逸脱](../Deviation/deviation.md)）があれば、逸脱の理由の節を読む費用が加わる（`PullRequest.Describes.approvalCost_of_deviation`）。
-
-ROI（`PullRequest.roi`）は、承認者が一度払う費用（承認の費用）に対して、開発者たちが読むたびに減る費用を比べる。PR の価値 1 と、見積もりより減った費用を読まれる回数分だけ足したものを、承認の費用で割ったもの。価値を 1 に固定するのは、動かせると差の項を好きなだけ希薄にできるためである。見積もりを超えず、節が一つでもある PR の文書なら、ROI は正になる（`PullRequest.roi_pos`）。
+承認者は、開発者たちのゲートキーパーである。承認者が一度払う承認の費用と、開発者たちが読むたびに減る費用を比べる ROI は、[PR](../PullRequest/pull-request.md)の承認者の節で述べる。
 
 既定路線と逸脱、見積もりを超えない PR の積み重ねは、すべての活動に横断的なので、[既定路線と逸脱](../Deviation/deviation.md)で述べる。費用を下げる活動は[リファクタリング](../Refactoring/refactoring.md)で述べる。
