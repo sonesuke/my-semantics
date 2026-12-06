@@ -12,6 +12,10 @@ opaque Evidence : Type
 /-- 観測された。動作確認によって、その証拠が実際に得られた。 -/
 opaque Evidence.Observed : Evidence → Prop
 
+/-- `es.Exercises p` は「実動作の証拠の並び `es` が、命題 `p` を確かめる」。証拠が観測されれば `p` が成り立つと言えるだけの
+動作を、その証拠が含む。どの動作確認が何を確かめるかは、人が判定する。 -/
+opaque Evidence.Exercises : List Evidence → Proposition → Prop
+
 /-- 確かめた。証明は動作確認を伴って成立するので、追加の証拠とそれが観測されたこと、
 自動で確かめられた証拠 `automated` と合わせて観測されれば `P` が成り立つという論証がある。
 自動で確かめられた証拠は書き写さずに使えるようにする。 -/

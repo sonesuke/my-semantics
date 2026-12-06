@@ -15,7 +15,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 Issue（`Issue`）は、変更を求めるもの。ファイルの変更は持たない。ファイルの変更は PR が持つ（[PR](../PullRequest/pull-request.md)）。Issue の書き手は [Requestor](../Requestor/requestor.md)、読者は実装する人（[開発者](../Developer/developer.md)）と PR の承認者である。
 
-このページは、良い Issue の形を述べる。そのうち、要件の構造・詰め終わった Issue・親子と順番・良い親 Issue・本文の形はモデルにあり、それ以外（詰め方・束ね方・縦の分け方・外れる場合）は説明にとどめている。本文とコメントの使い分けは、GitHub の機能の使い方なので、[このモデルと GitHub](../GitHub/github.md) で述べる。
+このページは、良い Issue の形を述べる。そのうち、要件の構造・詰め終わった Issue・親子と順番・良い親 Issue・本文の形・良い Issue の形はモデルにあり、それ以外（詰め方）は説明にとどめている。本文とコメントの使い分けは、GitHub の機能の使い方なので、[このモデルと GitHub](../GitHub/github.md) で述べる。
 
 ## Lean で読むもの
 
@@ -24,6 +24,7 @@ Issue（`Issue`）は、変更を求めるもの。ファイルの変更は持�
   - 親子：`Issue.Leaf`・`Issue.Covered`・`Issue.requirements_hold_of_children`
   - 順番と状態：`Issue.Precedes`・`Issue.DoneAt`・`Issue.BlockedAt`・`Issue.blockedAt_of_precedes`・`Issue.StartableAt`
   - 良い親 Issue：`Issue.ProgressingAt`・`Issue.Acyclic`・`Issue.PrerequisitesClosed`・`Issue.progressingAt_of_acyclic`・`Issue.HealthyAt`・`Issue.HealthyAt.exists_startable`
+  - 良い Issue の形：`Issue.RequestWorded`・`Issue.Bundled`・`Issue.GoodForm`・`Issue.FormJustified`・`Issue.formJustified_of_goodForm`
 - `Reader.lean`（読者）：`Issue.leafReader`・`Issue.parentReader`・`Issue.reader` と、読者の問い（`Issue.Leaf.Reader.Question.*`・`Issue.Reader.Question.*`）
 - `Genre.lean`（文書の種類）：`Issue.leafGenre`・`Issue.parentGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`・`Issue.parentDocument_no_progress`
 - `Writer.lean`（書き手）：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`・`Issue.Leaf.Describes.fulfilled`・`Issue.Leaf.Describes.fulfills`
@@ -121,21 +122,11 @@ Issue は、親子に分かれることがある。要件の木のある節目�
 - 親 Issue の本文では、子の順番を図（Mermaid など）で構造だけを示し、済んだか・Blocked かは書かない。状態を本文に書くと、二か所に書くことになり、どちらかが古くなる。
 - 親 Issue は、子の PR を親のブランチに集め、親の PR で振り返ってから main に入れる（[リポジトリ](../Repository/repository.md)・[PR](../PullRequest/pull-request.md)）。
 
-### 束ね方
+### 良い Issue の形
 
-leaf の Issue は、読者（PR を作る人と承認する人）にとって、ちょうどよい単位に束ねる。
+要求の Issue の既定の形（`Issue.GoodForm`）は、要求の言葉で書き（`Issue.RequestWorded`）、一通りの実動作確認で確かめられる単位に束ねる（`Issue.Bundled`）ことである。この形から外れるには理由が要る（`Issue.FormJustified`）。リファクタリングの Issue は要件を持たない別の種類なので、この形を問わない。
 
-| 条件 | PR を作る人にとって | 承認する人にとって |
-| --- | --- | --- |
-| 変更が固まっている | 一度に作れる | 変更の表が短い |
-| 実動作確認がしやすい | 一通りの確認で分かる | 検証の表が短い |
-
-- 実動作で一緒に確かめる単位が、そのまま leaf の Issue の単位になる。
-- 束ねた要件たちを一通りの動作確認で確かめ、そこから各要件が成り立つことを形式的に示せる、という形にする。
-
-### 縦の分け方
-
-要求を変える Issue は、なるべく e2e で表現する。開発の層で横に分けるより、縦に分ける。
+縦に分けるか、横に分けるかの例：
 
 | | 横に分ける | 縦に分ける |
 | --- | --- | --- |
@@ -147,20 +138,22 @@ leaf の Issue は、読者（PR を作る人と承認する人）にとって�
 
 - 縦に分けると、変更は層をまたいで散らばる。ただ、要件に対しては、変更は一つの PR に固まっている。
 
-### 良い Issue の形から外れる場合
+束ねる単位の目安：
 
-ここまでの形（要求の言葉で書き、縦に分け、e2e で確かめる）は、良い Issue の既定の形である。PR が既定路線から外れるには理由が要るのと同じく、Issue がこの形から外れるにも理由が要る。
+| 条件 | PR を作る人にとって | 承認する人にとって |
+| --- | --- | --- |
+| 変更が固まっている | 一度に作れる | 変更の表が短い |
+| 実動作確認がしやすい | 一通りの確認で分かる | 検証の表が短い |
 
-外れてよい理由の代表は、リポジトリの認知コスト（[開発者](../Developer/developer.md)たちがルールとソースを読む費用）を下げることである。
+外れてよい理由の例（どれも、[開発者](../Developer/developer.md)たちがルールとソースを読む費用を下げる）：
 
-| 外れ方 | 認知コストをどう下げるか |
+| 外れ方 | 読む費用をどう下げるか |
 | --- | --- |
-| 振る舞いを変えないリファクタリング | 実装やルールを読みやすくする |
 | 設計ルールの変更 | ルールを覚える費用と、ソースを読む費用の釣り合いを変える |
 | 共通の土台を先に作る | 同じ仕組みを機能ごとに作らずに済み、読むソースが減る |
 
-- こうした Issue の要件は、使う人から見た振る舞いを持たず、「ルールに適合する」「振る舞いを変えない」といった命題になる。実動作での検証は、ビルドや CI になる。
-- なぜの節には、困りごとの代わりに、どの認知コストがどう下がるかを書く。承認者は、それが外れてよい理由として妥当かを判断する。
+- こうした Issue の要件は、使う人から見た振る舞いを持たず、「ルールに適合する」といった命題になる。実動作での検証は、ビルドや CI になる。
+- なぜの節には、困りごとの代わりに、どの読む費用がどう下がるかを書く。承認者は、それが外れてよい理由として妥当かを判断する。
 
 ## まだ定めていないこと
 
