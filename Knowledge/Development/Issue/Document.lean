@@ -37,11 +37,12 @@ def Issue.Leaf.Reader.Question.why : Topic := ⟨"なぜ求めるのか"⟩
 親 Issue の子の順番の、辺の理由にもなる。 -/
 def Issue.Leaf.Reader.Question.prerequisites : Topic := ⟨"何が先に取り込まれていなければならないか"⟩
 
-/-- 実装する人の目的。何を作れば終わりかを知り、PR を作る。 -/
-def Issue.Leaf.Reader.implementerPurpose : Purpose where
+/-- 実装する人の目的。何を作れば終わりかを知り、PR を作る。前提とする要件があれば、何が先に取り込まれていなければならないかの
+問いが加わるので、Issue に依存する（PR の承認者の目的が、逸脱があれば理由の問いが加わるので、PR に依存するのと並ぶ）。 -/
+def Issue.Leaf.Reader.implementerPurpose (i : Issue) : Purpose where
   needs t := t = Issue.Leaf.Reader.Question.summary ∨ t = Issue.Leaf.Reader.Question.done ∨
     t = Issue.Leaf.Reader.Question.rules ∨ t = Issue.Leaf.Reader.Question.why ∨
-    t = Issue.Leaf.Reader.Question.prerequisites
+    (i.prerequisites ≠ [] ∧ t = Issue.Leaf.Reader.Question.prerequisites)
 
 /-- 承認者の目的。PR が応える Issue の要件一つずつと、満たしたかの判断の基準と、要求の価値を知る。 -/
 def Issue.Leaf.Reader.approverPurpose : Purpose where
@@ -49,11 +50,11 @@ def Issue.Leaf.Reader.approverPurpose : Purpose where
     t = Issue.Leaf.Reader.Question.why
 
 /-- leaf の Issue の読者の役割。実装する人と、PR の承認者の目的を持つ。 -/
-def Issue.leafReader : Role :=
-  ⟨[Issue.Leaf.Reader.implementerPurpose, Issue.Leaf.Reader.approverPurpose], by simp⟩
+def Issue.leafReader (i : Issue) : Role :=
+  ⟨[Issue.Leaf.Reader.implementerPurpose i, Issue.Leaf.Reader.approverPurpose], by simp⟩
 
 /-- 検算。要件一つずつ（PR の承認者の問い）は、leaf の Issue の読者が必要とする。 -/
-example : ∃ g ∈ Issue.leafReader.purposes, g.needs PullRequest.Approver.Question.requested :=
+example (i : Issue) : ∃ g ∈ (Issue.leafReader i).purposes, g.needs PullRequest.Approver.Question.requested :=
   ⟨Issue.Leaf.Reader.approverPurpose, by simp [Issue.leafReader], Or.inl rfl⟩
 
 /-! ## leaf の Issue の働き -/
@@ -218,7 +219,7 @@ theorem Issue.parentDocument_no_progress {ss : List Section} (h : (Issue.parentD
 open Classical in
 /-- Issue の読者の役割。leaf の Issue なら実装する人と承認者、親 Issue なら子に取りかかり進み具合を見る人。 -/
 noncomputable def Issue.reader (i : Issue) : Role :=
-  if i.Leaf then Issue.leafReader else Issue.parentReader
+  if i.Leaf then Issue.leafReader i else Issue.parentReader
 
 open Classical in
 /-- Issue の文書の種類。leaf の Issue なら `Issue.leafGenre`、親 Issue なら `Issue.parentGenre`。 -/
@@ -230,7 +231,7 @@ noncomputable def Issue.document (i : Issue) (sections : List Section) : Documen
   ⟨i.genre, sections⟩
 
 /-- leaf の Issue の読者は、実装する人と承認者。 -/
-theorem Issue.reader_of_leaf {i : Issue} (h : i.Leaf) : i.reader = Issue.leafReader := by
+theorem Issue.reader_of_leaf {i : Issue} (h : i.Leaf) : i.reader = Issue.leafReader i := by
   simp [Issue.reader, h]
 
 /-- 親 Issue の読者は、親 Issue の読者の役割。 -/

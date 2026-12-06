@@ -64,7 +64,7 @@ leaf の Issue の本文は、[情報伝達](../../Documentation/communication.m
 - どの振る舞いで満たすかの案があれば、要件とは分けて、任意のものとして書く。
 - 前提と範囲の外は、変更要件の節の中の段落でなく、節として持つ。見出しで見つけられ、どの働きの節かが見出しから分かるため。前提は、実装する人が始められるかを先に知れるよう、変更要件より前に置く。
 - 前提は、Issue を番号で参照するので箇条書きにする。PR の文書と同じく、番号で参照する節は箇条書きにする（`PullRequest.ReferencesByNumber`）。
-- 「何が先に取り込まれていなければならないか」（`Issue.Leaf.Reader.Question.prerequisites`）は、実装する人の問いである。親 Issue の子の順番の、辺の理由にもなる。
+- 「何が先に取り込まれていなければならないか」（`Issue.Leaf.Reader.Question.prerequisites`）は、前提とする要件がある Issue での、実装する人の問いである。前提がなければ問わないので、前提の節は省いてよい。読者の役割は、この分だけ Issue に依存する（`Issue.leafReader i`）。親 Issue の子の順番の、辺の理由にもなる。
 - Issue と PR で同じ語を使い、言い直さない（`Diction.NoRephrasing`）。
 - 種類に従うことは、[規則の強さ](../../Discipline/discipline.md)の程度の段にある。従わなくても受け入れの条件は破らず、読む費用（種類の費用 `Reader.genreCost`）が増える。種類の文体の決まり（言い直さない・番号で参照する節は箇条書き）も、同じく程度の段にある。
 
