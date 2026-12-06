@@ -54,6 +54,25 @@ PR は、出し元を入れ先へ取り込むか、破棄するかを提案す�
 - 届けるなら、引き受けた変更要件の提案する要件は、変更後の成果物で成り立つ（`PullRequest.Delivers.proposed_holds`）。
 - 解決するなら、Issue が提案する要件は、変更後の成果物で成り立つ（`PullRequest.Resolves.requirements_hold`）。
 
+## 既定路線と逸脱（Model.lean）
+
+PR は、変更の一つである（[既定路線と逸脱](../Deviation/deviation.md)）。PR を変更として見たもの（`PullRequest.change`）は、作った時点と変更後の成果物、既定路線で当てる Issue の変更要件と Issue の区域（`Issue.zone`）、見積もりと実装の理由を持つ。PR の既定路線（`PullRequest.DefaultMinimalSource`）・見積もりが正確（`PullRequest.EstimateAccurate`）・見積もりを超える（`PullRequest.OverEstimate`）は、それぞれ変更の上で定めたものを当てたものである。既定路線で当てるのは Issue の変更要件で、PR が引き受けた変更要件ではない。PR が整えるのは変更の周り（区域の中）までで、区域の外の汚れに触れない PR は、見積もりが正確なら見積もりを超えない。
+
+PR の逸脱（`PullRequest.deviations`）は六つある。逸脱の個々の種類と、それを集めることは、PR が何をしたかという PR の性質なので、PR の側に置く。
+
+| 逸脱 | 読む理由 |
+| --- | --- |
+| 範囲を変えた（上の「範囲」） | 範囲を変えた理由 |
+| 確かめない部分がある（[検証](../Verification/verification.md)） | 確かめない理由 |
+| 見積もりを超えた（`PullRequest.OverEstimate`） | 実装の理由 |
+| ブランチの決まりから外れた（`PullRequest.BranchDeviation`、[リポジトリ](../Repository/repository.md)） | ブランチの逸脱の理由 |
+| 理由つきの写しを入れた（`PullRequest.CopyDeviation`、[成果物](../Artifact/artifact.md)） | 写しを入れた、その時点の理由 |
+| 区域の外に触れた（`PullRequest.OutOfZone`、[Issue](../Issue/issue.md)） | 区域の外に触れた理由 |
+
+- 本文は見積もりを超えてよい理由をいつも持つので、どの PR も見積もりとの比較の規則を通り、理由を読むかは見積もりを超えたかで決まる（`PullRequest.admits_estimate`）。
+- 逸脱があれば、承認者が逸脱の理由の節を読む費用が、承認の費用に加わる（下の「承認の費用と ROI」）。
+- 見積もりが正確で見積もりを超えない PR は、既定路線より費用が大きくならない（`PullRequest.cost_le_default`）。そうした PR だけを積み重ねれば、どの時点でもリポジトリの費用は直前の PR の既定路線を超えない（`Repository.cost_le_default`、[リポジトリ](../Repository/repository.md)）。
+
 ## 承認
 
 承認（`PullRequest.Approval`）は、人間が PR を受け入れる判断で、受け入れるかどうかの二値である。正しさ、理由と見積もりの妥当さ、要求の価値はここで判断する。範囲を変えた PR の承認は、その範囲の変更を認めることでもある。承認された PR だけがリポジトリの履歴に入る（[リポジトリ](../Repository/repository.md)）。

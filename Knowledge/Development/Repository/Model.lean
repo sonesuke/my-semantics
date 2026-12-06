@@ -1,5 +1,4 @@
 import Knowledge.Development.Repository.Branch
-import Knowledge.Development.Deviation.Model
 
 /-! # Repositoryのモデル
 

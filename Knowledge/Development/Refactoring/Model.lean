@@ -1,4 +1,4 @@
-import Knowledge.Development.Deviation.Model
+import Knowledge.Development.PullRequest.Model
 
 /-! # リファクタリング
 
@@ -57,11 +57,9 @@ theorem PullRequest.defaultMinimalSource_iff_of_sameOutside {c : Developer} {p p
     (hi : p'.issue = p.issue) (hq : p'.base.requirements = p.base.requirements)
     (hv : p'.base.behaviors = p.base.behaviors) (hu : p'.base.rules = p.base.rules)
     (ho : Artifact.SameOutside p.issue.zone p.base p'.base) (b : Artifact) :
-    p.DefaultMinimalSource c b ↔ p'.DefaultMinimalSource c b := by
-  have ho' : Artifact.SameOutside p.issue.zone p'.base p.base := Map.Zone.SameOutside.symm ho
-  have hz : ∀ x, Artifact.SameOutside p.issue.zone p.base x ↔ Artifact.SameOutside p.issue.zone p'.base x :=
-    fun x => ⟨fun h => Map.Zone.SameOutside.trans ho' h, fun h => Map.Zone.SameOutside.trans ho h⟩
-  simp only [PullRequest.DefaultMinimalSource, Artifact.MinimalSource, hi, hq, hv, hu, hz]
+    p.DefaultMinimalSource c b ↔ p'.DefaultMinimalSource c b :=
+  Change.defaultMinimalSource_iff_of_sameOutside (ch := p.change) (ch' := p'.change)
+    (by simp [PullRequest.change, hi]) (by simp [PullRequest.change, hi]) hq hv hu ho b
 
 /-- リファクタリングの区域が要求の Issue の区域に含まれ、リファクタリングの PR が自分の区域の外に触れずに解決すれば、
 その上での要求の PR の既定路線は、リファクタリングがなかった場合と変わらない。リファクタリングが変えたのは、要求の Issue の区域の中だけで、
@@ -92,6 +90,7 @@ theorem PullRequest.default_cost_le_of_refactoring {c : Developer} {r p p' : Pul
       Source.cost c b.rules (x.zoneSources p.issue.zone) ≤ Source.cost c b.rules (b.zoneSources p.issue.zone)) :
     ∀ b', p'.DefaultMinimalSource c b' → NoWorse (Artifact.ruleSourceCost c) b' b := by
   intro b' hd'
+  simp only [PullRequest.DefaultMinimalSource, Change.DefaultMinimalSource, PullRequest.change] at hd hd'
   obtain ⟨x, hxq, hxv, hxu, hxc, hxf, hxo, hxz⟩ := hcarry
   have hk : r.result.requirements = r.base.requirements ∧ r.result.behaviors = r.base.behaviors ∧
       r.result.rules = r.base.rules := PullRequest.keeps_of_refactoring hr hres
