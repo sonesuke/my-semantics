@@ -71,6 +71,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 一貫している（`Branch.Consistent`） | どの子の PR も、その時点の成果物に適用できる |
 
 - 子の Issue が済んだか・Blocked かは、どのブランチの成果物に対してかで決まる。
+- アップデートで衝突を解くと、その解消（`Branch.resolutions`）は、取り込んだブランチの変更になる。解消は、先に入った PR の要件を外さず、成果物を正しく保たなければならない（`Branch.ResolutionsSound`）。そのブランチを上へ入れる PR が承認する（[PR](../PullRequest/pull-request.md)）。
 
 ### 決まり
 
