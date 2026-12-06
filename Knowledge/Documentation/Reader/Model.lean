@@ -30,6 +30,11 @@ noncomputable def Reader.blockCost (R : Reader) (s : Section) : Nat :=
 theorem Reader.blockCost_pos (R : Reader) (s : Section) : 0 < R.blockCost s :=
   Nat.lt_of_lt_of_le (R.headingCost_pos s.heading) (Block.heading_le_cost _ _ s)
 
+/-- よく構造化された、本文を読ませない節を読む費用は、見出しを読む費用に等しい。 -/
+theorem Reader.blockCost_of_wellStructured (R : Reader) {s : Section} (hw : s.WellStructured)
+    (hs : s.intent = some .skip) : R.blockCost s = R.headingCost s.heading :=
+  Block.cost_of_wellStructured _ _ hw hs
+
 /-- ブロックの木の費用。文書の節（ブロックの木）をそれぞれ読む費用の和。 -/
 noncomputable def Reader.treeCost (R : Reader) (d : Document) : Nat :=
   (d.sections.map R.blockCost).sum

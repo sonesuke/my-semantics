@@ -30,8 +30,17 @@ variable {H C : Type}
 
 構造の良さは、新しい量としてではなく、読む費用の差として表す。 -/
 
-/-- `b.Summarizes` は「ブロック `b` の見出しが、一段下を要約している」。読む人によらない。 -/
-opaque Summarizes : Block H C → Prop
+/-! ## 要約 -/
+
+/-- `Condenses h x` は「見出し `h` が、`x` を短く言っている」。読む人によらず、文章そのものについて決まる。
+読む人が見出しから中身をつかめるかは、読む人の費用（語彙など）が扱う。 -/
+opaque Condenses {α : Type} : H → α → Prop
+
+/-- 見出しが一段下を要約している。葉のブロックなら見出しが中身を、下を持つブロックなら見出しが下のブロックの見出しを、短く言っている。
+要約は一段下だけを相手にする。大きさや抽象度の揃いは、別のルールにせず、ここに吸収する（よい抽象化）。 -/
+def Summarizes (b : Block H C) : Prop :=
+  (b.children = [] → Condenses b.heading b.content) ∧
+    (b.children ≠ [] → Condenses b.heading (b.children.map (·.heading)))
 
 /-- 見出しで止まれる。読ませないブロックで、見出しが一段下を要約している。
 読ませるブロック、要約になっていないブロック、読ませるかが形から読み取れないブロックでは、止まれない。 -/
@@ -73,6 +82,28 @@ open Classical in
 theorem cost_of_not_stops (hc : H → Nat) (cc : C → Nat) {b : Block H C} (h : ¬b.Stops) :
     cost hc cc b = hc b.heading + (cc b.content + (b.children.map (cost hc cc)).sum) := by
   rw [cost_eq, ite_eq_right_iff.mpr (fun hn => absurd hn h)]
+
+/-! ## よく構造化されたブロック
+
+よく構造化されていることは、ルールではなく程度の問題で、外れても理由は要らない。その程度は、読む費用の差として表れる。 -/
+
+/-- よく構造化されている。読ませるかが文章の形から読み取れ、読ませないブロックでは、見出しが一段下を要約している。
+ルールは少ないほうがよいので、この二つだけにする。 -/
+def WellStructured (b : Block H C) : Prop :=
+  b.intent.isSome ∧ (b.intent = some .skip → b.Summarizes)
+
+/-- `Everywhere P b` は「ブロック `b` と、その下のどのブロックも、`P` を満たす」。 -/
+inductive Everywhere (P : Block H C → Prop) : Block H C → Prop where
+  | intro (b : Block H C) : P b → (∀ c ∈ b.children, Everywhere P c) → Everywhere P b
+
+/-- よく構造化された読ませないブロックは、見出しで止まれる。 -/
+theorem WellStructured.stops {b : Block H C} (hw : b.WellStructured) (hs : b.intent = some .skip) : b.Stops :=
+  ⟨hs, hw.2 hs⟩
+
+/-- よく構造化された読ませないブロックを読む費用は、見出しを読む費用に等しい。 -/
+theorem cost_of_wellStructured (hc : H → Nat) (cc : C → Nat) {b : Block H C} (hw : b.WellStructured)
+    (hs : b.intent = some .skip) : cost hc cc b = hc b.heading :=
+  cost_of_stops hc cc (hw.stops hs)
 
 end Block
 

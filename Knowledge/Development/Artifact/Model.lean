@@ -8,7 +8,7 @@ import Knowledge.Documentation.Document.Model
 
 namespace Knowledge.Development
 
-open Knowledge.Documentation (Document)
+open Knowledge.Documentation (Document Block)
 
 /-- 実装。コード。振る舞いを実現するのは、コードだけである。 -/
 opaque Implementation : Type
@@ -155,6 +155,16 @@ theorem Artifact.SingleSource.synced_of_no_justified {a : Artifact} (h : a.Singl
   · exact .inl he
   · exact .inr (.inl (hc.resolve_right (hn _ _)))
   · exact .inr (.inr (hc.resolve_right (hn _ _)))
+
+/-! ## よく構造化されていること
+
+よく構造化されていることは、成果物が満たすべき性質である。ただし、SSoT と違い、外れるのに理由が要るルールではなく、程度の問題である。
+新しい量は作らず、その程度は読む費用の差として表れる（`Block.cost_of_wellStructured`）。誰が読むかによらず成果物を見れば決まるので、
+成果物の性質として置く。 -/
+
+/-- よく構造化されている。どのドキュメントの、どの節の木のどのブロックも、よく構造化されている（`Block.WellStructured`）。 -/
+def Artifact.WellStructured (a : Artifact) : Prop :=
+  ∀ d ∈ a.documents, ∀ s ∈ d.sections, Block.Everywhere Block.WellStructured s
 
 /-! ## 変更 -/
 
