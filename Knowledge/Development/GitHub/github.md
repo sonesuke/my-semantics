@@ -24,7 +24,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 | このモデルの言葉（見出し） | GitHub の言葉（本文） |
 | --- | --- |
-| 要求と [Task](../Task/task.md) を伝える [Issue](../Issue/issue.md) | GitHub の Issue の本文 |
+| [Task](../Task/task.md) の計画を伝える [Issue](../Issue/issue.md) | GitHub の Issue の本文 |
 | 子の Task の分け方 | sub-issue の親子関係 |
 | 解決された（[リポジトリ](../Repository/repository.md)） | Issue が閉じている |
 | 子が済んだ（[Issue](../Issue/issue.md)） | 親の Issue の sub-issue が閉じている |

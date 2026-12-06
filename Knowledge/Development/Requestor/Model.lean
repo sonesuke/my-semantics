@@ -87,8 +87,8 @@ inductive Requestor.Remedy where
 
 /-- 手当てを当てたリポジトリ。分解では、子の Issue も足す。 -/
 noncomputable def Repository.remedy (s : Repository) : Requestor.Remedy → Repository
-  | .split i cs => (cs.foldl Repository.addIssue s).rewrite i { i with children := cs }
-  | .refine i cr => s.rewrite i { i with task := { i.task with kind := .request cr } }
+  | .split i cs => (cs.foldl Repository.addIssue s).rewrite i ⟨{ i.taskPlan with children := cs.map Issue.taskPlan }⟩
+  | .refine i cr => s.rewrite i ⟨{ i.taskPlan with task := { i.task with kind := .request cr } }⟩
   | .prerequisite j => s.addIssue j
   | .rewrite i j => s.rewrite i j
 
@@ -99,7 +99,8 @@ noncomputable def Repository.remedyAll (s : Repository) : List Requestor.Remedy 
 
 /-- 分解した Issue は、子を持てば、もう leaf ではない。その子に取りかかる。 -/
 theorem Requestor.split_not_leaf (i : Issue) {cs : List Issue} (h : cs ≠ []) :
-    ¬({ i with children := cs } : Issue).Leaf := h
+    ¬(⟨{ i.taskPlan with children := cs.map Issue.taskPlan }⟩ : Issue).Leaf := by
+  simpa [Issue.Leaf, Task.Plan.Leaf] using h
 
 /-! ## Requestor -/
 

@@ -1,7 +1,7 @@
 ---
 type: concept
 title: Issue
-description: 要求と、それに応える Task を実装する人と承認者に伝える文書。構造化 Issue は、要求の分け方と、子 Task の連なりを表す。
+description: Task の計画を実装する人と承認者に伝える文書。構造化 Issue は、子 Task の分け方と着手順を伝える。
 tags: [development, issue, requirement]
 sources:
   - resource: ./Model.lean
@@ -13,21 +13,19 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 # Issue
 
-Issue は、[成果物](../Artifact/artifact.md)に何をなぜ求めるかと、それを進める [Task](../Task/task.md) を伝える文書である。書き手は [Requestor](../Requestor/requestor.md)、読者は実装する人（[開発者](../Developer/developer.md)）と PR の承認者である。ファイルの変更は [PR](../PullRequest/pull-request.md) が持つ。
+Issue は、[Task](../Task/task.md) の計画を伝える文書である。要求の理由と変更要件は、その Task の目的として伝える。書き手は [Requestor](../Requestor/requestor.md)、読者は実装する人（[開発者](../Developer/developer.md)）と PR の承認者である。ファイルの変更は [PR](../PullRequest/pull-request.md) が持つ。
 
-このページは、良い Issue の形を述べる。そのうち、要件の構造・詰め終わった Issue・親子と順番・良い親 Issue・本文の形・良い Issue の形はモデルにあり、それ以外（詰め方）は説明にとどめている。本文とコメントの使い分けは、GitHub の機能の使い方なので、[このモデルと GitHub](../GitHub/github.md) で述べる。
+ここでは、Task の内容を実装する人と承認者にどう伝えるかを扱う。作業をどう分け、どんな単位で束ねるかは Task のページで扱う。本文とコメントの使い分けは、GitHub の機能の使い方なので、[このモデルと GitHub](../GitHub/github.md) で述べる。
 
 ## Lean で読むもの
 
 - `Model.lean`（Issue そのもの）
-  - Issue：`Issue`・`Issue.task`・`Issue.changeRequest`・`Issue.Refactoring`・`Issue.requirements`・`Issue.atoms`・`Issue.Refined`・`Issue.requirements_hold_of_atoms`
+  - Issue：`Issue`・`Issue.task`・`Issue.changeRequest`・`Issue.Refactoring`・`Issue.requirements`・`Issue.atoms`・`Issue.Refined`
   - 親子：`Issue.taskPlan`・`Issue.taskPlan_children`・`Issue.Leaf`・`Issue.Covered`・`Issue.requirements_hold_of_children`
-  - 順番と状態：`Issue.Precedes`・`Issue.DoneAt`・`Issue.BlockedAt`・`Issue.blockedAt_of_precedes`・`Issue.StartableAt`
-  - 良い親 Issue：`Issue.ProgressingAt`・`Issue.Acyclic`・`Issue.PrerequisitesClosed`・`Issue.progressingAt_of_acyclic`・`Issue.HealthyAt`・`Issue.HealthyAt.exists_startable`
-  - 良い Issue の形：`Issue.RequestWorded`・`Issue.Bundled`・`Issue.GoodForm`・`Issue.FormJustified`・`Issue.formJustified_of_goodForm`
+  - 計画の状態：`Issue.DoneAt`・`Issue.BlockedAt`・`Issue.StartableAt`・`Issue.HealthyAt`
 - `Reader.lean`（読者）：`Issue.leafReader`・`Issue.parentReader`・`Issue.reader` と、読者の問い（`Issue.Leaf.Reader.Question.*`・`Issue.Reader.Question.*`）
 - `Genre.lean`（文書の種類）：`Issue.leafGenre`・`Issue.parentGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`・`Issue.parentDocument_no_progress`
-- `Writer.lean`（書き手）：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`・`Issue.Leaf.Describes.fulfilled`・`Issue.Leaf.Describes.fulfills`
+- `Writer.lean`（書き手）：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`・`Issue.Leaf.Describes.formReason_mem`・`Issue.Leaf.Describes.fulfilled`・`Issue.Leaf.Describes.fulfills`
 
 ## 要求の Issue とリファクタリングの Issue
 
@@ -107,7 +105,7 @@ Issue は、一度書いたら終わりの文書ではない。本文は、な�
 
 ## 構造化
 
-構造化 Issue には、二つの読み方がある。要求の側では、親の要件のどれをどの子が引き受けるかを見る（`Issue.Covered`）。作業の側では、同じ親子から Task の計画（`Issue.taskPlan`）を読み、各 Task の前提から順番を確かめる。
+構造化 Issue では、親の目的を子 Task にどう分けたかと、その作業をどの順番で進められるかを伝える。実装する人は親の本文から、自分が引き受ける子と、先に必要なものを確かめられる。
 
 ```
 親 Issue：なぜ（〇〇が使いづらい）
@@ -122,38 +120,7 @@ Issue は、一度書いたら終わりの文書ではない。本文は、な�
 - 親 Issue の本文では、子の順番を図（Mermaid など）で構造だけを示し、済んだか・Blocked かは書かない。状態を本文に書くと、二か所に書くことになり、どちらかが古くなる。
 - 親 Issue は、子の PR を親のブランチに集め、親の PR で振り返ってから main に入れる（[リポジトリ](../Repository/repository.md)・[PR](../PullRequest/pull-request.md)）。
 
-### 良い Issue の形
-
-要求の言葉で書けているかは要求の側で、一通りの実動作確認で確かめられるかは Task の側で見る。要求の Issue では、この二つが文書の既定の形（`Issue.GoodForm`）に合流する。
-
-縦に分けるか、横に分けるかの例：
-
-| | 横に分ける | 縦に分ける |
-| --- | --- | --- |
-| 例 | backend だけの Issue と、frontend だけの Issue | backend と、それを使う frontend を一つの Issue に |
-| 要件の言葉 | 内部の振る舞いになりがち | 要求の言葉で書ける |
-| 実動作確認 | 使う人の立場では確かめられない | e2e で確かめられる |
-| なぜとのつながり | 困りごとがどう解消するかが見えない | 満たせば困りごとの一部が解消する |
-| 承認 | 承認しても、要件が満たされたかは分からない | 承認の時点で判断できる |
-
-- 縦に分けると、変更は層をまたいで散らばる。ただ、要件に対しては、変更は一つの PR に固まっている。
-
-束ねる単位の目安：
-
-| 条件 | PR を作る人にとって | 承認する人にとって |
-| --- | --- | --- |
-| 変更が固まっている | 一度に作れる | 変更の表が短い |
-| 実動作確認がしやすい | 一通りの確認で分かる | 検証の表が短い |
-
-外れてよい理由の例（どれも、[開発者](../Developer/developer.md)たちがルールとソースを読む費用を下げる）：
-
-| 外れ方 | 読む費用をどう下げるか |
-| --- | --- |
-| 設計ルールの変更 | ルールを覚える費用と、ソースを読む費用の釣り合いを変える |
-| 共通の土台を先に作る | 同じ仕組みを機能ごとに作らずに済み、読むソースが減る |
-
-- こうした Issue の要件は、使う人から見た振る舞いを持たず、「ルールに適合する」といった命題になる。実動作での検証は、ビルドや CI になる。
-- なぜの節には、困りごとの代わりに、どの読む費用がどう下がるかを書く。承認者は、それが外れてよい理由として妥当かを判断する。
+- Task が既定の形から外れる理由を持つときは、「なぜ」の節で伝える。作業そのものを求める理由と、今回その単位や要件の言葉を選んだ理由は、読者がそれぞれを判断できるように書く。
 
 ## まだ定めていないこと
 

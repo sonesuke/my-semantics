@@ -17,5 +17,37 @@ generated: { by: "openai/codex", at: "2026-12-06T00:00:00Z" }
 ## Lean で読むもの
 
 - 作業の単位と計画：`Task`・`Task.Kind`・`Task.Plan`・`Task.changeRequest`・`Task.Refactoring`・`Issue.taskPlan`
-- 束ね方と順番：`Task.Bundled`・`Task.Precedes`
+- 作業の形と順番：`Task.Bundled`・`Task.GoodForm`・`Task.FormJustified`・`Task.formJustified_of_goodForm`・`Task.Precedes`
 - 状態：`Task.BlockedAt`・`Task.DoneAt`・`Task.doneAt_iff_of_refactoring`
+- 計画の健全さ：`Task.Plan.Covered`・`Task.Plan.StartableAt`・`Task.Plan.Acyclic`・`Task.Plan.PrerequisitesClosed`・`Task.Plan.ProgressingAt`・`Task.Plan.progressingAt_of_acyclic`・`Task.Plan.HealthyAt`・`Task.Plan.HealthyAt.exists_startable`
+
+## 作業の分け方
+
+縦に分けるか、横に分けるかの例：
+
+| | 横に分ける | 縦に分ける |
+| --- | --- | --- |
+| 例 | backend だけの Issue と、frontend だけの Issue | backend と、それを使う frontend を一つの Issue に |
+| 要件の言葉 | 内部の振る舞いになりがち | 要求の言葉で書ける |
+| 実動作確認 | 使う人の立場では確かめられない | e2e で確かめられる |
+| なぜとのつながり | 困りごとがどう解消するかが見えない | 満たせば困りごとの一部が解消する |
+| 承認 | 承認しても、要件が満たされたかは分からない | 承認の時点で判断できる |
+
+- 縦に分けると、変更は層をまたいで散らばる。ただ、要件に対しては、変更は一つの PR に固まっている。
+
+束ねる単位の目安：
+
+| 条件 | PR を作る人にとって | 承認する人にとって |
+| --- | --- | --- |
+| 変更が固まっている | 一度に作れる | 変更の表が短い |
+| 実動作確認がしやすい | 一通りの確認で分かる | 検証の表が短い |
+
+外れてよい理由の例（どれも、[開発者](../Developer/developer.md)たちがルールとソースを読む費用を下げる）：
+
+| 外れ方 | 読む費用をどう下げるか |
+| --- | --- |
+| 設計ルールの変更 | ルールを覚える費用と、ソースを読む費用の釣り合いを変える |
+| 共通の土台を先に作る | 同じ仕組みを機能ごとに作らずに済み、読むソースが減る |
+
+- こうした Task の要件は、使う人から見た振る舞いを持たず、「ルールに適合する」といった命題になる。実動作での検証は、ビルドや CI になる。
+- どの読む費用がどう下がるかを作業の理由として示すと、承認者は、既定の形から外れてよいかを判断できる。
