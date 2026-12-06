@@ -1,4 +1,4 @@
-import Knowledge.Development.Deviation.Model
+import Knowledge.Development.PullRequest.Model
 import Knowledge.Documentation.Model
 
 /-! # PRの承認者

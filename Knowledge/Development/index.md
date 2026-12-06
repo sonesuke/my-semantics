@@ -15,7 +15,7 @@
   - [PR](./PullRequest/pull-request.md) — 変更を引き受け、承認を求める。いつもの PR・親の PR・破棄の PR の選言で、入れ先へ取り込むか破棄するかを提案する。承認者が読む PR の文書も扱う
   - [リポジトリ](./Repository/repository.md) — ブランチの集まり。main も幹というブランチで、どのブランチも役割・分かれ元・出来事の履歴を持つ
 - 変更の流れを横断するもの
-  - [既定路線と逸脱](./Deviation/deviation.md) — PR の理由が正当化する、既定路線との差。見積もりとの比較と、見積もりを超えない PR の積み重ね
+  - [既定路線と逸脱](./Deviation/deviation.md) — 変更の理由が正当化する、既定路線との差。PR に限らない抽象の変更の上で定め、PR はそれを使う。見積もりとの比較と、見積もりを超えない変更の積み重ね
   - [リファクタリング](./Refactoring/refactoring.md) — 要件・振る舞い・ルールを変えず、区域のソースの費用を下げる活動。要求の PR の土台になる
 - [このモデルと GitHub](./GitHub/github.md) — このモデルを実現する GitHub との縦の境界。GitHub が実現しきれていないところ
 - [Requestor](./Requestor/requestor.md) — Issue の書き手。なぜを持ち、Issue の構造を健全に保ち、仕事をキックし続ける

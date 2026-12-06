@@ -1,6 +1,7 @@
 import Knowledge.Development.Artifact.Model
 import Knowledge.Development.Issue.Model
 import Knowledge.Development.Verification.Model
+import Knowledge.Development.Deviation.Model
 
 /-! # PRのモデル
 
@@ -8,7 +9,7 @@ PRは、足りない部分を書いていなければ作れない。レビュー
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Justification Admits Accepts)
+open Knowledge.Discipline (Justification Admits Accepts NoWorse NoWorseThan)
 open Knowledge.Documentation (Topic Diction Style)
 
 /-! ## CI -/
@@ -224,6 +225,75 @@ opaque PullRequest.Approval : PullRequest → Type
 
 /-- 承認されたPR -/
 abbrev PullRequest.Approved := (p : PullRequest) × PullRequest.Approval p
+
+/-! ## 既定路線と逸脱
+
+PR は、変更の一つ（`Change`）である。既定路線と、見積もりとの比較は、PR を変更として見て、逸脱の考え方（`Deviation/`）を当てる。
+既定路線で当てる変更要件は Issue の変更要件、区域は Issue の区域で、PR が引き受けた変更要件ではない。
+逸脱の個々の種類（範囲・検証・見積もり・ブランチ・写し・区域）は、PR が何をしたかという PR の性質なので、ここで集める。 -/
+
+/-- PR を変更として見たもの。作った時点と変更後の成果物、既定路線で当てる Issue の変更要件と区域、見積もりと、超えてよい理由。 -/
+def PullRequest.change (p : PullRequest) : Change :=
+  ⟨p.base, p.result, p.issue.changeRequest, p.issue.zone, p.body.estimate, p.body.implementationJustification⟩
+
+/-- PR の既定路線。PR を変更として見たときの既定路線（`Change.DefaultMinimalSource`）。 -/
+def PullRequest.DefaultMinimalSource (c : Developer) (p : PullRequest) (b : Artifact) : Prop :=
+  p.change.DefaultMinimalSource c b
+
+/-- PR の見積もりが正確（`Change.EstimateAccurate`）。 -/
+def PullRequest.EstimateAccurate (c : Developer) (p : PullRequest) : Prop :=
+  p.change.EstimateAccurate c
+
+/-- PR が見積もりを超える（`Change.OverEstimate`）。 -/
+def PullRequest.OverEstimate (c : Developer) (p : PullRequest) : Prop :=
+  p.change.OverEstimate c
+
+/-- PR の見積もりとの比較は、逸脱の段にある（`Change.admits_estimate`）。本文が超えてよい理由をいつも持つので、
+どのPRもこの規則を通り、理由を読むかは見積もりを超えたかで決まる（`PullRequest.deviations`）。 -/
+theorem PullRequest.admits_estimate (c : Developer) (p : PullRequest) :
+    Admits (NoWorseThan (Artifact.ruleSourceCost c) p.body.estimate p.result) (· = p.body.implementationJustification) :=
+  p.change.admits_estimate c
+
+/-- 見積もりが正確で見積もりを超えないPRは、既定路線より費用が大きくならない（程度、`Change.cost_le_default`）。
+範囲を変えていれば、既定路線より小さくなることもある。 -/
+theorem PullRequest.cost_le_default (c : Developer) (p : PullRequest)
+    (hacc : p.EstimateAccurate c) (hover : ¬p.OverEstimate c) :
+    ∀ b, p.DefaultMinimalSource c b → NoWorse (Artifact.ruleSourceCost c) p.result b :=
+  p.change.cost_le_default c hacc hover
+
+open Classical in
+/-- 逸脱。既定路線との差のうち、承認で理由を読まなければならないもの。逸脱の段の規則（範囲・検証・見積もり・ブランチ・写し・区域）の、
+満たさなかった規則に添えた理由の集まり。 -/
+noncomputable def PullRequest.deviations (c : Developer) (p : PullRequest) : List Justification :=
+  p.body.scope.justification.toList ++
+    p.body.verification.uncovered ++
+    (if p.OverEstimate c then [p.body.implementationJustification] else []) ++
+    p.body.branchDeviations.map (·.2) ++
+    p.body.copyDeviations.map (·.2) ++
+    p.body.zoneJustification.toList
+
+/-- PR が理由つきの写しを入れれば、PR の逸脱は空でない。そのため、PR の文書には逸脱の理由の節がある
+（`PullRequest.Describes.deviation_mem`）。 -/
+theorem PullRequest.deviations_ne_nil_of_copy (c : Developer) (p : PullRequest) {d : PullRequest.CopyDeviation}
+    (hd : d.Introduced p.base p.result) : p.deviations c ≠ [] := by
+  intro he
+  obtain ⟨j, hj⟩ := (p.body.copies d).resolve_left (Classical.not_not.mpr hd)
+  have hm : j ∈ p.deviations c := by
+    simp only [PullRequest.deviations, List.mem_append, List.mem_map]
+    exact .inl (.inr ⟨(d, j), hj, rfl⟩)
+  rw [he] at hm
+  cases hm
+
+/-- PR が区域の外に触れれば、PR の逸脱は空でない。そのため、PR の文書には逸脱の理由の節がある
+（`PullRequest.Describes.deviation_mem`）。 -/
+theorem PullRequest.deviations_ne_nil_of_outOfZone (c : Developer) (p : PullRequest) (h : p.OutOfZone) :
+    p.deviations c ≠ [] := by
+  intro he
+  obtain ⟨j, hj⟩ := PullRequest.zoneJustification_of_outOfZone h
+  have hm : j ∈ p.deviations c := by
+    simp [PullRequest.deviations, hj]
+  rw [he] at hm
+  cases hm
 
 /-! ## Issue の文書と共有する部品
 
