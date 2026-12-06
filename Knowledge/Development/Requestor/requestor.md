@@ -1,7 +1,7 @@
 ---
 type: concept
 title: Requestor
-description: Issue の書き手で、なぜ（要求の価値）を持つ。Issue の構造を健全に保ち、取りかかれる仕事をキックし続ける。PR のマージや Issue の書き換えのたびに確かめ、崩れていれば Issue を書き換えて直す。取りかかれる Issue がなければ、分解する・詰める・前提の Issue を立てることで作り出す。子を持つ Issue は、親の PR で振り返ってから閉じる。
+description: Issue の書き手で、なぜ（要求の価値）を持つ。PR のマージや Issue の書き換えのたびに Issue の構造を確かめて直し、取りかかれる仕事を作り出してキックし続ける。
 tags: [development, requestor, issue]
 sources:
   - resource: ./Model.lean
