@@ -1,5 +1,6 @@
 import Knowledge.Discipline.Justification.Model
 import Knowledge.Discipline.Model
+import Knowledge.DomainModeling.Model
 import Knowledge.Development.Requirement.Model
 import Knowledge.Development.Artifact.Model
 import Knowledge.Development.Verification.Model
