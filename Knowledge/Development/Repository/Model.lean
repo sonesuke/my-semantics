@@ -7,6 +7,8 @@ import Knowledge.Development.Developer.Deviation
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (Admits NoWorse Accepts)
+
 /-- リポジトリ状態。幹（main）と、幹でないブランチと、作られたすべての Issue と PR と、承認の記録を持つ。
 今の成果物も、Issue と PR の状態も持たず、履歴と承認から求める。状態を別に持つと、履歴と食い違い得るため。 -/
 structure Repository where
@@ -114,12 +116,13 @@ def Repository.Paired (s : Repository) : Prop :=
 /-- 決まりに従う。幹は main 一つで、どのブランチも決まりに従い、分かれ元から分かれている。
 いつもの PR は、入れ先のその時点の成果物から作られている。親の PR は、名前で引いた出し元のブランチに合っている。
 親 Issue と親のブランチは一つずつ対応し、親の PR は、応える親 Issue に対応するブランチを出し元とする。 -/
-def Repository.WellFormed (s : Repository) : Prop :=
-  s.main.role = .trunk ∧ s.main.WellFormed ∧
-    (∀ b ∈ s.branches, b.role ≠ .trunk ∧ b.WellFormed ∧ s.Forked b) ∧
-    (∀ p, .leaf p ∈ s.pullRequests → s.Based p) ∧
-    (∀ pp, .parent pp ∈ s.pullRequests → s.Sourced pp) ∧
-    s.Paired ∧ ∀ pp, .parent pp ∈ s.pullRequests → s.ParentBranch pp.issue pp.source
+def Repository.WellFormed : Repository → Prop :=
+  Accepts fun s =>
+    s.main.role = .trunk ∧ s.main.WellFormed ∧
+      (∀ b ∈ s.branches, b.role ≠ .trunk ∧ b.WellFormed ∧ s.Forked b) ∧
+      (∀ p, .leaf p ∈ s.pullRequests → s.Based p) ∧
+      (∀ pp, .parent pp ∈ s.pullRequests → s.Sourced pp) ∧
+      s.Paired ∧ ∀ pp, .parent pp ∈ s.pullRequests → s.ParentBranch pp.issue pp.source
 
 /-! ## ブランチの逸脱
 
@@ -149,9 +152,9 @@ theorem Repository.not_carries_offParent {s : Repository} {p : AnyPullRequest}
   rintro ⟨P, hP, c, hc, hi, hn⟩
   exact hn (h P hP c hc hi)
 
-/-- 理由を持つ。PR が運ぶブランチの逸脱には、どれも、その PR が理由を持つ。 -/
+/-- 理由を持つ。どのブランチの逸脱も、PR が運ばないか、その PR が理由を持つ（逸脱の段）。 -/
 def Repository.Justified (s : Repository) (p : AnyPullRequest) : Prop :=
-  ∀ d, s.Carries p d → ∃ j, (d, j) ∈ p.branchDeviations
+  ∀ d, Admits (¬s.Carries p d) fun j => (d, j) ∈ p.branchDeviations
 
 /-- 開いている PR は、どれも、運ぶブランチの逸脱の理由を持つ。承認者が、承認する前に理由を読めるようにするため。 -/
 def Repository.BranchJustified (s : Repository) : Prop :=
@@ -163,7 +166,7 @@ theorem Repository.Justified.deviations_ne_nil {s : Repository} {c : Developer} 
     {d : PullRequest.BranchDeviation} (h : s.Justified (.leaf p)) (hd : s.Carries (.leaf p) d) :
     p.deviations c ≠ [] := by
   intro he
-  obtain ⟨j, hj⟩ := h d hd
+  obtain ⟨j, hj⟩ := (h d).resolve_left (Classical.not_not.mpr hd)
   have hm : j ∈ p.deviations c := by
     simp only [PullRequest.deviations, List.mem_append, List.mem_map]
     exact .inl (.inr ⟨(d, j), hj, rfl⟩)
@@ -253,8 +256,8 @@ def Repository.artifact (s : Repository) : Artifact :=
   s.main.artifact
 
 /-- 一貫している -/
-def Repository.Consistent (s : Repository) : Prop :=
-  s.main.Consistent
+def Repository.Consistent : Repository → Prop :=
+  Accepts fun s => s.main.Consistent
 
 /-- 成果物 `a` から出来事を順に当てる間に、Issue `i` に応えて範囲を届けたいつもの PR をマージした。 -/
 def Artifact.ResolvesAlong (a : Artifact) (i : Issue) : List Branch.Event → Prop
@@ -298,8 +301,7 @@ theorem Repository.cost_le_default (c : Developer) (s : Repository)
     (h : ∀ p ∈ s.main.merged, p.1.EstimateAccurate c ∧ ¬p.1.OverEstimate c) :
     ∀ hs p es, s.main.history = hs ++ .merge (.change p) :: es →
       ∀ b, p.1.DefaultMinimalSource c b →
-        (s.main.start.replay (hs ++ [.merge (.change p)])).ruleSourceCost c ≤
-          b.ruleSourceCost c := by
+        NoWorse (Artifact.ruleSourceCost c) (s.main.start.replay (hs ++ [.merge (.change p)])) b := by
   intro hs p es he b hb
   rw [Artifact.replay_append_change]
   have hp : p ∈ s.main.merged := by

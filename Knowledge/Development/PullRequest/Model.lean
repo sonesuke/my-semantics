@@ -8,6 +8,8 @@ PRは、足りない部分を書いていなければ作れない。レビュー
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (Justification Admits)
+
 /-! ## CI -/
 
 /-- CI結果。CIは自動で走るので、その結果は観測されたものとして証拠に使ってよい。 -/
@@ -17,16 +19,12 @@ structure PullRequest.CI where
 
 /-! ## 範囲 -/
 
-/-- 範囲。このPRが引き受ける変更要件。Issueのとおりか、変えたか。
+/-- 範囲。このPRが引き受ける変更要件。Issueのとおりであるか、変えた理由を持つ（逸脱の段）。
 変えたなら、変えた変更要件と、なぜ変えたかの理由を持つ。変更要件の理由は「なぜこの変更をするか」のままにする。 -/
-inductive PullRequest.Scope where
-  | asIssued                                                               -- Issueのとおり
-  | rescoped (changeRequest : Artifact.ChangeRequest) (j : Justification)  -- 変えた変更要件と、変えた理由
-
-/-- 範囲の変更要件 -/
-def PullRequest.Scope.changeRequest (issue : Issue) : PullRequest.Scope → Artifact.ChangeRequest
-  | .asIssued => issue.changeRequest
-  | .rescoped cr _ => cr
+structure PullRequest.Scope (issue : Issue) where
+  changeRequest : Artifact.ChangeRequest                                          -- 引き受けた変更要件
+  justification : Option Justification                                            -- 変えた理由
+  admits : Admits (changeRequest = issue.changeRequest) (justification = some ·)  -- Issueのとおりか、変えた理由を持つ
 
 /-! ## ブランチの逸脱 -/
 
@@ -61,14 +59,14 @@ CI結果 `ci` にも依存し、検証ではCI結果を書き写さずに証拠�
 見積もりは既定路線のルールとソースの費用で、既定路線のソースはないので提案者が見積もる。 -/
 structure PullRequest.Body (issue : Issue) (base : Artifact) (fs : Artifact.Files)
     (ci : PullRequest.CI) where
-  scope : PullRequest.Scope                                                                 -- 範囲
-  verification : Verification ⟨base, (scope.changeRequest issue).apply base fs⟩ ci.results  -- 検証
+  scope : PullRequest.Scope issue                                                           -- 範囲
+  verification : Verification ⟨base, scope.changeRequest.apply base fs⟩ ci.results  -- 検証
   estimate : Nat                                                                            -- 既定路線の費用の見積もり
   implementationJustification : Justification                                               -- 費用が見積もりを超えてよい理由
   branchDeviations : List (PullRequest.BranchDeviation × Justification)                     -- ブランチの逸脱と、その理由
   copyDeviations : List (PullRequest.CopyDeviation × Justification)                         -- 写しの逸脱と、その時点の理由
   copies : ∀ d : PullRequest.CopyDeviation,                                                -- 入れた理由つきの写しは、どれも理由を持つ
-    d.Introduced base ((scope.changeRequest issue).apply base fs) → ∃ j, (d, j) ∈ copyDeviations
+    Admits (¬d.Introduced base (scope.changeRequest.apply base fs)) fun j => (d, j) ∈ copyDeviations
 
 /-- 要約。本文に依存させ、その本文の要約でしかあり得ないようにする。 -/
 opaque PullRequest.Summary {issue : Issue} {base : Artifact} {fs : Artifact.Files}
@@ -92,7 +90,7 @@ structure PullRequest where
 
 /-- 引き受けた変更要件 -/
 def PullRequest.changeRequest (p : PullRequest) : Artifact.ChangeRequest :=
-  p.body.scope.changeRequest p.issue
+  p.body.scope.changeRequest
 
 /-- 変更後の成果物 -/
 def PullRequest.result (p : PullRequest) : Artifact :=
@@ -106,9 +104,9 @@ def PullRequest.artifactDiff (p : PullRequest) : Artifact.Diff :=
 def PullRequest.Applicable (p : PullRequest) (a : Artifact) : Prop :=
   p.base = a
 
-/-- 範囲を変えた -/
+/-- 範囲を変えた。引き受けた変更要件が、Issueの変更要件と違う。 -/
 def PullRequest.Rescoped (p : PullRequest) : Prop :=
-  p.body.scope ≠ .asIssued
+  p.changeRequest ≠ p.issue.changeRequest
 
 /-- 届ける。範囲を実現する。 -/
 def PullRequest.Delivers (p : PullRequest) : Prop :=
@@ -124,9 +122,8 @@ def PullRequest.Resolves (p : PullRequest) : Prop :=
 /-- 範囲を変えていなければ、届けることと解決することは一致する。 -/
 theorem PullRequest.delivers_iff_resolves (p : PullRequest) (h : ¬p.Rescoped) :
     p.Delivers ↔ p.Resolves := by
-  have hs : p.body.scope = .asIssued := Classical.not_not.mp h
-  simp [PullRequest.Delivers, PullRequest.Resolves, PullRequest.result, PullRequest.changeRequest,
-    Artifact.ChangeRequest.apply, PullRequest.Scope.changeRequest, hs]
+  have hs : p.changeRequest = p.issue.changeRequest := Classical.not_not.mp h
+  simp [PullRequest.Delivers, PullRequest.Resolves, PullRequest.result, Artifact.ChangeRequest.apply, hs]
 
 /-- 届けるなら、引き受けた変更要件の提案する要件は、変更後の成果物で成り立つ。 -/
 theorem PullRequest.Delivers.proposed_holds {p : PullRequest} (h : p.Delivers)
@@ -174,10 +171,9 @@ theorem PullRequest.mem_covered_or_uncovered (p : PullRequest) {q : Proposition}
 /-- 範囲を変えていなければ、引き受けなかった要件も、足した要件もない。 -/
 theorem PullRequest.uncovered_added_nil (p : PullRequest) (h : ¬p.Rescoped) :
     p.uncoveredAtoms = [] ∧ p.addedAtoms = [] := by
-  have hs : p.body.scope = .asIssued := Classical.not_not.mp h
+  have hs : p.changeRequest = p.issue.changeRequest := Classical.not_not.mp h
   have he : p.scopeAtoms = p.issue.atoms := by
-    simp [PullRequest.scopeAtoms, Issue.atoms, PullRequest.changeRequest,
-      PullRequest.Scope.changeRequest, Issue.requirements, hs]
+    simp [PullRequest.scopeAtoms, Issue.atoms, Issue.requirements, hs]
   constructor
   · simp [PullRequest.uncoveredAtoms, he]
   · simp [PullRequest.addedAtoms, he]

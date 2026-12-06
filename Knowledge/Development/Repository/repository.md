@@ -78,7 +78,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ### 決まり
 
-ブランチは、次の決まりに従う（`Branch.WellFormed`）。リポジトリは、幹が main 一つで、どのブランチも決まりに従い、分かれ元から分かれていることを求める（`Repository.WellFormed`）。PR の側の決まり（`Repository.Based`・`Repository.Sourced`）と、親 Issue と親のブランチの対応（`Repository.Paired`）も、ここに含める。
+ブランチは、次の決まりに従う（`Branch.WellFormed`）。リポジトリは、幹が main 一つで、どのブランチも決まりに従い、分かれ元から分かれていることを求める（`Repository.WellFormed`）。PR の側の決まり（`Repository.Based`・`Repository.Sourced`）と、親 Issue と親のブランチの対応（`Repository.Paired`）も、ここに含める。これらの決まりと一貫していること（`Branch.Consistent`・`Repository.Consistent`）は条件の段（`Accepts`、[規則の強さ](../../Discipline/discipline.md)）にあり、理由を書いても外れられない。決まりから外れることに理由があるものは、下の「ブランチの逸脱」として逸脱の段に置く。
 
 | 決まり | 中身 |
 | --- | --- |
@@ -111,7 +111,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 作業ブランチが子の PR を受ける（`intoWork`） | 作業ブランチに、さらに子の PR を入れる | 入れ先が作業ブランチの PR |
 | 親のブランチへ入れない（`offParent`） | 親のブランチを持たず、子の PR を main へ直接入れる | 子の Issue に応え、入れ先が、その親 Issue の親のブランチでない PR |
 
-- どれも、それを運ぶ PR の逸脱として理由を持つ（`Repository.Justified`）。開いている PR は、どれも理由を持たなければならない（`Repository.BranchJustified`）。承認者が、承認する前に理由を読めるようにするためである。
+- どれも、PR が運ばないか、それを運ぶ PR の逸脱として理由を持つ（`Repository.Justified`。逸脱＋理由の段、`Admits`、[規則の強さ](../../Discipline/discipline.md)）。開いている PR は、どれも理由を持たなければならない（`Repository.BranchJustified`）。承認者が、承認する前に理由を読めるようにするためである。
 - 分かれ元以外から取り込むのは PR を伴わないアップデートなので、そのブランチを上へ入れる PR が負う。
 - いつもの PR がブランチの逸脱を運び、理由を持てば、PR の逸脱は空でない（`Repository.Justified.deviations_ne_nil`）。そのため、PR の文書には逸脱の理由の節がある（[PR](../PullRequest/pull-request.md)）。
 

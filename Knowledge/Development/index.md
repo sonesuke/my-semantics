@@ -9,7 +9,6 @@
 - 土台
   - [要件](./Requirement/requirement.md) — 成果物が満たすべき条件。提案され、取り込まれ、一部はリジェクトされる
   - [成果物](./Artifact/artifact.md) — 変更の対象。取り込まれた要件・振る舞い・ファイル（ドキュメント・ソース・それ以外）・設計ルールと、その変更要件。正しさ・適合・SSoT
-  - [理由](./Justification/justification.md) — 承認で受け入れられるかが判断される、妥当さの説明
   - [検証](./Verification/verification.md) — 変更後の要件・振る舞い・ルールを確かめたか、確かめない理由
 - 変更の流れ
   - [Issue](./Issue/issue.md) — 変更要件を持ち、変更を求める
@@ -19,3 +18,5 @@
 - [開発者](./Developer/developer.md) — これからソースを読む人。ルールとソースの費用、既定路線と逸脱、積み重ね
 
 PR の文書は、文章の知識（[Documentation](../Documentation/index.md)）の考え方を PR に当てはめたものである。
+
+開発の規則は、規則の強さ（[Discipline](../Discipline/index.md)）の段で定める。逸脱に添える[理由](../Discipline/Justification/justification.md)も、そこに置く。

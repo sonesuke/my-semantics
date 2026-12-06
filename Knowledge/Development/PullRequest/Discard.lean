@@ -7,6 +7,8 @@ import Knowledge.Development.PullRequest.Genre
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (Justification)
+
 open Knowledge.Documentation
 
 /-- 破棄の PR。出し元のブランチを、入れ先へ取り込まずに閉じることを提案する。 -/

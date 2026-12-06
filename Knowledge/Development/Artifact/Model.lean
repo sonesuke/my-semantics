@@ -1,4 +1,4 @@
-import Knowledge.Development.Justification.Model
+import Knowledge.Discipline.Model
 import Knowledge.Development.Requirement.Model
 import Knowledge.Documentation.Document.Model
 import Knowledge.Documentation.Map.Model
@@ -8,6 +8,8 @@ import Knowledge.Documentation.Map.Model
 成果物は、リポジトリの断面（ある時点のブランチの中身）として扱う。 -/
 
 namespace Knowledge.Development
+
+open Knowledge.Discipline (Justification Admits Accepts)
 
 open Knowledge.Documentation (Document Block Map)
 
@@ -153,13 +155,14 @@ def Requirement.Holds (r : Requirement) (a : Artifact) : Prop :=
   ∀ p ∈ r.atoms, p.Holds a
 
 /-- 正しい。どの要件も成果物で成り立ち、どの振る舞いも実装全体（ソースのコード全体）が実現する。 -/
-def Artifact.Correct (a : Artifact) : Prop :=
-  (∀ r ∈ a.requirements, r.Holds a) ∧
-    ∀ b ∈ a.behaviors, b.RealizedBy a.code
+def Artifact.Correct : Artifact → Prop :=
+  Accepts fun a =>
+    (∀ r ∈ a.requirements, r.Holds a) ∧
+      ∀ b ∈ a.behaviors, b.RealizedBy a.code
 
 /-- 適合する。どのソースも（コードもコメントも）、すべての設計ルールに適合する。 -/
-def Artifact.Conforms (a : Artifact) : Prop :=
-  ∀ r ∈ a.rules, ∀ s ∈ a.sources, r.ConformedBy s
+def Artifact.Conforms : Artifact → Prop :=
+  Accepts fun a => ∀ r ∈ a.rules, ∀ s ∈ a.sources, r.ConformedBy s
 
 /-! ## SSoT
 
@@ -185,15 +188,13 @@ def Artifact.SyncedCopy (a : Artifact) (o c : Place) : Prop :=
 def Artifact.JustifiedCopy (a : Artifact) (o c : Place) : Prop :=
   o ∈ a.places ∧ c ∈ a.places ∧ ∃ j, c.Cites o j
 
-/-- 写し。`c` は `o` の、ずれない写しか、理由つきの写しである。 -/
-def Artifact.Copy (a : Artifact) (o c : Place) : Prop :=
-  a.SyncedCopy o c ∨ a.JustifiedCopy o c
-
-/-- SSoT に従う。同じ事実を持つ二つの置き場所が、同じものか、一方が他方の写しである。
+/-- SSoT に従う。同じ事実を持つ二つの置き場所が、同じものか、一方が他方のずれない写しであるか、
+一方が他方の理由つきの写しとして、そうあり続ける理由を持つ（逸脱の段）。
 同じ中身のファイルが二つあっても別の置き場所なので、置き場所は値ではなく、断面の中の位置で比べる。 -/
 def Artifact.SingleSource (a : Artifact) : Prop :=
   ∀ (i j : Fin a.places.length) (f : Fact), a.places[i].Has f → a.places[j].Has f →
-    i = j ∨ a.Copy a.places[i] a.places[j] ∨ a.Copy a.places[j] a.places[i]
+    Admits (i = j ∨ a.SyncedCopy a.places[i] a.places[j] ∨ a.SyncedCopy a.places[j] a.places[i])
+      fun r => a.places[j].Cites a.places[i] r ∨ a.places[i].Cites a.places[j] r
 
 /-- 逸脱がなければ（理由つきの写しがなければ）、SSoT に従う断面では、同じ事実を持つ二つの置き場所は、
 同じものか、一方が他方のずれない写しである。 -/
@@ -201,10 +202,10 @@ theorem Artifact.SingleSource.synced_of_no_justified {a : Artifact} (h : a.Singl
     (hn : ∀ o c, ¬a.JustifiedCopy o c) (i j : Fin a.places.length) (f : Fact)
     (hi : a.places[i].Has f) (hj : a.places[j].Has f) :
     i = j ∨ a.SyncedCopy a.places[i] a.places[j] ∨ a.SyncedCopy a.places[j] a.places[i] := by
-  rcases h i j f hi hj with he | hc | hc
-  · exact .inl he
-  · exact .inr (.inl (hc.resolve_right (hn _ _)))
-  · exact .inr (.inr (hc.resolve_right (hn _ _)))
+  rcases h i j f hi hj with hp | ⟨r, hr | hr⟩
+  · exact hp
+  · exact absurd ⟨List.getElem_mem _, List.getElem_mem _, r, hr⟩ (hn _ _)
+  · exact absurd ⟨List.getElem_mem _, List.getElem_mem _, r, hr⟩ (hn _ _)
 
 /-! ## よく構造化されていること
 

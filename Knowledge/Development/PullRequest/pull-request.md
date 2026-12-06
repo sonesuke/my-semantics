@@ -28,7 +28,7 @@ PR は、出し元を入れ先へ取り込むか、破棄するかを提案す�
 
 ## 範囲
 
-範囲（`PullRequest.Scope`）は、Issue のとおりか、変えたかのどちらか。変えたなら、変えた変更要件と、変えた理由を持つ。範囲を変えたのに理由を書かない PR は作れない。
+範囲（`PullRequest.Scope`）は、引き受けた変更要件を持ち、それが Issue のとおりか、変えた理由を持つ（逸脱＋理由の段、`Admits`、[規則の強さ](../../Discipline/discipline.md)）。範囲を変えたのに理由を書かない PR は作れない。範囲を変えた（`PullRequest.Rescoped`）とは、引き受けた変更要件が Issue の変更要件と違うことである。
 
 範囲の表の行は、Issue の要件一つ（葉の命題。`Issue.atoms`）ずつである（[Issue](../Issue/issue.md)）。範囲の要件一つずつ（`PullRequest.scopeAtoms`：引き受けた変更要件の提案する要件の葉）と比べる。
 
@@ -217,7 +217,7 @@ PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応え�
 理由つきの写し（`Artifact.JustifiedCopy`、[成果物](../Artifact/artifact.md)）は逸脱であり、逸脱は承認で理由を読まれなければならない。
 
 - PR の結果の断面に、作った時点の断面になかった理由つきの写しがあれば（`PullRequest.CopyDeviation.Introduced`）、それは PR の逸脱（`PullRequest.CopyDeviation`）である。
-- 本文は、写しの逸脱と、その時点の理由を持つ（`PullRequest.Body.copyDeviations`）。入れた理由つきの写しは結果の断面から決まるので、どれにも理由を持たせ（`PullRequest.Body.copies`）、書かずに済ませられないようにする。
+- 本文は、写しの逸脱と、その時点の理由を持つ（`PullRequest.Body.copyDeviations`）。入れた理由つきの写しは結果の断面から決まるので、どの写しの逸脱も、入れていないか、理由を持つ（`PullRequest.Body.copies`、`Admits`）。書かずに済ませられないようにする。
 - 写しのそばの理由は「そうあり続ける理由」、PR の理由は「その時点の理由」で、二つは別の事実である。
 - 写しの逸脱の理由は、逸脱（`PullRequest.deviations`）に加わる。承認者の問いに「なぜ写しを置いてよいのか」が加わり、逸脱の理由の節で答える。
 - PR が理由つきの写しを入れれば、逸脱は空でない（`PullRequest.deviations_ne_nil_of_copy`）。そのため、PR の文書には逸脱の理由の節がある。
