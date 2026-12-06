@@ -26,6 +26,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
   - ブランチの逸脱：`Repository.Carries`・`Repository.Justified`・`Repository.BranchJustified`
   - 承認の実行と PR の一生：`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`
   - main から求めるもの：`Repository.artifact`・`Repository.Consistent`・`Repository.Resolved`・`Repository.OpenIssue`
+  - Task のマージの記録：`Repository.RefactoringMerged`
   - 費用：`Repository.cost_le_default`
 
 ## ブランチの役割の使い分け

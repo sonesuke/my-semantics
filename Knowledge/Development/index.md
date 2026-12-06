@@ -13,5 +13,6 @@
 - [リファクタリング](./Refactoring/refactoring.md)
 - [リポジトリ](./Repository/repository.md)
 - [Requestor](./Requestor/requestor.md)
+- [Task](./Task/task.md)
 - [要件](./Requirement/requirement.md)
 - [検証](./Verification/verification.md)

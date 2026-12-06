@@ -1,7 +1,7 @@
 ---
 type: concept
 title: Issue
-description: 変更を求めるもの。要求の Issue とリファクタリングの Issue の種類がある。なぜこの変更を求めるか（困りごと）から始まり、満たされたかを判断できる変更要件へと詰められていく。実装する人と PR の承認者が読み、PR は承認の時点の Issue に応える。
+description: 要求と、それに応える Task を実装する人と承認者に伝える文書。構造化 Issue は、要求の分け方と、子 Task の連なりを表す。
 tags: [development, issue, requirement]
 sources:
   - resource: ./Model.lean
@@ -13,15 +13,15 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 # Issue
 
-Issue（`Issue`）は、変更を求めるもの。ファイルの変更は持たない。ファイルの変更は PR が持つ（[PR](../PullRequest/pull-request.md)）。Issue の書き手は [Requestor](../Requestor/requestor.md)、読者は実装する人（[開発者](../Developer/developer.md)）と PR の承認者である。
+Issue は、[成果物](../Artifact/artifact.md)に何をなぜ求めるかと、それを進める [Task](../Task/task.md) を伝える文書である。書き手は [Requestor](../Requestor/requestor.md)、読者は実装する人（[開発者](../Developer/developer.md)）と PR の承認者である。ファイルの変更は [PR](../PullRequest/pull-request.md) が持つ。
 
 このページは、良い Issue の形を述べる。そのうち、要件の構造・詰め終わった Issue・親子と順番・良い親 Issue・本文の形・良い Issue の形はモデルにあり、それ以外（詰め方）は説明にとどめている。本文とコメントの使い分けは、GitHub の機能の使い方なので、[このモデルと GitHub](../GitHub/github.md) で述べる。
 
 ## Lean で読むもの
 
 - `Model.lean`（Issue そのもの）
-  - Issue：`Issue.Kind`・`Issue`・`Issue.changeRequest`・`Issue.Refactoring`・`Issue.requirements`・`Issue.atoms`・`Issue.Refined`・`Issue.requirements_hold_of_atoms`
-  - 親子：`Issue.Leaf`・`Issue.Covered`・`Issue.requirements_hold_of_children`
+  - Issue：`Issue`・`Issue.task`・`Issue.changeRequest`・`Issue.Refactoring`・`Issue.requirements`・`Issue.atoms`・`Issue.Refined`・`Issue.requirements_hold_of_atoms`
+  - 親子：`Issue.taskPlan`・`Issue.taskPlan_children`・`Issue.Leaf`・`Issue.Covered`・`Issue.requirements_hold_of_children`
   - 順番と状態：`Issue.Precedes`・`Issue.DoneAt`・`Issue.BlockedAt`・`Issue.blockedAt_of_precedes`・`Issue.StartableAt`
   - 良い親 Issue：`Issue.ProgressingAt`・`Issue.Acyclic`・`Issue.PrerequisitesClosed`・`Issue.progressingAt_of_acyclic`・`Issue.HealthyAt`・`Issue.HealthyAt.exists_startable`
   - 良い Issue の形：`Issue.RequestWorded`・`Issue.Bundled`・`Issue.GoodForm`・`Issue.FormJustified`・`Issue.formJustified_of_goodForm`
@@ -31,7 +31,7 @@ Issue（`Issue`）は、変更を求めるもの。ファイルの変更は持�
 
 ## 要求の Issue とリファクタリングの Issue
 
-| | 要求の Issue（`Issue.Kind.request`） | リファクタリングの Issue（`Issue.Kind.refactoring`） |
+| | 要求の Issue（`Task.Kind.request`） | リファクタリングの Issue（`Task.Kind.refactoring`） |
 | --- | --- | --- |
 | 持つもの | 変更要件（なぜを含む）と区域 | なぜ（区域の読む費用が高いこと）と区域 |
 | 縛り | 要件が成り立つ | 要件・振る舞い・ルールを変えない（`PullRequest.Keeps`、条件の段） |
@@ -107,7 +107,7 @@ Issue は、一度書いたら終わりの文書ではない。本文は、な�
 
 ## 構造化
 
-Issue は、親子に分かれることがある。要件の木のある節目で、Issue を切ったものと言える。
+構造化 Issue には、二つの読み方がある。要求の側では、親の要件のどれをどの子が引き受けるかを見る（`Issue.Covered`）。作業の側では、同じ親子から Task の計画（`Issue.taskPlan`）を読み、各 Task の前提から順番を確かめる。
 
 ```
 親 Issue：なぜ（〇〇が使いづらい）
@@ -116,7 +116,7 @@ Issue は、親子に分かれることがある。要件の木のある節目�
 ```
 
 - 子 Issue のなぜは、親の要件と、この要件を満たせば親にどう効くか。
-- 順番は、Issue どうしに直接張らず、前提とする要件から導く。済んだ・Blocked・仕掛り可能は、成果物が変わるたびに変わるので、本文には書かず、導く。GitHub では、sub-issue の開閉と blocked by がこれに当たる（[このモデルと GitHub](../GitHub/github.md)）。
+- 順番は、Task が前提とする要件から導く。済んだ・Blocked・仕掛り可能は、今の成果物とマージの記録から導く。GitHub では、sub-issue の開閉と blocked by がこれに当たる（[このモデルと GitHub](../GitHub/github.md)）。
 - 子の順番に循環があれば、互いに前提にしているので、一つの Issue に束ねるべきだった。
 - 良い親 Issue であることは、一度満たせば終わりではない。PR のマージや Issue の書き換えのたびに確かめ、崩れていれば構造を直す。これは [Requestor](../Requestor/requestor.md) の務めである。
 - 親 Issue の本文では、子の順番を図（Mermaid など）で構造だけを示し、済んだか・Blocked かは書かない。状態を本文に書くと、二か所に書くことになり、どちらかが古くなる。
@@ -124,7 +124,7 @@ Issue は、親子に分かれることがある。要件の木のある節目�
 
 ### 良い Issue の形
 
-要求の Issue の既定の形（`Issue.GoodForm`）は、要求の言葉で書き（`Issue.RequestWorded`）、一通りの実動作確認で確かめられる単位に束ねる（`Issue.Bundled`）ことである。この形から外れるには理由が要る（`Issue.FormJustified`）。リファクタリングの Issue は要件を持たない別の種類なので、この形を問わない。
+要求の言葉で書けているかは要求の側で、一通りの実動作確認で確かめられるかは Task の側で見る。要求の Issue では、この二つが文書の既定の形（`Issue.GoodForm`）に合流する。
 
 縦に分けるか、横に分けるかの例：
 

@@ -17,17 +17,17 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 # PR
 
-PR（`PullRequest`）は、[Issue](../Issue/issue.md) に応えて、作った時点の成果物に対するファイルの変更と範囲を持ち、入れ先への取り込みか破棄を提案して、承認を求める。PR の書き手は[開発者](../Developer/developer.md)、読者は承認者である。PR は、承認者が読む文書として書く（[情報伝達](../../Documentation/documentation.md)の考え方を当てはめる）。
+PR（`PullRequest`）は、[Issue](../Issue/issue.md) が伝える [Task](../Task/task.md) を引き受け、作った時点の成果物に対するファイルの変更と範囲を持ち、入れ先への取り込みか破棄を提案して、承認を求める。PR の書き手は[開発者](../Developer/developer.md)、読者は承認者である。PR は、承認者が読む文書として書く（[情報伝達](../../Documentation/documentation.md)の考え方を当てはめる）。
 
 ## Lean で読むもの
 
 - `Model.lean`（PR そのもの）
   - 本文の部品：`PullRequest.CI`・`PullRequest.Scope`・`PullRequest.BranchDeviation`・`PullRequest.CopyDeviation`・`PullRequest.Body.OutOfZone`
-  - 本文と PR：`PullRequest.Body`・`PullRequest.Summary`・`PullRequest`・`PullRequest.result`・`PullRequest.Rescoped`・`PullRequest.OutOfZone`・`PullRequest.Delivers`・`PullRequest.Resolves`・`PullRequest.Keeps`
+  - 本文と PR：`PullRequest.Body`・`PullRequest.Summary`・`PullRequest`・`PullRequest.task`・`PullRequest.result`・`PullRequest.Rescoped`・`PullRequest.OutOfZone`・`PullRequest.Delivers`・`PullRequest.Resolves`・`PullRequest.Keeps`
   - 範囲と Issue の要件一つずつ：`PullRequest.scopeAtoms`・`PullRequest.coveredAtoms`・`PullRequest.uncoveredAtoms`・`PullRequest.addedAtoms`・`PullRequest.Proposal`・`PullRequest.Approval`
   - 既定路線と逸脱：`PullRequest.change`・`PullRequest.DefaultMinimalSource`・`PullRequest.EstimateAccurate`・`PullRequest.OverEstimate`・`PullRequest.cost_le_default`・`PullRequest.deviations`
   - Issue の文書と共有する部品：`PullRequest.Approver.Question.requested`・`PullRequest.NumbersShown`
-  - 破棄の PR・親の PR・選言：`DiscardPullRequest`・`ParentPullRequest`・`AnyPullRequest`
+  - 破棄の PR・親の PR・選言：`DiscardPullRequest`・`ParentPullRequest`・`ParentPullRequest.task`・`AnyPullRequest`・`AnyPullRequest.task?`
 - `Approver.lean`（承認者）：`PullRequest.Approver.Question.*`・`PullRequest.Approver.parts`・`PullRequest.approver`・`PullRequest.ReadsAsApprover`・`PullRequest.approvalCost`・`PullRequest.roi`・`PullRequest.roi_pos`
 - `Genre.lean`（文書の種類）：`PullRequest.Move.*`・`PullRequest.genre`
 - `Writer.lean`（書き手）：`PullRequest.Describes`・`PullRequest.writer` と、`PullRequest.Describes.deviation_mem`・`fulfilled`・`fulfills`・`approvalCost_of_deviation`

@@ -58,6 +58,12 @@ def Repo.closedBy (g : Repo) (m : Merge) : List Nat :=
 
 見出しはこのモデルの言葉、本文は GitHub の言葉。 -/
 
+/-- 構造化 Issue の子を、GitHub の sub-issue で表す。
+`number` は、各 Issue に対応する GitHub の番号。sub-issue の表示順で Task の前提は定めない。 -/
+def Repo.RepresentsChildren (g : Repo) (number : Development.Issue → Nat) (i : Development.Issue) : Prop :=
+  ∃ parent ∈ g.issues, parent.number = number i ∧
+    ∀ n, n ∈ parent.subIssues ↔ ∃ child ∈ i.children, number child = n
+
 /-- 解決された（`Repository.Resolved`）。GitHub では、Issue が閉じている。 -/
 def Resolved (g : Repo) (n : Nat) : Prop :=
   g.Closed n

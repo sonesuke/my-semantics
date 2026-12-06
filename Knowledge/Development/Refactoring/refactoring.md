@@ -11,7 +11,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 # リファクタリング
 
-リファクタリングは、[開発者](../Developer/developer.md)が払うルールとソースの費用を下げる活動である。費用を下げる仕事は、二つに分かれる。要求の PR は変更の周り（Issue の区域の中）を整え、リファクタリングは変更と関係ない場所まで含めて、区域のソースを組み替える。リファクタリングの Issue（`Issue.Kind.refactoring`）は Issue の種類なので、[Issue](../Issue/issue.md) で述べる。
+リファクタリングは、[開発者](../Developer/developer.md)が払うルールとソースの費用を下げる活動である。費用を下げる仕事は、二つに分かれる。要求の PR は変更の周り（Issue の区域の中）を整え、リファクタリングは変更と関係ない場所まで含めて、区域のソースを組み替える。リファクタリングの Issue（`Task.Kind.refactoring`）は、要求を持たない [Task](../Task/task.md) を伝える。
 
 ## Lean で読むもの
 

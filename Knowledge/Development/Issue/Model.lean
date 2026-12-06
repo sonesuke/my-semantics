@@ -1,48 +1,45 @@
-import Knowledge.Development.Artifact.Model
-import Knowledge.Development.Verification.Model
-import Knowledge.DomainModeling.Model
+import Knowledge.Development.Task.Model
 
-/-! # Issueのモデル -/
+/-! # Issue のモデル -/
 
 namespace Knowledge.Development
 
 open Knowledge.Discipline (Justification Admits)
 
-/-- Issue の種類。要求の Issue は、変更要件を持つ。リファクタリングの Issue は、なぜ（区域の読む費用が高いこと）だけを持ち、
-変更要件を持たない。リファクタリングが目指すのは読む費用が下がることで、これは程度なので、要件（条件）にすると程度に線を引くことになる。
-また、要件・振る舞い・ルールのどれも変えないので、変更要件の中身がない。 -/
-inductive Issue.Kind where
-  | request (changeRequest : Artifact.ChangeRequest)  -- 要求の Issue（変更要件）
-  | refactoring (justification : Justification)       -- リファクタリングの Issue（なぜ）
-
-/-- Issue。親子に分かれることがあり、子の Issue は、親の要件の一部を引き受ける。
-前提とする要件は、作った時点の成果物が取り込んでいなければならない要件。子どうしの順番は、Issue どうしに直接張らず、
-ここから導く。
-区域は、Issue を書く人が渡す、触れてよい場所（地図の節の並び）。PR が整えるのは区域の中までで、区域の外に触れるなら理由が要る。 -/
+/-- Issue は、要求と、それに応える作業を伝える文書である。要求は Task の目的として参照し、
+子 Issue は親の要件の一部と、その実現に要る Task を引き受ける。
+リファクタリングでは、要求の代わりに、なぜ読む費用を下げるのかを伝える。 -/
 structure Issue where
-  kind : Issue.Kind                       -- 種類（要求の Issue なら変更要件、リファクタリングの Issue ならなぜ）
-  prerequisites : List Requirement        -- 前提とする要件
-  children : List Issue                   -- 子の Issue
-  zone : InformationArchitecture.Map.Zone           -- 区域（触れてよい場所）
-  formReason : Option Justification := none       -- 良い Issue の形から外れてよい理由（`Issue.FormJustified`）
+  task : Task           -- この Issue が伝える作業
+  children : List Issue -- 子の作業を伝える Issue
+  formReason : Option Justification := none  -- 良い形から外れてよい理由（`Issue.FormJustified`）
 
-/-- Issue の変更要件。要求の Issue なら、持っている変更要件。リファクタリングの Issue なら、何も変えない変更要件
-（`Artifact.ChangeRequest.keep`）で、なぜだけを持つ。リファクタリングの縛り（要件・振る舞い・ルールを変えない）は、
-この変更要件をそのまま当てることとして表れる。 -/
-def Issue.changeRequest (i : Issue) : Artifact.ChangeRequest :=
-  match i.kind with
-  | .request cr => cr
-  | .refactoring j => Artifact.ChangeRequest.keep j
+/-- 構造化 Issue が表す Task の計画。分け方と各節の作業は、Issue から一度だけ読み取る。 -/
+def Issue.taskPlan : Issue → Task.Plan
+  | ⟨task, children, _⟩ => ⟨task, children.map Issue.taskPlan⟩
 
-/-- リファクタリングの Issue である。 -/
-def Issue.Refactoring (i : Issue) : Prop :=
-  ∃ j, i.kind = .refactoring j
+/-- 子の計画は、子 Issue ごとの計画である。 -/
+theorem Issue.taskPlan_children (i : Issue) :
+    i.taskPlan.children = i.children.map Issue.taskPlan := by
+  cases i
+  simp [Issue.taskPlan]
+
+/-- Issue が表す Task の前提。 -/
+def Issue.prerequisites (i : Issue) : List Requirement := i.task.prerequisites
+
+/-- Issue が表す Task で触れてよい区域。 -/
+def Issue.zone (i : Issue) : InformationArchitecture.Map.Zone := i.task.zone
+
+/-- Issue が表す Task の変更要件。 -/
+def Issue.changeRequest (i : Issue) : Artifact.ChangeRequest := i.task.changeRequest
+
+/-- リファクタリングの Task を伝える Issue である。 -/
+def Issue.Refactoring (i : Issue) : Prop := i.task.Refactoring
 
 /-- リファクタリングの Issue の変更要件は、何も変えない変更要件である。 -/
 theorem Issue.changeRequest_of_refactoring {i : Issue} (h : i.Refactoring) :
-    ∃ j, i.changeRequest = Artifact.ChangeRequest.keep j := by
-  obtain ⟨j, hj⟩ := h
-  exact ⟨j, by simp [Issue.changeRequest, hj]⟩
+    ∃ j, i.changeRequest = Artifact.ChangeRequest.keep j :=
+  i.task.changeRequest_of_refactoring h
 
 /-- リファクタリングの Issue は、何も提案しない。 -/
 theorem Issue.proposed_of_refactoring {i : Issue} (h : i.Refactoring) : i.changeRequest.proposed = [] := by
@@ -51,16 +48,16 @@ theorem Issue.proposed_of_refactoring {i : Issue} (h : i.Refactoring) : i.change
 
 /-- Issue が提案する要件。変更要件の提案する要件。PR で取り込まれるまでは、提案された状態にある。 -/
 def Issue.requirements (i : Issue) : List Requirement :=
-  i.changeRequest.proposed
+  i.task.requirements
 
 /-- Issue の要件一つずつ。提案する要件の葉の命題の並び。PR の範囲の表の行は、これになる。 -/
 def Issue.atoms (i : Issue) : List Proposition :=
-  (i.requirements.map Requirement.atoms).flatten
+  i.changeRequest.atoms
 
 /-- 詰め終わった。どの葉の命題も、形式的に検証できる。良い Issue は、要件をここまで分けて並べる。
 詰め終わった Issue なら、要件が一つずつ判断でき、PR を承認できる。 -/
 def Issue.Refined (i : Issue) : Prop :=
-  ∀ p ∈ i.atoms, p.Formal
+  i.changeRequest.Refined
 
 /-- 葉の命題がすべて成り立てば、Issue が提案する要件はすべて成り立つ。要件はすべてのかつで分けたものなので、
 要件が満たされたかは、葉の命題一つずつで判断できる。 -/
@@ -85,7 +82,7 @@ theorem Issue.requirements_hold_of_children (i : Issue) (hc : i.Covered) {a : Ar
   apply i.requirements_hold_of_atoms
   intro p hp
   obtain ⟨c, hc, hpc⟩ := hc p hp
-  simp only [Issue.atoms, List.mem_flatten, List.mem_map] at hpc
+  simp only [Issue.atoms, Artifact.ChangeRequest.atoms, List.mem_flatten, List.mem_map] at hpc
   obtain ⟨_, ⟨r, hr, rfl⟩, hpr⟩ := hpc
   exact h c hc r hr p hpr
 
@@ -95,15 +92,15 @@ theorem Issue.requirements_hold_of_children (i : Issue) (hc : i.Covered) {a : Ar
 
 /-- 先に済んでいなければならない。`b` が前提とする要件を、`a` が提案している。 -/
 def Issue.Precedes (a b : Issue) : Prop :=
-  ∃ r ∈ b.prerequisites, r ∈ a.requirements
+  a.task.Precedes b.task
 
-/-- 済んだ。提案する要件が、どれも成果物に取り込まれている。 -/
-def Issue.DoneAt (i : Issue) (a : Artifact) : Prop :=
-  ∀ r ∈ i.requirements, r ∈ a.requirements
+/-- Issue が表す Task が済んだ。リファクタリングを済みとする記録は、Issue に対応づけて渡す。 -/
+def Issue.DoneAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop) : Prop :=
+  i.task.DoneAt a (refactoringMerged i)
 
 /-- Blocked。前提とする要件のどれかが、成果物にまだ取り込まれていない。Issue だけでは決まらず、成果物に対して決まる。 -/
 def Issue.BlockedAt (i : Issue) (a : Artifact) : Prop :=
-  ∃ r ∈ i.prerequisites, r ∉ a.requirements
+  i.task.BlockedAt a
 
 /-- 先に済んでいなければならない Issue の要件が、どれもまだ取り込まれていなければ、Blocked。 -/
 theorem Issue.blockedAt_of_precedes {i j : Issue} {a : Artifact} (h : i.Precedes j)
@@ -112,15 +109,16 @@ theorem Issue.blockedAt_of_precedes {i j : Issue} {a : Artifact} (h : i.Precedes
   exact ⟨r, hrj, hn r hri⟩
 
 /-- 仕掛り可能。済んでおらず、leaf で、詰め終わっていて、Blocked でない。順番や並行して進められるかは、書かなくてもここから分かる。
-なぜだけの Issue は、何を作ればよいかが決まっていないので、仕掛り可能ではない。 -/
-def Issue.StartableAt (i : Issue) (a : Artifact) : Prop :=
-  ¬i.DoneAt a ∧ i.Leaf ∧ i.Refined ∧ ¬i.BlockedAt a
+リファクタリングの目的と区域を伝える leaf も、取り込まれるまでは作業の候補になる。 -/
+def Issue.StartableAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop) : Prop :=
+  ¬i.DoneAt a refactoringMerged ∧ i.Leaf ∧ i.Refined ∧ ¬i.BlockedAt a
 
 /-! ## 良い親 Issue -/
 
 /-- 進められる。済んでいない子があれば、その中に Blocked でない子がある。子の順番に循環がなく、前提が閉じていれば、成り立つ（`Issue.progressingAt_of_acyclic`）。 -/
-def Issue.ProgressingAt (i : Issue) (a : Artifact) : Prop :=
-  (∃ c ∈ i.children, ¬c.DoneAt a) → ∃ c ∈ i.children, ¬c.DoneAt a ∧ ¬c.BlockedAt a
+def Issue.ProgressingAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop) : Prop :=
+  (∃ c ∈ i.children, ¬c.DoneAt a refactoringMerged) →
+    ∃ c ∈ i.children, ¬c.DoneAt a refactoringMerged ∧ ¬c.BlockedAt a
 
 /-- 子の順番に循環がない。子どうしの「先に済んでいなければならない」をたどっても、同じ子に戻らない。
 子は有限なので、どの子から順番をさかのぼっても、いつか前のない子に行き着く（整礎）。 -/
@@ -134,8 +132,8 @@ def Issue.PrerequisitesClosed (i : Issue) (a : Artifact) : Prop :=
 
 /-- 子の順番に循環がなく、前提が閉じていれば、進められる。Blocked な子は、まだ済んでいない前の子を持つので、
 順番をさかのぼると、循環がないかぎり、Blocked でない子に行き着く。 -/
-theorem Issue.progressingAt_of_acyclic {i : Issue} {a : Artifact} (hw : i.Acyclic)
-    (hp : i.PrerequisitesClosed a) : i.ProgressingAt a := by
+theorem Issue.progressingAt_of_acyclic {i : Issue} {a : Artifact} {merged : Issue → Prop}
+    (hw : i.Acyclic) (hp : i.PrerequisitesClosed a) : i.ProgressingAt a merged := by
   rintro ⟨c, hc, hnd⟩
   induction c using hw.induction with
   | _ c ih =>
@@ -143,18 +141,19 @@ theorem Issue.progressingAt_of_acyclic {i : Issue} {a : Artifact} (hw : i.Acycli
     · obtain ⟨r, hr, hra⟩ := hb
       rcases hp c hc r hr with hin | ⟨c', hc', hrc'⟩
       · exact absurd hin hra
-      · exact ih c' ⟨hc', hc, r, hr, hrc'⟩ hc' fun hd => hra (hd r hrc')
+      · exact ih c' ⟨hc', hc, r, hr, hrc'⟩ hc' fun hd => hra (hd.1 r hrc')
     · exact ⟨c, hc, hnd, hb⟩
 
 /-- 良い親 Issue。子が親の要件を覆い、今の成果物で進められる。子の順番は、子の前提とする要件から導ける（`Issue.Precedes`）。
 子の PR のマージや Issue の書き換えで成果物や Issue が変わっても、保たれるべき条件である。 -/
-def Issue.HealthyAt (i : Issue) (a : Artifact) : Prop :=
-  i.Covered ∧ i.ProgressingAt a
+def Issue.HealthyAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop) : Prop :=
+  i.Covered ∧ i.ProgressingAt a refactoringMerged
 
 /-- 良い親 Issue で、子がどれも詰め終わった leaf なら、済んでいない子があるかぎり、仕掛り可能な子がある。 -/
-theorem Issue.HealthyAt.exists_startable {i : Issue} {a : Artifact} (h : i.HealthyAt a)
+theorem Issue.HealthyAt.exists_startable {i : Issue} {a : Artifact} {merged : Issue → Prop}
+    (h : i.HealthyAt a merged)
     (hl : ∀ c ∈ i.children, c.Leaf) (hr : ∀ c ∈ i.children, c.Refined)
-    (hu : ∃ c ∈ i.children, ¬c.DoneAt a) : ∃ c ∈ i.children, c.StartableAt a := by
+    (hu : ∃ c ∈ i.children, ¬c.DoneAt a merged) : ∃ c ∈ i.children, c.StartableAt a merged := by
   obtain ⟨c, hc, hd, hb⟩ := h.2 hu
   exact ⟨c, hc, hd, hl c hc, hr c hc, hb⟩
 
@@ -165,15 +164,13 @@ theorem Issue.HealthyAt.exists_startable {i : Issue} {a : Artifact} (h : i.Healt
 （逸脱＋理由の段）。外れてよい理由の代表は、設計ルールの変更や共通の土台のように、開発者たちの読む費用を下げることである。
 リファクタリングの Issue は要件を持たない別の種類なので、この形を問わない。 -/
 
-/-- 要求の言葉で書いている。要件一つずつの語が、どれも上のコンテキスト `upper`（要求の言葉）の語である。
-層で横に分けると、要件が内部の振る舞いの言葉になり、満たしても困りごとがどう解消するかが見えない。 -/
+/-- Issue に書いた要求が、要求の言葉で書かれている。 -/
 def Issue.RequestWorded (upper : Knowledge.DomainModeling.Context) (i : Issue) : Prop :=
-  ∀ p ∈ i.atoms, ∀ w ∈ p.words, w ∈ upper.words
+  i.changeRequest.RequestWorded upper
 
-/-- 束ねている。一つの実動作の証拠の並びで、要件一つずつがどれも確かめられる。実動作で一緒に確かめる単位が、そのまま
-leaf の Issue の単位になる。PR を作る人には一度に作れ、承認する人には検証の表が短い。 -/
+/-- Issue が表す Task が、一通りの実動作確認で確かめられる。 -/
 def Issue.Bundled (i : Issue) : Prop :=
-  ∃ es : List Evidence, ∀ p ∈ i.atoms, Evidence.Exercises es p
+  i.task.Bundled
 
 /-- 良い Issue の形。要求の言葉で書き、束ねている。 -/
 def Issue.GoodForm (upper : Knowledge.DomainModeling.Context) (i : Issue) : Prop :=

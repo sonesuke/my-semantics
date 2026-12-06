@@ -58,7 +58,7 @@ def PullRequest.CopyDeviation.Introduced (d : PullRequest.CopyDeviation) (base r
 /-- 区域の外に触れた。結果の断面が、Issue の区域（`Issue.zone`）の外で、作った時点の断面と一致しない。
 PR が整えるのは区域の中までで、区域の外に触れるには理由が要る（範囲を変えた `PullRequest.Rescoped` と同じ形）。 -/
 def PullRequest.Body.OutOfZone (issue : Issue) (base result : Artifact) : Prop :=
-  ¬Artifact.SameOutside issue.zone base result
+  ¬Artifact.SameOutside issue.task.zone base result
 
 /-! ## 本文 -/
 
@@ -87,7 +87,7 @@ opaque PullRequest.Summary {issue : Issue} {base : Artifact} {fs : Artifact.File
 
 /-! ## PR -/
 
-/-- PR。Issueに応えて、作った時点の成果物に対するファイルの変更と範囲を持つ。
+/-- PR。Issue が伝える Task を引き受け、作った時点の成果物に対するファイルの変更と範囲を持つ。
 出し元のブランチの変更を、入れ先のブランチへ取り込むことを提案する。作った時点の成果物は、入れ先のその時点の成果物である
 （`Repository.Based`）。本文が作った時点の成果物に依存する型なので、成果物はフィールドとして持ち、入れ先との一致は決まりとして求める。 -/
 structure PullRequest where
@@ -100,6 +100,9 @@ structure PullRequest where
   ci : PullRequest.CI                                    -- CI結果
   body : PullRequest.Body issue base files ci            -- 本文
   title : PullRequest.Summary body                       -- タイトル（本文の要約）
+
+/-- PR が引き受ける作業。Issue から読み取る。 -/
+def PullRequest.task (p : PullRequest) : Task := p.issue.task
 
 /-- 引き受けた変更要件 -/
 def PullRequest.changeRequest (p : PullRequest) : Artifact.ChangeRequest :=
@@ -180,7 +183,7 @@ theorem PullRequest.Resolves.requirements_hold {p : PullRequest} (h : p.Resolves
 
 /-- 範囲の要件一つずつ。引き受けた変更要件の提案する要件の葉。 -/
 def PullRequest.scopeAtoms (p : PullRequest) : List Proposition :=
-  (p.changeRequest.proposed.map Requirement.atoms).flatten
+  p.changeRequest.atoms
 
 open Classical in
 /-- 引き受けた要件。Issue の要件のうち、範囲にもあるもの。 -/
@@ -209,7 +212,7 @@ theorem PullRequest.uncovered_added_nil (p : PullRequest) (h : ¬p.Rescoped) :
     p.uncoveredAtoms = [] ∧ p.addedAtoms = [] := by
   have hs : p.changeRequest = p.issue.changeRequest := Classical.not_not.mp h
   have he : p.scopeAtoms = p.issue.atoms := by
-    simp [PullRequest.scopeAtoms, Issue.atoms, Issue.requirements, hs]
+    simp [PullRequest.scopeAtoms, Issue.atoms, hs]
   constructor
   · simp [PullRequest.uncoveredAtoms, he]
   · simp [PullRequest.addedAtoms, he]
@@ -353,6 +356,9 @@ structure ParentPullRequest where
   leftovers : List Issue                             -- 取りこぼしの行き先（振り返りで見つかったものを引き受ける Issue）
   branchDeviations : List (PullRequest.BranchDeviation × Justification)  -- ブランチの逸脱と、その理由
 
+/-- 親の PR が引き受ける、子の成果をまとめて取り込む作業。 -/
+def ParentPullRequest.task (p : ParentPullRequest) : Task := p.issue.task
+
 /-- 親の PR の承認。人間が、親の PR を受け入れる判断。 -/
 opaque ParentPullRequest.Approval : ParentPullRequest → Type
 
@@ -373,6 +379,10 @@ def AnyPullRequest.issue? : AnyPullRequest → Option Issue
   | .leaf p => some p.issue
   | .parent p => some p.issue
   | .discard _ => none
+
+/-- PR が引き受ける Task。ブランチを破棄する PR には、応える Issue も引き受ける Task もない。 -/
+def AnyPullRequest.task? (p : AnyPullRequest) : Option Task :=
+  p.issue?.map Issue.task
 
 /-- 出し元のブランチ -/
 def AnyPullRequest.source : AnyPullRequest → String
