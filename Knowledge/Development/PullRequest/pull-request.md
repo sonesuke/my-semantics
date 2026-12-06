@@ -142,9 +142,11 @@ PR の文書の種類（`PullRequest.genre`）は、[文書の種類](../../Docu
 - `fulfilled`：内容は部分ごとにその話題に答える事柄を持つので、理解すれば、承認者の必要とする話題を網羅する。
 - `fulfills`：受け入れの条件の「目的を果たせる」（`Reader.Fulfills`）が成り立つ。書き手の側の性質（内容が PR を表す）と、読者の側の性質（目的を果たせる）が、こうしてつながる。
 
-## 親の PR（Parent.lean）
+## 親の PR（Model.lean・Parent.lean）
 
 PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応えるいつもの PR（`PullRequest`）か、親の Issue に応える親の PR（`ParentPullRequest`）か、ブランチを閉じる破棄の PR（`DiscardPullRequest`、下の「破棄の PR」）のどれか。いつもの PR と親の PR は取り込みを、破棄の PR は破棄を提案する（`AnyPullRequest.proposal`）。承認（`AnyPullRequest.Approval`）・承認者・文書の種類も、どの PR かで場合分けする。
+
+PR そのもの（いつもの PR・親の PR・破棄の PR と、その選言）は `Model.lean` に置き、親の PR と破棄の PR の承認者と文書の種類は、それぞれ `Parent.lean`・`Discard.lean` に置く。ブランチ（[リポジトリ](../Repository/repository.md)）は PR そのものだけを使うので、文書の側を使わずに済む。
 
 親の PR は、子の PR を集めたブランチ（[リポジトリ](../Repository/repository.md)）を、入れ先（分かれ元）に入れる。応える Issue は、ブランチではなく親の PR が持つ。ブランチは Issue に依存しないため。
 
@@ -195,14 +197,14 @@ PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応え�
 
 - 親の PR が出し元のブランチに合っていれば、いつもの PR が解決した子は、ブランチの成果物で済んでいる（`ParentPullRequest.done`）。入れ子の親の PR が応えた子も含めて、どの子の要件もブランチの成果物で成り立つ（`ParentPullRequest.children_hold`）。そのため、親の要件はブランチの成果物で成り立つ（`ParentPullRequest.requirements_hold`）。子が親 Issue でも、入れ子にできる。証明は、子が親を覆う・表・外さない・正しいに頼るので、解消があっても保たれる。
 
-### 承認者と文書
+### 承認者と文書（Parent.lean）
 
 - 承認者（`AnyPullRequest.approver`）も、どの PR かで場合分けする。親の PR の承認者（`ParentPullRequest.approver`）の問いは、要約・判断してほしいことに加えて、子に承認された PR があるか・子が親を覆うか・衝突の解消は子の要件を外さず成果物を正しく保つか・取りこぼしと行き先・振り返りの学び。子の中身の外れ方の理由の問いは持たない。ブランチの逸脱があるときだけ、その理由の問いが加わるので、承認者は親の PR ごとに決まる。
 - 親の PR の文書に検証の節がないのは、省いたのではなく、根拠が範囲の表と衝突の解消に移ったためである。
 - 文書の種類（`ParentPullRequest.genre`）の範囲は、子の Issue と承認された PR の表と、取りこぼしと行き先の表で示す。衝突の解消は、解いた衝突ごとに表で示し、アップデートがなければ省いてよい。振り返りは、学びを一つずつ箇条書きで示す。
 - 番号で参照する節は、いつもの PR と同じく、番号の中身が見えるように書く（`PullRequest.NumbersShown`）。範囲の表と衝突の解消の表では、番号が展開されないので、Issue にも PR にも中身を添える。
 
-## 破棄の PR（Discard.lean）
+## 破棄の PR（Model.lean・Discard.lean）
 
 破棄の PR（`DiscardPullRequest`）は、出し元のブランチを、入れ先へ取り込まずに閉じる。閉じるときも PR を伴わせるのは、捨てる判断にも、理由と読む人を要るようにするためである。
 

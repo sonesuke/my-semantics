@@ -224,4 +224,89 @@ opaque PullRequest.Approval : PullRequest → Type
 /-- 承認されたPR -/
 abbrev PullRequest.Approved := (p : PullRequest) × PullRequest.Approval p
 
+/-! ## 破棄の PR
+
+ブランチを、分かれ元へ取り込まずに閉じる PR。取り込まないので、ファイルの変更・検証・見積もりを持たず、破棄の理由を持つ。
+承認者と文書の種類は `Discard.lean` に置く。 -/
+
+/-- 破棄の PR。出し元のブランチを、入れ先へ取り込まずに閉じることを提案する。 -/
+structure DiscardPullRequest where
+  source : String        -- 出し元のブランチ（閉じるブランチ）
+  target : String        -- 入れ先のブランチ（出し元の分かれ元）
+  reason : Justification -- 破棄の理由
+  branchDeviations : List (PullRequest.BranchDeviation × Justification)  -- ブランチの逸脱と、その理由（閉じない役割のブランチを閉じるなど）
+
+/-- 破棄の PR の承認。人間が、破棄を受け入れる判断。 -/
+opaque DiscardPullRequest.Approval : DiscardPullRequest → Type
+
+/-! ## 親の PR
+
+親 Issue に応えて、子の PR を集めたブランチを入れる PR。承認者と文書の種類は `Parent.lean` に置く。 -/
+
+/-- 親の PR。親 Issue に応えて、子の PR を集めたブランチを、入れ先（分かれ元）に入れる。応える Issue は、ブランチではなく親の PR が持つ。
+ブランチは Issue に依存しないため。
+出し元のブランチは、名前で指す。子と承認された PR の表・取り込んだ要件を外さない・衝突の解消・正しさは、
+名前で引いたブランチについて成り立つことを、決まりとして求める（`ParentPullRequest.Fits`、`Repository.Sourced`）。
+いつもの PR の作った時点の成果物が、入れ先との一致を決まり（`Repository.Based`）として求めるのと並ぶ。 -/
+structure ParentPullRequest where
+  issue : Issue                                      -- 応える親 Issue
+  source : String                                    -- 出し元のブランチ（子の PR を集めたブランチ）。名前で指す
+  target : String                                    -- 入れ先のブランチ
+  covered : issue.Covered                            -- 子が親の要件を覆う
+  leftovers : List Issue                             -- 取りこぼしの行き先（振り返りで見つかったものを引き受ける Issue）
+  branchDeviations : List (PullRequest.BranchDeviation × Justification)  -- ブランチの逸脱と、その理由
+
+/-- 親の PR の承認。人間が、親の PR を受け入れる判断。 -/
+opaque ParentPullRequest.Approval : ParentPullRequest → Type
+
+/-- 承認された親の PR。入れ先のブランチの履歴は、これを持つので、応えた親 Issue が分かる。 -/
+abbrev ParentPullRequest.Approved := (p : ParentPullRequest) × ParentPullRequest.Approval p
+
+/-! ## 選言としての PR -/
+
+/-- PR。leaf の Issue に応えるいつもの PR か、親の Issue に応える親の PR か、ブランチを閉じる破棄の PR のどれか。
+文書の種類と承認者の問いも、どの PR かで場合分けして定める。 -/
+inductive AnyPullRequest where
+  | leaf (p : PullRequest)            -- いつもの PR：ファイルの変更・見積もり・検証を持つ
+  | parent (p : ParentPullRequest)    -- 親の PR：子と承認された PR の表と、取りこぼしの行き先を持つ
+  | discard (p : DiscardPullRequest)  -- 破棄の PR：破棄の理由を持つ
+
+/-- 応える Issue。破棄の PR は、Issue に応えない。 -/
+def AnyPullRequest.issue? : AnyPullRequest → Option Issue
+  | .leaf p => some p.issue
+  | .parent p => some p.issue
+  | .discard _ => none
+
+/-- 出し元のブランチ -/
+def AnyPullRequest.source : AnyPullRequest → String
+  | .leaf p => p.source
+  | .parent p => p.source
+  | .discard p => p.source
+
+/-- 入れ先のブランチ -/
+def AnyPullRequest.target : AnyPullRequest → String
+  | .leaf p => p.target
+  | .parent p => p.target
+  | .discard p => p.target
+
+/-- 提案。いつもの PR と親の PR は取り込みを、破棄の PR は破棄を提案する。 -/
+def AnyPullRequest.proposal : AnyPullRequest → PullRequest.Proposal
+  | .leaf _ | .parent _ => .integrate
+  | .discard _ => .discard
+
+/-- 承認。どの PR かで場合分けする。 -/
+def AnyPullRequest.Approval : AnyPullRequest → Type
+  | .leaf p => PullRequest.Approval p
+  | .parent p => ParentPullRequest.Approval p
+  | .discard p => DiscardPullRequest.Approval p
+
+/-- 承認された PR -/
+abbrev AnyPullRequest.Approved := (p : AnyPullRequest) × AnyPullRequest.Approval p
+
+/-- ブランチの逸脱と、その理由。どの PR も、自分が運ぶブランチの逸脱の理由を持つ。 -/
+def AnyPullRequest.branchDeviations : AnyPullRequest → List (PullRequest.BranchDeviation × Justification)
+  | .leaf p => p.body.branchDeviations
+  | .parent p => p.branchDeviations
+  | .discard p => p.branchDeviations
+
 end Knowledge.Development
