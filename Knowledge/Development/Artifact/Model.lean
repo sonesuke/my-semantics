@@ -1,9 +1,14 @@
 import Knowledge.Development.Justification.Model
 import Knowledge.Development.Requirement.Model
+import Knowledge.Documentation.Document.Model
 
-/-! # 成果物のモデル -/
+/-! # 成果物のモデル
+
+成果物は、リポジトリの断面（ある時点のブランチの中身）として扱う。 -/
 
 namespace Knowledge.Development
+
+open Knowledge.Documentation (Document)
 
 /-- 実装。コード。振る舞いを実現するのは、コードだけである。 -/
 opaque Implementation : Type
@@ -18,6 +23,17 @@ structure Source where
   code : Implementation     -- コード
   comments : List Comment   -- コメント
 
+/-- 人が書く設定 -/
+opaque Config : Type
+
+/-- 画像など。人が置く、文章でもコードでもないもの。 -/
+opaque Media : Type
+
+/-- それ以外。ドキュメントでもソースでもなく、人が書き、手を加えるもの。 -/
+inductive Other where
+  | config (c : Config)  -- 人が書く設定
+  | media (m : Media)    -- 画像など
+
 /-- 振る舞い。成果物が何をするか。一つの振る舞いは複数の実装の協調で実現されるので、実装全体を相手にする。 -/
 structure Behavior where
   RealizedBy : List Implementation → Prop  -- 実装全体が振る舞いを実現する
@@ -27,16 +43,56 @@ structure Behavior where
 structure Rule where
   ConformedBy : Source → Prop  -- ソース一つがルールに適合する
 
-/-- 成果物。開発者が作り、保守するもの。設計ルールも含める。 -/
+/-- 成果物。開発者が作り、保守するもの。設計ルールも含める。
+断面のファイルは、ドキュメント・ソース・それ以外からなる。決定論的に生成され、手を加えないもの（`flake.lock`、`package-lock.json` など）は
+含めない。生成の入力には断面の外（その時点の上流）を含めてよい。手を加えないので保守の対象でなく、入力から求まるので事実の置き場所でもないため。 -/
 structure Artifact where
   requirements : List Requirement  -- 取り込まれた要件（すべてのかつ。要素一つが取り込みの単位）
   behaviors : List Behavior        -- 振る舞い
+  documents : List Document        -- ドキュメント
   sources : List Source            -- ソース
+  others : List Other              -- それ以外（人が書く設定、画像など）
   rules : List Rule                -- 設計ルール
 
 /-- 実装全体。ソースのコードの並び。振る舞いは、これが実現する。 -/
 def Artifact.code (a : Artifact) : List Implementation :=
   a.sources.map Source.code
+
+/-! ## 置き場所と事実 -/
+
+/-- 事実。断面のどこかに置かれる、一つの知識。 -/
+opaque Fact : Type
+
+/-- 置き場所。断面の中で事実を置ける所。ドキュメント・ソース・それ以外のどれかである。 -/
+inductive Place where
+  | document (d : Document)  -- ドキュメント
+  | source (s : Source)      -- ソース
+  | other (o : Other)        -- それ以外
+
+/-- `l.Has f` は「置き場所 `l` が、事実 `f` を持つ」。 -/
+opaque Place.Has : Place → Fact → Prop
+
+/-- 断面の置き場所の並び。ドキュメント・ソース・それ以外をすべて並べる。 -/
+def Artifact.places (a : Artifact) : List Place :=
+  a.documents.map .document ++ a.sources.map .source ++ a.others.map .other
+
+/-- 断面の置き場所は、成果物のドキュメント・ソース・それ以外のどれかである。 -/
+theorem Artifact.mem_places (a : Artifact) (l : Place) :
+    l ∈ a.places ↔
+      (∃ d ∈ a.documents, l = .document d) ∨ (∃ s ∈ a.sources, l = .source s) ∨
+        ∃ o ∈ a.others, l = .other o := by
+  simp only [Artifact.places, List.mem_append, List.mem_map, or_assoc]
+  constructor
+  · rintro (⟨d, hd, rfl⟩ | ⟨s, hs, rfl⟩ | ⟨o, ho, rfl⟩)
+    · exact .inl ⟨d, hd, rfl⟩
+    · exact .inr (.inl ⟨s, hs, rfl⟩)
+    · exact .inr (.inr ⟨o, ho, rfl⟩)
+  · rintro (⟨d, hd, h⟩ | ⟨s, hs, h⟩ | ⟨o, ho, h⟩)
+    · exact .inl ⟨d, hd, h.symm⟩
+    · exact .inr (.inl ⟨s, hs, h.symm⟩)
+    · exact .inr (.inr ⟨o, ho, h.symm⟩)
+
+/-! ## 正しさと適合 -/
 
 /-- `p.Holds a` は「葉の命題 `p` が、成果物 `a` で成り立つ」。成果物が要件を持つので、成果物の後に置く。 -/
 opaque Proposition.Holds : Proposition → Artifact → Prop
@@ -55,12 +111,20 @@ def Artifact.Correct (a : Artifact) : Prop :=
 def Artifact.Conforms (a : Artifact) : Prop :=
   ∀ r ∈ a.rules, ∀ s ∈ a.sources, r.ConformedBy s
 
+/-! ## 変更 -/
+
+/-- ファイル。ドキュメント・ソース・それ以外の並び。PR が変えるのは、断面のこの部分である。 -/
+structure Artifact.Files where
+  documents : List Document  -- ドキュメント
+  sources : List Source      -- ソース
+  others : List Other        -- それ以外
+
 /-- 差分。操作ではなく前後の組にするのは、どの成果物に対する差分かを自分で示すため。 -/
 structure Artifact.Diff where
   before : Artifact  -- 変更前
   after : Artifact   -- 変更後
 
-/-- 変更要件。要件・振る舞い・設計ルールをどう変えるか。ソースの変更は持たない。
+/-- 変更要件。要件・振る舞い・設計ルールをどう変えるか。ファイル（ドキュメント・ソース・それ以外）の変更は持たない。
 変更前の状態を持たず変え方として持つのは、どの時点の成果物にも当てられるようにするため。
 理由は差の正当化ではなく、要求の価値を述べる。
 提案する要件は、変え方とは別に要件として持つ。変え方は、どの時点の要件の並びに当てても、提案する要件を加える。 -/
@@ -72,18 +136,20 @@ structure Artifact.ChangeRequest where
   rules : List Rule → List Rule                       -- 設計ルールの変え方
   justification : Justification                       -- なぜこの変更を求めるか
 
-/-- 変更要件を当てた成果物。適用先 `a` に変更要件 `cr` を当て、ソースを `ss` にしたもの。 -/
+/-- 変更要件を当てた成果物。適用先 `a` に変更要件 `cr` を当て、ファイルを `fs` にしたもの。 -/
 def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
-    (ss : List Source) : Artifact :=
+    (fs : Artifact.Files) : Artifact :=
   { requirements := cr.requirements a.requirements
     behaviors := cr.behaviors a.behaviors
-    sources := ss
+    documents := fs.documents
+    sources := fs.sources
+    others := fs.others
     rules := cr.rules a.rules }
 
 /-- 変更要件を当てた成果物は、提案した要件を、取り込まれた要件として持つ。 -/
 theorem Artifact.ChangeRequest.proposed_mem_apply (cr : Artifact.ChangeRequest) (a : Artifact)
-    (ss : List Source) {r : Requirement} (hr : r ∈ cr.proposed) :
-    r ∈ (cr.apply a ss).requirements :=
+    (fs : Artifact.Files) {r : Requirement} (hr : r ∈ cr.proposed) :
+    r ∈ (cr.apply a fs).requirements :=
   cr.proposed_mem a.requirements r hr
 
 end Knowledge.Development

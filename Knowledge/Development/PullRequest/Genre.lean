@@ -33,7 +33,7 @@ def PullRequest.Move.scope : Move where
     t = PullRequest.Approver.Question.uncovered ∨ t = PullRequest.Approver.Question.added
   style s := s.diction.Concrete ∧ s.format.Tabular ∧ s.format.ShortCells
 
-/-- 変更。ソースの変更の要点を、対象ごとの表で示す。表のセルは短く書き、補足は表の外に出す。
+/-- 変更。ファイルの変更の要点を、対象ごとの表で示す。表のセルは短く書き、補足は表の外に出す。
 見積もりはソースの費用の基準なので、ここで示す。具体的に書く。 -/
 def PullRequest.Move.change : Move where
   name := "変更"

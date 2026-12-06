@@ -2,7 +2,7 @@ import Knowledge.Development.PullRequest.Genre
 
 /-! # 破棄の PR
 
-ブランチを、分かれ元へ取り込まずに閉じる PR。取り込まないので、ソースの変更・検証・見積もりを持たず、破棄の理由を持つ。
+ブランチを、分かれ元へ取り込まずに閉じる PR。取り込まないので、ファイルの変更・検証・見積もりを持たず、破棄の理由を持つ。
 閉じるときも PR を伴わせるのは、捨てる判断にも、理由と読む人を要るようにするため。 -/
 
 namespace Knowledge.Development

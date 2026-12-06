@@ -14,7 +14,7 @@ inductive Branch.Role where
   | trunk             -- 幹。main。分かれ元を持たない
   | longIntegration   -- 長命の統合。develop のように、子の PR を受け続け、閉じなくてよい
   | shortIntegration  -- 短命の統合。子の PR を集め、上へ取り込んで閉じる
-  | work              -- 作業。ソースの変更を積み、PR で上へ取り込んで閉じる
+  | work              -- 作業。ファイルの変更を積み、PR で上へ取り込んで閉じる
   deriving DecidableEq
 
 /-- 短命の役割。上へ取り込まれたら閉じる。 -/
@@ -27,10 +27,10 @@ structure Branch.Origin where
   branch : String  -- 分かれ元のブランチの名前
   point : Nat      -- 分かれた時点（分かれ元の履歴の、先頭からの出来事の数）
 
-/-- 子の PR が入れる中身。いつもの PR はソースの変更を、親の PR は子のブランチの今の成果物を入れる。
+/-- 子の PR が入れる中身。いつもの PR はファイルの変更を、親の PR は子のブランチの今の成果物を入れる。
 親の PR はブランチを持つので、ブランチの出来事には、ブランチの名前と成果物として入れる。 -/
 inductive Branch.Incoming where
-  | change (p : PullRequest.Approved)             -- いつもの PR。承認されたソースの変更
+  | change (p : PullRequest.Approved)             -- いつもの PR。承認されたファイルの変更
   | branch (name : String) (result : Artifact)    -- 親の PR。子のブランチと、その今の成果物
 
 /-- 入れた後の成果物。 -/
