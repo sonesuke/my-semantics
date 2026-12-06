@@ -54,7 +54,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 出来事 | 意味 | 成果物 |
 | --- | --- | --- |
 | 子の PR のマージ（`merge`） | 子の PR を、このブランチに入れる | 入れた中身の結果になる |
-| アップデート（`update`） | 分かれ元の、ある時点までを取り込む。PR を伴わない | 衝突の解消を含めた結果になる |
+| アップデート（`update`） | 取り込み元（ふつうは分かれ元）の、ある時点までを取り込む。PR を伴わない | 衝突の解消を含めた結果になる |
 | 上への取り込み（`integrate`） | PR で、分かれ元へ入れた | 変わらない |
 | 閉じる（`close`） | ブランチを閉じる | 変わらない |
 
@@ -85,6 +85,21 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 - 閉じたブランチに出来事を積むと、決まりに従わない（`Branch.not_closedLast_record_of_closed`）。
 - いつもの PR は、入れ先のその時点の成果物から作られている（`Repository.Based`）。
+
+## ブランチの逸脱
+
+ブランチの逸脱（`PullRequest.BranchDeviation`）は、ブランチの決まりから外れる行為である。逸脱は、理由（Justification）が必要な行為でしかない。release や hotfix のように、外れることに理由がある場合のためにある。
+
+| 逸脱 | 例 | 運ぶ PR（`Repository.Carries`） |
+| --- | --- | --- |
+| 分かれ元以外へ入れる（`offOrigin`） | develop から切った release を main へ入れる。main から切った hotfix を develop へも入れる | 入れ先が、出し元の分かれ元でない PR |
+| 分かれ元以外から取り込む（`foreignUpdate`） | 兄弟のブランチの変更を、アップデートで取り込む | そのブランチを上へ入れる PR |
+| 閉じない役割のブランチを閉じる（`closesLongLived`） | 使わなくなった develop を閉じる | 長命のブランチを閉じる破棄の PR |
+| 作業ブランチが子の PR を受ける（`intoWork`） | 作業ブランチに、さらに子の PR を入れる | 入れ先が作業ブランチの PR |
+
+- どれも、それを運ぶ PR の逸脱として理由を持つ（`Repository.Justified`）。開いている PR は、どれも理由を持たなければならない（`Repository.BranchJustified`）。承認者が、承認する前に理由を読めるようにするためである。
+- 分かれ元以外から取り込むのは PR を伴わないアップデートなので、そのブランチを上へ入れる PR が負う。
+- いつもの PR がブランチの逸脱を運び、理由を持てば、PR の逸脱は空でない（`Repository.Justified.deviations_ne_nil`）。そのため、PR の文書には逸脱の理由の節がある（[PR](../PullRequest/pull-request.md)）。
 
 ## PR の承認と実行
 

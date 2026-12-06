@@ -41,7 +41,7 @@ def Branch.Incoming.result : Branch.Incoming → Artifact
 /-- ブランチの出来事。履歴は、これを古い順に並べたもの。 -/
 inductive Branch.Event where
   | merge (m : Branch.Incoming)              -- 子の PR のマージ。成果物は、入れた中身の結果になる
-  | update (point : Nat) (result : Artifact)  -- アップデート。分かれ元の、その時点までを取り込む（PR なし）。成果物は衝突の解消を含めた結果になる
+  | update (source : String) (point : Nat) (result : Artifact)  -- アップデート。取り込み元（ふつうは分かれ元）の、その時点までを取り込む（PR なし）。成果物は衝突の解消を含めた結果になる
   | integrate                                 -- 上への取り込み。PR で分かれ元へ入れた。このブランチの成果物は変わらない
   | close                                     -- 閉じる
 
@@ -58,7 +58,7 @@ structure Branch where
 /-- 出来事を一つ当てた成果物。 -/
 def Branch.Event.apply (a : Artifact) : Branch.Event → Artifact
   | .merge m => m.result
-  | .update _ r => r
+  | .update _ _ r => r
   | .integrate => a
   | .close => a
 
@@ -116,19 +116,19 @@ git の性質どおり、そのブランチの PR が承認する。 -/
 /-- 衝突の解消。アップデートの結果の並び（古い順）。 -/
 def Branch.resolutions (b : Branch) : List Artifact :=
   b.history.filterMap fun
-    | .update _ r => some r
+    | .update _ _ r => some r
     | _ => none
 
 /-- 解消が健全。どのアップデートの結果も、それより先にマージしたいつもの PR の要件を外さず、正しい。 -/
 def Branch.ResolutionsSound (b : Branch) : Prop :=
-  ∀ hs n r es, b.history = hs ++ .update n r :: es →
+  ∀ hs src n r es, b.history = hs ++ .update src n r :: es →
     (∀ p ∈ hs.filterMap Branch.Event.change?, ∀ q ∈ p.1.result.requirements, q ∈ r.requirements) ∧ r.Correct
 
 /-- アップデートのないブランチには、解消がない。解消が健全かは、問うまでもない。 -/
-theorem Branch.resolutionsSound_of_no_update {b : Branch} (h : ∀ n r, .update n r ∉ b.history) :
+theorem Branch.resolutionsSound_of_no_update {b : Branch} (h : ∀ src n r, .update src n r ∉ b.history) :
     b.ResolutionsSound := by
-  intro hs n r es he
-  exact absurd (by simp [he]) (h n r)
+  intro hs src n r es he
+  exact absurd (by simp [he]) (h src n r)
 
 /-- 最後にいつもの PR をマージしたなら、その PR の結果が、その時点の成果物である。 -/
 theorem Artifact.replay_append_change (a : Artifact) (es : List Branch.Event) (p : PullRequest.Approved) :

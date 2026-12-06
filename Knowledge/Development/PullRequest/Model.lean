@@ -28,6 +28,17 @@ def PullRequest.Scope.changeRequest (issue : Issue) : PullRequest.Scope → Arti
   | .asIssued => issue.changeRequest
   | .rescoped cr _ => cr
 
+/-! ## ブランチの逸脱 -/
+
+/-- ブランチの逸脱。ブランチの決まりから外れる行為。release・hotfix のように、外れることに理由がある場合のためにある。
+逸脱は、Justification が必要な行為でしかない。どれも、それを運ぶ PR の逸脱として理由を持つ。 -/
+inductive PullRequest.BranchDeviation where
+  | offOrigin        -- 分かれ元以外へ入れる
+  | foreignUpdate    -- 分かれ元以外から取り込む（そのブランチを上へ入れる PR が負う）
+  | closesLongLived  -- 閉じない役割のブランチを閉じる
+  | intoWork         -- 作業ブランチが子の PR を受ける
+  deriving DecidableEq
+
 /-! ## 本文 -/
 
 /-- 本文。Issue、作った時点の成果物 `base`、変更後の実装 `is` に依存し、その変更の検証しか持てない。
@@ -39,6 +50,7 @@ structure PullRequest.Body (issue : Issue) (base : Artifact) (is : List Implemen
   verification : Verification ⟨base, (scope.changeRequest issue).apply base is⟩ ci.results  -- 検証
   estimate : Nat                                                                            -- 既定路線の費用の見積もり
   implementationJustification : Justification                                               -- 費用が見積もりを超えてよい理由
+  branchDeviations : List (PullRequest.BranchDeviation × Justification)                     -- ブランチの逸脱と、その理由
 
 /-- 要約。本文に依存させ、その本文の要約でしかあり得ないようにする。 -/
 opaque PullRequest.Summary {issue : Issue} {base : Artifact} {is : List Implementation}

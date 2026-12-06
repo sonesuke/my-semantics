@@ -30,13 +30,14 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 ## 既定路線と逸脱
 
-既定路線（`PullRequest.DefaultMinimalImplementation`）は、作った時点の成果物に Issue の変更要件をそのまま当て、実装が最小であるもの。PR の理由は、既定路線との差を正当化する。差（逸脱、`PullRequest.deviations`）は三つある。
+既定路線（`PullRequest.DefaultMinimalImplementation`）は、作った時点の成果物に Issue の変更要件をそのまま当て、実装が最小であるもの。PR の理由は、既定路線との差を正当化する。差（逸脱、`PullRequest.deviations`）は四つある。逸脱は、理由（Justification）が必要な行為でしかない。
 
 | 逸脱 | 読む理由 |
 | --- | --- |
 | 範囲を変えた | 範囲を変えた理由 |
 | 確かめない部分がある | 確かめない理由 |
 | 見積もりを超えた（`PullRequest.OverEstimate`） | 実装の理由 |
+| ブランチの決まりから外れた（`PullRequest.BranchDeviation`、[リポジトリ](../Repository/repository.md)） | ブランチの逸脱の理由 |
 
 見積もりが正確（`PullRequest.EstimateAccurate`）とは、既定路線の費用が見積もりと一致すること。承認ではこれを判断する。
 

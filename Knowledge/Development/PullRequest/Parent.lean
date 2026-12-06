@@ -32,6 +32,7 @@ structure ParentPullRequest where
   resolved : branch.ResolutionsSound                 -- 衝突の解消は、先に入った PR の要件を外さず、成果物を正しく保つ
   correct : branch.artifact.Correct                  -- ブランチの成果物は正しい
   leftovers : List Issue                             -- 取りこぼしの行き先（振り返りで見つかったものを引き受ける Issue）
+  branchDeviations : List (PullRequest.BranchDeviation × Justification)  -- ブランチの逸脱と、その理由
 
 /-- 表の子は、どれもブランチの成果物で済んでいる。子に応えて解決した PR が、子の要件を取り込み、ブランチはそれを外さないため。 -/
 theorem ParentPullRequest.done (pp : ParentPullRequest) :
@@ -94,6 +95,12 @@ def AnyPullRequest.Approval : AnyPullRequest → Type
 /-- 承認された PR -/
 abbrev AnyPullRequest.Approved := (p : AnyPullRequest) × AnyPullRequest.Approval p
 
+/-- ブランチの逸脱と、その理由。どの PR も、自分が運ぶブランチの逸脱の理由を持つ。 -/
+def AnyPullRequest.branchDeviations : AnyPullRequest → List (PullRequest.BranchDeviation × Justification)
+  | .leaf p => p.body.branchDeviations
+  | .parent p => p.branchDeviations
+  | .discard p => p.branchDeviations
+
 /-- 承認された PR が入れ先に入れる中身。破棄の PR は何も入れない。 -/
 def AnyPullRequest.Approved.incoming? : AnyPullRequest.Approved → Option Branch.Incoming
   | ⟨.leaf p, a⟩ => some (.change ⟨p, a⟩)
@@ -120,22 +127,24 @@ def ParentPullRequest.Approver.Question.leftovers : Topic := ⟨"取りこぼし
 /-- 振り返って、何を学んだか -/
 def ParentPullRequest.Approver.Question.lessons : Topic := ⟨"振り返って、何を学んだか"⟩
 
-/-- 親の PR の承認者の目的。承認するかを判断するために、要約・判断してほしいことと、親の PR の問いに答えが要る。 -/
-def ParentPullRequest.Approver.purpose : Purpose where
+/-- 親の PR の承認者の目的。承認するかを判断するために、要約・判断してほしいことと、親の PR の問いに答えが要る。
+ブランチの逸脱があれば、その理由の問いが加わるので、親の PR に依存する。 -/
+def ParentPullRequest.Approver.purpose (pp : ParentPullRequest) : Purpose where
   needs t := t = PullRequest.Approver.Question.summary ∨ t = PullRequest.Approver.Question.approval ∨
     t = ParentPullRequest.Approver.Question.answers ∨ t = ParentPullRequest.Approver.Question.covered ∨
     t = ParentPullRequest.Approver.Question.resolutions ∨
-    t = ParentPullRequest.Approver.Question.leftovers ∨ t = ParentPullRequest.Approver.Question.lessons
+    t = ParentPullRequest.Approver.Question.leftovers ∨ t = ParentPullRequest.Approver.Question.lessons ∨
+    (pp.branchDeviations ≠ [] ∧ t = PullRequest.Approver.Question.branchDeviationReason)
 
-/-- 親の PR の承認者。外れ方の理由の問いを持たないので、PR ごとに変わらない。 -/
-def ParentPullRequest.approver : Role :=
-  ⟨[ParentPullRequest.Approver.purpose], by simp⟩
+/-- 親の PR の承認者。子の中身の外れ方の理由の問いは持たず、ブランチの逸脱があるときだけ、その理由の問いが加わる。 -/
+def ParentPullRequest.approver (pp : ParentPullRequest) : Role :=
+  ⟨[ParentPullRequest.Approver.purpose pp], by simp⟩
 
 /-- PR の承認者。どの PR かで場合分けする。いつもの PR の承認者は、開発者たちのゲートキーパーとして PR ごとに決まる。 -/
 noncomputable def AnyPullRequest.approver (c : Developer) : AnyPullRequest → Role
   | .leaf p => PullRequest.approver c p
-  | .parent _ => ParentPullRequest.approver
-  | .discard _ => DiscardPullRequest.approver
+  | .parent p => ParentPullRequest.approver p
+  | .discard p => DiscardPullRequest.approver p
 
 /-! ## 親の PR の文書の種類 -/
 
@@ -164,12 +173,12 @@ def ParentPullRequest.Move.retrospective : Move where
   answers t := t = ParentPullRequest.Approver.Question.lessons
   style s := s.format.Bulleted
 
-/-- 親の PR の文書の種類。いつもの PR より簡単で、変更・検証・逸脱の理由の働きを持たない。
+/-- 親の PR の文書の種類。いつもの PR より簡単で、変更・検証の働きを持たない。逸脱の理由は、ブランチの逸脱があるときだけ最後に置く。
 根拠は検証ではなく、範囲の表と、衝突の解消にある。番号で参照するなら、箇条書きにするか、表で中身を添える。 -/
 def ParentPullRequest.genre : Genre where
   moves :=
     [PullRequest.Move.summary, PullRequest.Move.decision, ParentPullRequest.Move.scope,
-      ParentPullRequest.Move.resolution, ParentPullRequest.Move.retrospective]
+      ParentPullRequest.Move.resolution, ParentPullRequest.Move.retrospective, PullRequest.Move.deviation]
   style ss := Diction.NoRephrasing (ss.map (·.diction)) ∧
     ∀ s ∈ ss, PullRequest.ReferencesByNumber s.diction →
       s.format.Bulleted ∨ (s.format.Tabular ∧ PullRequest.AnnotatesNumbers s.diction)

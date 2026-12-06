@@ -49,6 +49,40 @@ def Repository.WellFormed (s : Repository) : Prop :=
     (∀ b ∈ s.branches, b.role ≠ .trunk ∧ b.WellFormed ∧ s.Forked b) ∧
     ∀ p, .leaf p ∈ s.pullRequests → s.Based p
 
+/-! ## ブランチの逸脱
+
+ブランチの決まりから外れる行為は、どれも、それを運ぶ PR の逸脱として理由を持つ。
+release を main へ入れる、hotfix を develop へも入れる、といった行為は、分かれ元以外へ入れる逸脱になる。 -/
+
+/-- PR が、ブランチの逸脱 `d` を運ぶ。分かれ元以外から取り込んだブランチは、そのブランチを上へ入れる PR が負う。 -/
+def Repository.Carries (s : Repository) (p : AnyPullRequest) : PullRequest.BranchDeviation → Prop
+  | .offOrigin => ∃ sb, s.branch? p.source = some sb ∧ sb.origin.map (·.branch) ≠ some p.target
+  | .foreignUpdate => p.proposal = .integrate ∧ ∃ sb, s.branch? p.source = some sb ∧
+      ∃ src n r, .update src n r ∈ sb.history ∧ sb.origin.map (·.branch) ≠ some src
+  | .closesLongLived => p.proposal = .discard ∧ ∃ sb, s.branch? p.source = some sb ∧ sb.role.shortLived = false
+  | .intoWork => p.proposal = .integrate ∧ ∃ tb, s.branch? p.target = some tb ∧ tb.role = .work
+
+/-- 理由を持つ。PR が運ぶブランチの逸脱には、どれも、その PR が理由を持つ。 -/
+def Repository.Justified (s : Repository) (p : AnyPullRequest) : Prop :=
+  ∀ d, s.Carries p d → ∃ j, (d, j) ∈ p.branchDeviations
+
+/-- 開いている PR は、どれも、運ぶブランチの逸脱の理由を持つ。承認者が、承認する前に理由を読めるようにするため。 -/
+def Repository.BranchJustified (s : Repository) : Prop :=
+  ∀ p ∈ s.pullRequests, ¬(p ∈ s.approvals.map (·.1)) → s.Justified p
+
+/-- いつもの PR がブランチの逸脱を運び、その理由を持てば、PR の逸脱は空でない。そのため、PR の文書には逸脱の理由の節がある
+（`PullRequest.Describes.deviation_mem`）。 -/
+theorem Repository.Justified.deviations_ne_nil {s : Repository} {c : Developer} {p : PullRequest}
+    {d : PullRequest.BranchDeviation} (h : s.Justified (.leaf p)) (hd : s.Carries (.leaf p) d) :
+    p.deviations c ≠ [] := by
+  intro he
+  obtain ⟨j, hj⟩ := h d hd
+  have hm : j ∈ p.deviations c := by
+    simp only [PullRequest.deviations, List.mem_append, List.mem_map]
+    exact .inr ⟨(d, j), hj, rfl⟩
+  rw [he] at hm
+  cases hm
+
 /-! ## 承認の実行 -/
 
 /-- 上へ取り込まれた出し元。上への取り込みを積み、短命のブランチなら閉じる。 -/
