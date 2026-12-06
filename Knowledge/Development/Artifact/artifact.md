@@ -98,7 +98,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 よく地図になっていること（`Artifact.WellMapped`）は、次の二つが成り立つことである（[地図](../../InformationArchitecture/Map/map.md)）。
 
 - 内部：断面の地図のどの節も、よく地図になっている（`Map.WellMapped`、名前が一段下を要約している）。節の内部の振る舞いは、構成要素で説明できる。
-- 外部：どの置き場所も、使う先（`Place.uses`）が、根からその置き場所まで下りる途中で各段に見た節の表である（`Map.UsesSeen`）。節の外部の振る舞いは、兄弟で説明できる。フォルダの表（`Place.face`）は、そのフォルダの `Model.lean` と説明の md と `index.md` である。`index.md` は、そのフォルダの入口なので、外から使ってよい。Lean の import は、使う関係の実現の一つである。
+- 外部：どの置き場所も、使う先（`Place.uses`）が、根からその置き場所まで下りる途中で各段に見た節の表である（`Map.UsesSeen`）。節の外部の振る舞いは、兄弟で説明できる。フォルダの表（`Place.face`）は、フォルダの外に公開するために置いたもの（入口）で、このリポジトリでは、そのフォルダの `Model.lean` と説明の md と `index.md` である。Lean の import は、使う関係の実現の一つである。
 
 - よく構造化されていることと同じく、外れるのに理由が要るルールではなく、程度の問題である。その程度は、探す費用の差（`Map.Searcher.searchCost_of_wellMapped`）と、節を理解する費用の差（`Map.Searcher.understandCost_of_usesSeen`・`Map.Searcher.findCost_of_not_seen`）として表れる。
 - 誰が探すかによらず、成果物を見れば決まるので、成果物の性質として、`Artifact.WellStructured` と並べて置く。
