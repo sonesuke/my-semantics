@@ -1,5 +1,6 @@
 import Knowledge.Discipline.Justification.Model
 import Knowledge.Discipline.Model
+import Knowledge.DomainModeling.Model
 import Knowledge.Development.Requirement.Model
 import Knowledge.Development.Artifact.Model
 import Knowledge.Development.Verification.Model
@@ -17,6 +18,7 @@ import Knowledge.Development.PullRequest.Genre
 import Knowledge.Development.PullRequest.Writer
 import Knowledge.Development.PullRequest.Theorems
 import Knowledge.Development.PullRequest.Parent
+import Knowledge.Development.GitHub.Model
 import Knowledge.Documentation.Document.Style.Model
 import Knowledge.Documentation.Document.Style.Format
 import Knowledge.Documentation.Document.Style.Diction

@@ -37,6 +37,12 @@ structure Source.Body where
   code : Implementation          -- 本文のコード
   comments : List Comment        -- 本文の中のコメント（`--`）
 
+/-- 見出しで使っている語。名前と型と docstring から読み取る。 -/
+opaque Source.Heading.words : Source.Heading → List Documentation.Word
+
+/-- 中身で使っている語。本文のコードと、本文の中のコメントから読み取る。 -/
+opaque Source.Body.words : Source.Body → List Documentation.Word
+
 /-- ソースのブロック。見出しが名前と型と docstring で、中身が本文のコードと本文の中のコメント。 -/
 abbrev Source.Block : Type := Documentation.Block Source.Heading Source.Body
 

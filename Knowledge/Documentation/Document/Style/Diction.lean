@@ -10,6 +10,12 @@ opaque Word : Type
 /-- 同じ概念を指す。`w.Synonym w'` は「語 `w` と `w'` が同じものを指す」。 -/
 opaque Word.Synonym : Word → Word → Prop
 
+/-- 揃っている。範囲 `ws` の語のうち、同じものを指す語は同じ語である。
+範囲を引数に取るので、文書の中（`Diction.NoRephrasing`）でも、それより広い範囲でも、同じ中身を使える。
+揃えることの段は範囲で違ってよいので、段はここでは決めず、使う側が決める。 -/
+def Word.Aligned (ws : List Word) : Prop :=
+  ∀ w ∈ ws, ∀ w' ∈ ws, w.Synonym w' → w = w'
+
 opaque Diction.impl : NonemptyType
 
 /-- 言葉遣い。節全体の語の選び方。本文から読み取るので、空でない型にしておく（中身は置かない）。 -/
@@ -31,10 +37,10 @@ opaque Diction.Concrete : Diction → Prop
 def Diction.NoNewWords (d : Diction) : Prop :=
   d.introduces = []
 
-/-- 言い直さない。使っている語のうち、同じ概念を指す語は同じ語である。
-言い直しは節をまたいで起こるので、言葉遣いの並びについての条件にする。
+/-- 言い直さない。言葉遣いの並びで使っている語を範囲として、揃っている（`Word.Aligned`）。
+言い直しは節をまたいで起こるので、言葉遣いの並びについての条件にする。文書の中では、同義語を禁じるスタイルとして持つ。
 同じものを別の言葉で書くと、読者は別のものかと迷い、実質的に新しい語を持ち込むことになる。 -/
 def Diction.NoRephrasing (ds : List Diction) : Prop :=
-  ∀ w ∈ ds.flatMap Diction.words, ∀ w' ∈ ds.flatMap Diction.words, w.Synonym w' → w = w'
+  Word.Aligned (ds.flatMap Diction.words)
 
 end Knowledge.Documentation

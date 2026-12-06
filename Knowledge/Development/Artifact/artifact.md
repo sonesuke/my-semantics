@@ -5,7 +5,7 @@ description: 開発者が作り保守するもの。リポジトリの断面と�
 tags: [development, artifact]
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 
 # 成果物
@@ -34,6 +34,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 | 読ませるか | 宣言の形が表す（`Source.Form.intent`）。どのブロックも、形どおりに読ませるかを持つ（`Source.Block.Formed`） |
 
 - docstring と本文の中のコメントは違う。docstring は見出しの一部で、中身の要約が役目なので、コードの言っていることを言い直してよく、そうあり続ける理由も持つ。本文の中のコメントは中身の一部で、中身を読む人のためのもの。
+- 見出しで使っている語（`Source.Heading.words`）は名前と型と docstring から、中身で使っている語（`Source.Body.words`）は本文のコードとコメントから読み取る。見出しと中身を別のコンテキストの言葉で書くこと（縦の境界、[コンテキストと境界](../../DomainModeling/domain-modeling.md)）を見るのに使う。
 - ソースのコード（`Source.code`）は、どのブロックの、名前と型と本文のコード。ソースのコメント（`Source.comments`）は、どのブロックの、docstring と本文の中のコメント。
 
 コードとコメントは、扱いが分かれる。
