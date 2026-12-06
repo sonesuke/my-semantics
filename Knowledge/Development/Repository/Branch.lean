@@ -44,6 +44,18 @@ def Branch.Incoming.issue : Branch.Incoming → Issue
   | .change p => p.1.issue
   | .parent p _ => p.1.issue
 
+/-- 入れた中身が、応えた Issue に答えている。いつもの PR なら、その Issue を解決する。
+親の PR なら、その親 Issue の要件が、入れた成果物で成り立つ。 -/
+def Branch.Incoming.Answers : Branch.Incoming → Prop
+  | .change p => p.1.Resolves
+  | .parent p r => ∀ q ∈ p.1.issue.requirements, q.Holds r
+
+/-- 成果物 `a` が、入れた中身を外していない。いつもの PR なら、その要件が `a` に取り込まれたまま。
+親の PR なら、その親 Issue の要件が `a` で成り立つ。 -/
+def Branch.Incoming.Kept (a : Artifact) : Branch.Incoming → Prop
+  | .change p => ∀ r ∈ p.1.result.requirements, r ∈ a.requirements
+  | .parent p _ => ∀ q ∈ p.1.issue.requirements, q.Holds a
+
 /-- ブランチの出来事。履歴は、これを古い順に並べたもの。 -/
 inductive Branch.Event where
   | merge (m : Branch.Incoming)              -- 子の PR のマージ。成果物は、入れた中身の結果になる
@@ -101,6 +113,23 @@ def Branch.artifactAt (b : Branch) (n : Nat) : Artifact :=
 /-- いつもの PR のマージの履歴（古い順）。 -/
 def Branch.merged (b : Branch) : List PullRequest.Approved :=
   b.history.filterMap Branch.Event.change?
+
+/-- 子の PR が入れた中身の履歴（古い順）。いつもの PR も、親の PR も含む。 -/
+def Branch.incomings (b : Branch) : List Branch.Incoming :=
+  b.history.filterMap fun
+    | .merge m => some m
+    | _ => none
+
+/-- いつもの PR のマージは、入れた中身の履歴にある。 -/
+theorem Branch.change_mem_incomings {b : Branch} {p : PullRequest.Approved} (h : p ∈ b.merged) :
+    .change p ∈ b.incomings := by
+  simp only [Branch.merged, List.mem_filterMap] at h
+  obtain ⟨e, he, hp⟩ := h
+  simp only [Branch.incomings, List.mem_filterMap]
+  refine ⟨e, he, ?_⟩
+  cases e with
+  | merge m => cases m <;> simp_all [Branch.Event.change?]
+  | _ => simp [Branch.Event.change?] at hp
 
 /-- 閉じた。履歴に、閉じる出来事がある。 -/
 def Branch.Closed (b : Branch) : Prop :=
