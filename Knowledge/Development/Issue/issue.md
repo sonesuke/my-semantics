@@ -70,7 +70,7 @@ leaf の Issue の読者（`Issue.leafReader`）は、実装する人（PR の�
 
 ## 本文の形
 
-leaf の Issue の本文は、[情報伝達](../../Documentation/communication.md)の考え方を leaf の Issue に当てはめ、文書の種類（`Issue.leafGenre`）として定める。節は、なぜこの変更を求めるか・前提・変更要件・範囲の外の順に並べる。前提と範囲の外は、ないこともあるので省いてよい。
+leaf の Issue の本文は、[情報伝達](../../Documentation/documentation.md)の考え方を leaf の Issue に当てはめ、文書の種類（`Issue.leafGenre`）として定める。節は、なぜこの変更を求めるか・前提・変更要件・範囲の外の順に並べる。前提と範囲の外は、ないこともあるので省いてよい。
 
 | 節 | 中身 | 答える問い |
 | --- | --- | --- |
@@ -245,7 +245,7 @@ Issue は、親子に分かれることがある。要件の木のある節目�
 
 ### 親 Issue の文書
 
-親 Issue の本文は、[情報伝達](../../Documentation/communication.md)の考え方を親 Issue に当てはめ、読者の役割と文書の種類として定める。
+親 Issue の本文は、[情報伝達](../../Documentation/documentation.md)の考え方を親 Issue に当てはめ、読者の役割と文書の種類として定める。
 
 | 読者の問い | 答える働き |
 | --- | --- |

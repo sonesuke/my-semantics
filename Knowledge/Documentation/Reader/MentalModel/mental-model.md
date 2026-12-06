@@ -26,4 +26,4 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 | 理解している（`MentalModel.Understands`） | 書き手の内容のどの事柄も持つ。書き手が伝えたことを、自分のモデルの語彙や信念に対応づけるか、新しく加えられたとき |
 | 目的を果たせる（`Role.Fulfilled`） | [役割](../../Role/role.md)の必要とする話題を網羅している |
 
-詳しくは[情報伝達](../../communication.md)で説明する。
+詳しくは[情報伝達](../../documentation.md)で説明する。

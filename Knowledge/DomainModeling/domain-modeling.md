@@ -59,7 +59,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## ビジネスの言葉に寄せる
 
-ドメインモデリングは、なるべくビジネスの言葉（上のコンテキスト）に寄せる。これは向きを持つ程度で、外れても理由は要らない。新しい量は作らず、上のコンテキストの語彙を持つ（`Context.Fluent`）読者の読む費用（[情報伝達](../Documentation/communication.md)）で比べる。
+ドメインモデリングは、なるべくビジネスの言葉（上のコンテキスト）に寄せる。これは向きを持つ程度で、外れても理由は要らない。新しい量は作らず、上のコンテキストの語彙を持つ（`Context.Fluent`）読者の読む費用（[情報伝達](../Documentation/documentation.md)）で比べる。
 
 - 本文を上のコンテキストの語だけで書いた文書は、その読者に語彙の費用がかからない（`Context.vocabularyCost_eq_zero`）。
 - そのため、ブロックの木の費用と種類の費用が同じどの文書より、読む費用が大きくない（`Context.noWorse_of_words`。程度の段の `NoWorse`、[規則の強さ](../Discipline/discipline.md)）。
