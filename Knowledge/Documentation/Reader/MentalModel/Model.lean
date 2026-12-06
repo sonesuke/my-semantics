@@ -1,4 +1,4 @@
-import Knowledge.Documentation.Document.Style.Diction
+import Knowledge.Documentation.Document.Model
 
 /-! # 頭の中のモデル
 

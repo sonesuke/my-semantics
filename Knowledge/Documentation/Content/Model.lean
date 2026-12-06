@@ -1,4 +1,4 @@
-import Knowledge.Documentation.Reader.Role.Model
+import Knowledge.Documentation.Role.Model
 
 /-! # 内容のモデル
 

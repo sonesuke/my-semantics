@@ -10,7 +10,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 # 内容
 
-内容（`Content`）は、何を伝えるか。[書き手](../writer.md)の胸の内にあり、どう並べるか（[文書の種類](../../Document/Genre/genre.md)）、どう書くか（[文体](../../Document/Style/style.md)）とは独立に決まる。
+内容（`Content`）は、何を伝えるか。[書き手](../Writer/writer.md)の胸の内にあり、どう並べるか（[文書の種類](../Document/Genre/genre.md)）、どう書くか（[文体](../Document/Style/style.md)）とは独立に決まる。
 
 ## 内容が持つもの
 
@@ -22,4 +22,4 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 | 持つもの | 意味 |
 | --- | --- |
-| 話題（`Point.topic`） | その事柄が、読む人のどの問い（`Topic`）に答えるか。事柄そのものの性質で、書き手が持っていても読み手が持っていても変わらない。どの問いに答えが要るかは、読み手の[役割](../../Reader/Role/role.md)が決める |
+| 話題（`Point.topic`） | その事柄が、読む人のどの問い（`Topic`）に答えるか。事柄そのものの性質で、書き手が持っていても読み手が持っていても変わらない。どの問いに答えが要るかは、読み手の[役割](../Role/role.md)が決める |

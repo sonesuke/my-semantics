@@ -1,4 +1,4 @@
-import Knowledge.Documentation.Writer.Content.Model
+import Knowledge.Documentation.Content.Model
 import Knowledge.Documentation.Document.Genre.Model
 import Knowledge.Documentation.Block.Model
 
