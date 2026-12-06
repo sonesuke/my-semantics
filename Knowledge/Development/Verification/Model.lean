@@ -4,7 +4,7 @@ import Knowledge.Development.Artifact.Model
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Justification)
+open Knowledge.Discipline (Justification Admits)
 
 /-- 証拠。テストの実行結果や動作確認など。 -/
 opaque Evidence : Type
@@ -12,18 +12,17 @@ opaque Evidence : Type
 /-- 観測された。動作確認によって、その証拠が実際に得られた。 -/
 opaque Evidence.Observed : Evidence → Prop
 
-/-- 確かめたか。証明は動作確認を伴って成立するので、確かめたなら、追加の証拠とそれが観測されたこと、
-自動で確かめられた証拠 `automated` と合わせて観測されれば `P` が成り立つという論証を持つ。
-確かめないなら、その理由を持つ。自動で確かめられた証拠は書き写さずに使えるようにする。 -/
-inductive Coverage (automated : List Evidence) (P : Prop) where
-  | covered (es : List Evidence) (observed : ∀ e ∈ es, e.Observed)  -- 確かめた：追加の証拠とその観測、
-      (sufficiency : (∀ e ∈ automated ++ es, e.Observed) → P)      -- 観測されれば成り立つという論証
-  | uncovered (j : Justification)                                    -- 確かめない：その理由
+/-- 確かめた。証明は動作確認を伴って成立するので、追加の証拠とそれが観測されたこと、
+自動で確かめられた証拠 `automated` と合わせて観測されれば `P` が成り立つという論証がある。
+自動で確かめられた証拠は書き写さずに使えるようにする。 -/
+def Coverage.Checked (automated : List Evidence) (P : Prop) : Prop :=
+  ∃ es : List Evidence, (∀ e ∈ es, e.Observed) ∧   -- 追加の証拠とその観測
+    ((∀ e ∈ automated ++ es, e.Observed) → P)      -- 観測されれば成り立つという論証
 
-/-- 確かめない理由。確かめたなら持たない。 -/
-def Coverage.justification {automated : List Evidence} {P : Prop} : Coverage automated P → Option Justification
-  | .covered .. => none
-  | .uncovered j => some j
+/-- 確かめたか。確かめたか、確かめない理由を持つ（逸脱の段）。 -/
+structure Coverage (automated : List Evidence) (P : Prop) where
+  justification : Option Justification                             -- 確かめない理由
+  admits : Admits (Coverage.Checked automated P) (justification = some ·)  -- 確かめたか、確かめない理由を持つ
 
 /-- 確かめない部分の理由の一覧 -/
 def Coverage.justifications {automated : List Evidence} {α : Type} {P : α → Prop} (l : List α)
@@ -49,9 +48,10 @@ def Verification.uncovered {d : Artifact.Diff} {automated : List Evidence} (v : 
 /-- 確かめない理由がなければ、確かめた。自動で確かめられた証拠が観測されていれば、命題が成り立つ。 -/
 theorem Coverage.holds_of_justification_none {automated : List Evidence} {P : Prop} (c : Coverage automated P)
     (hs : ∀ e ∈ automated, e.Observed) (h : c.justification = none) : P := by
-  cases c with
-  | covered _ o s => exact s (fun e he => (List.mem_append.mp he).elim (hs e) (o e))
-  | uncovered j => simp [Coverage.justification] at h
+  rcases c.admits with ⟨es, o, s⟩ | ⟨j, hj⟩
+  · exact s (fun e he => (List.mem_append.mp he).elim (hs e) (o e))
+  · rw [h] at hj
+    cases hj
 
 /-- 確かめない部分の理由の一覧が空なら、どの部分も確かめた。 -/
 theorem Coverage.justification_none_of_justifications_nil {automated : List Evidence} {α : Type} {P : α → Prop}

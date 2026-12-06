@@ -62,7 +62,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 - 正しい（`Artifact.Correct`）：どの要件も成果物で成り立ち、どの振る舞いも実装全体が実現する。
 - 適合する（`Artifact.Conforms`）：どのソースも（コードもコメントも）、すべての設計ルールに適合する。
-- SSoT に従う（`Artifact.SingleSource`）：同じ事実を持つ二つの置き場所が、同じものか、ずれない写しか、理由つきの写しである（下の「SSoT」）。
+- SSoT に従う（`Artifact.SingleSource`）：同じ事実を持つ二つの置き場所が、同じものか、ずれない写しであるか、理由つきの写しとして理由を持つ（下の「SSoT」）。
 
 どれも成果物が持つかもしれないし持たないかもしれない性質で、構造体のフィールドにはしない。バグのある成果物や、ルールに違反している成果物、写しがずれ得る成果物も表せるようにするためである。
 
@@ -76,6 +76,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 | ずれない写し（`Artifact.SyncedCopy`） | 写しが正本から機械的に求まり（`Place.DerivedFrom`）、一致が断面の中で確かめられている（`Artifact.ChecksMatch`） | 逸脱ではない |
 | 理由つきの写し（`Artifact.JustifiedCopy`） | 写しが、正本と、そうあり続ける理由（[理由](../../Discipline/Justification/justification.md)）を、自分の中に持つ（`Place.Cites`） | 逸脱である |
 
+- SSoT は逸脱＋理由の段の規則である（`Admits`、[規則の強さ](../../Discipline/discipline.md)）。同じものか、ずれない写しであることが満たすべき規則で、写しのそばに置いた理由（`Place.Cites`）が、満たさない理由にあたる。
 - 置き場所は値ではなく、断面の中の位置で比べる。同じ中身のファイルが二つあっても、別の置き場所だからである。
 - 写しのそばに置く理由は「そうあり続ける理由」で、写しを入れた PR に書く「その時点の理由」とは別の事実である。理由つきの写しを入れることは、PR の逸脱になる（[PR](../PullRequest/pull-request.md) の「写しの逸脱」）。
 - SSoT は、誰が読むかによらず、成果物を見れば決まる。そのため、[開発者](../Developer/developer.md)ではなく、成果物の性質として置く。

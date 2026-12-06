@@ -9,7 +9,7 @@ import Knowledge.Documentation.Map.Model
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Justification)
+open Knowledge.Discipline (Justification Admits)
 
 open Knowledge.Documentation (Document Block Map)
 
@@ -187,15 +187,13 @@ def Artifact.SyncedCopy (a : Artifact) (o c : Place) : Prop :=
 def Artifact.JustifiedCopy (a : Artifact) (o c : Place) : Prop :=
   o ∈ a.places ∧ c ∈ a.places ∧ ∃ j, c.Cites o j
 
-/-- 写し。`c` は `o` の、ずれない写しか、理由つきの写しである。 -/
-def Artifact.Copy (a : Artifact) (o c : Place) : Prop :=
-  a.SyncedCopy o c ∨ a.JustifiedCopy o c
-
-/-- SSoT に従う。同じ事実を持つ二つの置き場所が、同じものか、一方が他方の写しである。
+/-- SSoT に従う。同じ事実を持つ二つの置き場所が、同じものか、一方が他方のずれない写しであるか、
+一方が他方の理由つきの写しとして、そうあり続ける理由を持つ（逸脱の段）。
 同じ中身のファイルが二つあっても別の置き場所なので、置き場所は値ではなく、断面の中の位置で比べる。 -/
 def Artifact.SingleSource (a : Artifact) : Prop :=
   ∀ (i j : Fin a.places.length) (f : Fact), a.places[i].Has f → a.places[j].Has f →
-    i = j ∨ a.Copy a.places[i] a.places[j] ∨ a.Copy a.places[j] a.places[i]
+    Admits (i = j ∨ a.SyncedCopy a.places[i] a.places[j] ∨ a.SyncedCopy a.places[j] a.places[i])
+      fun r => a.places[j].Cites a.places[i] r ∨ a.places[i].Cites a.places[j] r
 
 /-- 逸脱がなければ（理由つきの写しがなければ）、SSoT に従う断面では、同じ事実を持つ二つの置き場所は、
 同じものか、一方が他方のずれない写しである。 -/
@@ -203,10 +201,10 @@ theorem Artifact.SingleSource.synced_of_no_justified {a : Artifact} (h : a.Singl
     (hn : ∀ o c, ¬a.JustifiedCopy o c) (i j : Fin a.places.length) (f : Fact)
     (hi : a.places[i].Has f) (hj : a.places[j].Has f) :
     i = j ∨ a.SyncedCopy a.places[i] a.places[j] ∨ a.SyncedCopy a.places[j] a.places[i] := by
-  rcases h i j f hi hj with he | hc | hc
-  · exact .inl he
-  · exact .inr (.inl (hc.resolve_right (hn _ _)))
-  · exact .inr (.inr (hc.resolve_right (hn _ _)))
+  rcases h i j f hi hj with hp | ⟨r, hr | hr⟩
+  · exact hp
+  · exact absurd ⟨List.getElem_mem _, List.getElem_mem _, r, hr⟩ (hn _ _)
+  · exact absurd ⟨List.getElem_mem _, List.getElem_mem _, r, hr⟩ (hn _ _)
 
 /-! ## よく構造化されていること
 

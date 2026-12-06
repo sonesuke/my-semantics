@@ -7,6 +7,8 @@ import Knowledge.Development.Developer.Deviation
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (Admits)
+
 /-- リポジトリ状態。幹（main）と、幹でないブランチと、作られたすべての Issue と PR と、承認の記録を持つ。
 今の成果物も、Issue と PR の状態も持たず、履歴と承認から求める。状態を別に持つと、履歴と食い違い得るため。 -/
 structure Repository where
@@ -149,9 +151,9 @@ theorem Repository.not_carries_offParent {s : Repository} {p : AnyPullRequest}
   rintro ⟨P, hP, c, hc, hi, hn⟩
   exact hn (h P hP c hc hi)
 
-/-- 理由を持つ。PR が運ぶブランチの逸脱には、どれも、その PR が理由を持つ。 -/
+/-- 理由を持つ。どのブランチの逸脱も、PR が運ばないか、その PR が理由を持つ（逸脱の段）。 -/
 def Repository.Justified (s : Repository) (p : AnyPullRequest) : Prop :=
-  ∀ d, s.Carries p d → ∃ j, (d, j) ∈ p.branchDeviations
+  ∀ d, Admits (¬s.Carries p d) fun j => (d, j) ∈ p.branchDeviations
 
 /-- 開いている PR は、どれも、運ぶブランチの逸脱の理由を持つ。承認者が、承認する前に理由を読めるようにするため。 -/
 def Repository.BranchJustified (s : Repository) : Prop :=
@@ -163,7 +165,7 @@ theorem Repository.Justified.deviations_ne_nil {s : Repository} {c : Developer} 
     {d : PullRequest.BranchDeviation} (h : s.Justified (.leaf p)) (hd : s.Carries (.leaf p) d) :
     p.deviations c ≠ [] := by
   intro he
-  obtain ⟨j, hj⟩ := h d hd
+  obtain ⟨j, hj⟩ := (h d).resolve_left (Classical.not_not.mpr hd)
   have hm : j ∈ p.deviations c := by
     simp only [PullRequest.deviations, List.mem_append, List.mem_map]
     exact .inl (.inr ⟨(d, j), hj, rfl⟩)
