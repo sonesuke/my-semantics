@@ -73,6 +73,29 @@ PR の逸脱（`PullRequest.deviations`）は六つある。逸脱の個々の�
 - 逸脱があれば、承認者が逸脱の理由の節を読む費用が、承認の費用に加わる（下の「承認の費用と ROI」）。
 - 見積もりが正確で見積もりを超えない PR は、既定路線より費用が大きくならない（`PullRequest.cost_le_default`）。そうした PR だけを積み重ねれば、どの時点でもリポジトリの費用は直前の PR の既定路線を超えない（`Repository.cost_le_default`、[リポジトリ](../Repository/repository.md)）。
 
+### ブランチの逸脱
+
+どの PR も、自分が運ぶブランチの逸脱（`PullRequest.BranchDeviation`、[リポジトリ](../Repository/repository.md)）と、その理由を持つ（`AnyPullRequest.branchDeviations`）。いつもの PR では、本文（`PullRequest.Body.branchDeviations`）に持ち、逸脱（`PullRequest.deviations`）に加わる。承認者の問いに「なぜブランチの決まりから外れてよいのか」が加わり、逸脱の理由の節で答える。親の PR と破棄の PR の文書にも、ブランチの逸脱があるときだけ、逸脱の理由の節を最後に置く。
+
+### 写しの逸脱
+
+理由つきの写し（`Artifact.JustifiedCopy`、[成果物](../Artifact/artifact.md)）は逸脱であり、逸脱は承認で理由を読まれなければならない。
+
+- PR の結果の断面に、作った時点の断面になかった理由つきの写しがあれば（`PullRequest.CopyDeviation.Introduced`）、それは PR の逸脱（`PullRequest.CopyDeviation`）である。
+- 本文は、写しの逸脱と、その時点の理由を持つ（`PullRequest.Body.copyDeviations`）。入れた理由つきの写しは結果の断面から決まるので、どの写しの逸脱も、入れていないか、理由を持つ（`PullRequest.Body.copies`、`Admits`）。書かずに済ませられないようにする。
+- 写しのそばの理由は「そうあり続ける理由」、PR の理由は「その時点の理由」で、二つは別の事実である。
+- 写しの逸脱の理由は、逸脱（`PullRequest.deviations`）に加わる。承認者の問いに「なぜ写しを置いてよいのか」が加わり、逸脱の理由の節で答える。
+- PR が理由つきの写しを入れれば、逸脱は空でない（`PullRequest.deviations_ne_nil_of_copy`）。そのため、PR の文書には逸脱の理由の節がある。
+
+### 区域の逸脱
+
+Issue は区域（`Issue.zone`、触れてよい場所、[Issue](../Issue/issue.md)）を持つ。PR が整えるのは区域の中までで、区域の外に触れることは逸脱である。
+
+- PR が区域の外に触れた（`PullRequest.OutOfZone`）とは、結果の断面が、区域の外で作った時点の断面と一致しない（`Artifact.SameOutside` でない、[成果物](../Artifact/artifact.md)）ことである。
+- 本文は、区域の外に触れないか、触れた理由を持つ（`PullRequest.Body.zone`・`zoneJustification`、`Admits`）。範囲を変えた理由（`PullRequest.Scope`）と同じ形である。触れたかは結果の断面から決まるので、書かずに済ませられない（`PullRequest.zoneJustification_of_outOfZone`）。
+- 区域の外に触れた理由は、逸脱（`PullRequest.deviations`）に加わる。承認者の問いに「なぜ区域の外に触れてよいのか」が加わり、逸脱の理由の節で答える。
+- PR が区域の外に触れれば、逸脱は空でない（`PullRequest.deviations_ne_nil_of_outOfZone`）。そのため、PR の文書には逸脱の理由の節がある。
+
 ## 承認
 
 承認（`PullRequest.Approval`）は、人間が PR を受け入れる判断で、受け入れるかどうかの二値である。正しさ、理由と見積もりの妥当さ、要求の価値はここで判断する。範囲を変えた PR の承認は、その範囲の変更を認めることでもある。承認された PR だけがリポジトリの履歴に入る（[リポジトリ](../Repository/repository.md)）。
@@ -192,7 +215,7 @@ PR そのもの（いつもの PR・親の PR・破棄の PR と、その選言�
 | 取りこぼしの行き先（`leftovers`） | 振り返りで見つかった取りこぼしを引き受ける Issue |
 | ブランチの逸脱（`branchDeviations`） | ブランチの逸脱と、その理由 |
 
-### 出し元を名前で指す
+### 出し元の指し方
 
 親の PR は、出し元のブランチを名前で指し、ブランチの値は持たない。ブランチの今の成果物は、リポジトリから引いて求める。入れ先に入れる中身（`Branch.Incoming`）は、承認された親の PR を持ち、入れた先のブランチの履歴から、応えた親 Issue が分かる。ブランチの履歴が親の PR を持つので、親の PR がブランチの値を持つと、循環するためである。
 
@@ -208,7 +231,7 @@ PR そのもの（いつもの PR・親の PR・破棄の PR と、その選言�
 - 承認を実行するとき、入れ先には、名前で引いた出し元の今の成果物が入る（`Repository.incoming?`）。
 - 出し元に合う親の PR は、入れ先に、応えた親 Issue に答える中身（親の要件が成り立つ成果物）を入れる（`Repository.Sourced.incoming`）。そのため、入れ先の親の PR の表は、それを入れ子の子への答えとして数えられる。
 
-### 中身を承認するのは一度だけ
+### 中身を承認する回数
 
 中身を承認するのは、それが生まれたブランチの PR で、一度だけ。上の PR は、それを外していないか（`keeps`）を見る。
 
@@ -242,26 +265,3 @@ PR そのもの（いつもの PR・親の PR・破棄の PR と、その選言�
 - 取り込まないので、ファイルの変更・検証・見積もりを持たない。Issue にも応えない（`AnyPullRequest.issue?`）。
 - 承認者（`DiscardPullRequest.approver`）の問いは、要約・判断してほしいことと、なぜ破棄してよいのか。ブランチの逸脱があれば、その理由の問いが加わる。
 - 文書の種類（`DiscardPullRequest.genre`）は、要約・判断してほしいこと・破棄の理由（箇条書き）の順に並べ、ブランチの逸脱があれば、逸脱の理由を最後に置く。
-
-## ブランチの逸脱
-
-どの PR も、自分が運ぶブランチの逸脱（`PullRequest.BranchDeviation`、[リポジトリ](../Repository/repository.md)）と、その理由を持つ（`AnyPullRequest.branchDeviations`）。いつもの PR では、本文（`PullRequest.Body.branchDeviations`）に持ち、逸脱（`PullRequest.deviations`）に加わる。承認者の問いに「なぜブランチの決まりから外れてよいのか」が加わり、逸脱の理由の節で答える。親の PR と破棄の PR の文書にも、ブランチの逸脱があるときだけ、逸脱の理由の節を最後に置く。
-
-## 写しの逸脱
-
-理由つきの写し（`Artifact.JustifiedCopy`、[成果物](../Artifact/artifact.md)）は逸脱であり、逸脱は承認で理由を読まれなければならない。
-
-- PR の結果の断面に、作った時点の断面になかった理由つきの写しがあれば（`PullRequest.CopyDeviation.Introduced`）、それは PR の逸脱（`PullRequest.CopyDeviation`）である。
-- 本文は、写しの逸脱と、その時点の理由を持つ（`PullRequest.Body.copyDeviations`）。入れた理由つきの写しは結果の断面から決まるので、どの写しの逸脱も、入れていないか、理由を持つ（`PullRequest.Body.copies`、`Admits`）。書かずに済ませられないようにする。
-- 写しのそばの理由は「そうあり続ける理由」、PR の理由は「その時点の理由」で、二つは別の事実である。
-- 写しの逸脱の理由は、逸脱（`PullRequest.deviations`）に加わる。承認者の問いに「なぜ写しを置いてよいのか」が加わり、逸脱の理由の節で答える。
-- PR が理由つきの写しを入れれば、逸脱は空でない（`PullRequest.deviations_ne_nil_of_copy`）。そのため、PR の文書には逸脱の理由の節がある。
-
-## 区域の逸脱
-
-Issue は区域（`Issue.zone`、触れてよい場所、[Issue](../Issue/issue.md)）を持つ。PR が整えるのは区域の中までで、区域の外に触れることは逸脱である。
-
-- PR が区域の外に触れた（`PullRequest.OutOfZone`）とは、結果の断面が、区域の外で作った時点の断面と一致しない（`Artifact.SameOutside` でない、[成果物](../Artifact/artifact.md)）ことである。
-- 本文は、区域の外に触れないか、触れた理由を持つ（`PullRequest.Body.zone`・`zoneJustification`、`Admits`）。範囲を変えた理由（`PullRequest.Scope`）と同じ形である。触れたかは結果の断面から決まるので、書かずに済ませられない（`PullRequest.zoneJustification_of_outOfZone`）。
-- 区域の外に触れた理由は、逸脱（`PullRequest.deviations`）に加わる。承認者の問いに「なぜ区域の外に触れてよいのか」が加わり、逸脱の理由の節で答える。
-- PR が区域の外に触れれば、逸脱は空でない（`PullRequest.deviations_ne_nil_of_outOfZone`）。そのため、PR の文書には逸脱の理由の節がある。
