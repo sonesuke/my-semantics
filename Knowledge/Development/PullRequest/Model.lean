@@ -85,7 +85,7 @@ structure PullRequest where
   target : String                                        -- 入れ先のブランチ
   point : Nat                                            -- 作った時点（入れ先の履歴の、先頭からの出来事の数）
   base : Artifact                                        -- 作った時点の成果物
-  files : Artifact.Files                                 -- 変更後のファイル（ドキュメント・ソース・それ以外）
+  files : Artifact.Files                                 -- 変更後のファイル（断面の地図）
   ci : PullRequest.CI                                    -- CI結果
   body : PullRequest.Body issue base files ci            -- 本文
   title : PullRequest.Summary body                       -- タイトル（本文の要約）

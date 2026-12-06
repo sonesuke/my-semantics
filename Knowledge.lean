@@ -22,6 +22,7 @@ import Knowledge.Documentation.Document.Style.Diction
 import Knowledge.Documentation.Document.Style.Construction
 import Knowledge.Documentation.Document.Genre.Model
 import Knowledge.Documentation.Block.Model
+import Knowledge.Documentation.Map.Model
 import Knowledge.Documentation.Document.Model
 import Knowledge.Documentation.Reader.MentalModel.Model
 import Knowledge.Documentation.Reader.Role.Model
