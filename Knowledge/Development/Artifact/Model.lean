@@ -115,9 +115,14 @@ def Artifact.places (a : Artifact) : List Place :=
 def Artifact.documents (a : Artifact) : List Document :=
   a.places.filterMap fun | .document d => some d | _ => none
 
+/-- 置き場所がソースなら、そのソース。 -/
+def Place.source? : Place → Option Source
+  | .source s => some s
+  | _ => none
+
 /-- ソース。地図の葉のうち、ソースであるもの。 -/
 def Artifact.sources (a : Artifact) : List Source :=
-  a.places.filterMap fun | .source s => some s | _ => none
+  a.places.filterMap Place.source?
 
 /-- それ以外。地図の葉のうち、ドキュメントでもソースでもないもの（人が書く設定、画像など）。 -/
 def Artifact.others (a : Artifact) : List Other :=
@@ -148,7 +153,7 @@ theorem Artifact.mem_places (a : Artifact) (l : Place) :
     | source s => exact .inr (.inl ⟨s, ⟨_, h, rfl⟩, rfl⟩)
     | other o => exact .inr (.inr ⟨o, ⟨_, h, rfl⟩, rfl⟩)
   · rintro (⟨d, ⟨l', hl, he⟩, rfl⟩ | ⟨s, ⟨l', hl, he⟩, rfl⟩ | ⟨o, ⟨l', hl, he⟩, rfl⟩) <;>
-      cases l' <;> simp_all
+      cases l' <;> simp_all [Place.source?]
 
 /-! ## 正しさと適合 -/
 
@@ -250,7 +255,17 @@ def Artifact.SameOutside (z : Map.Zone) (a b : Artifact) : Prop :=
 
 /-- 区域のソース。区域の置き場所のうち、ソースであるもの。 -/
 noncomputable def Artifact.zoneSources (a : Artifact) (z : Map.Zone) : List Source :=
-  (a.zonePlaces z).filterMap fun | .source s => some s | _ => none
+  (a.zonePlaces z).filterMap Place.source?
+
+/-- 区域の外のソース。区域の外の置き場所のうち、ソースであるもの。 -/
+noncomputable def Artifact.outsideSources (a : Artifact) (z : Map.Zone) : List Source :=
+  (z.outsideFiles a.map).filterMap Place.source?
+
+/-- 区域の外で一致する二つの断面は、区域の外のソースが同じ。 -/
+theorem Artifact.SameOutside.outsideSources_eq {z : Map.Zone} {a b : Artifact} (h : Artifact.SameOutside z a b) :
+    a.outsideSources z = b.outsideSources z := by
+  simp only [Artifact.outsideSources, Map.Zone.outsideFiles]
+  rw [show z.outside a.map = z.outside b.map from h]
 
 /-- 断面全体を区域にすれば、区域の置き場所は、断面の置き場所すべてである。 -/
 theorem Artifact.zonePlaces_whole (a : Artifact) : a.zonePlaces Map.Zone.whole = a.places :=

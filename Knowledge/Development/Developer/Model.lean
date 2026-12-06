@@ -50,6 +50,34 @@ noncomputable def Source.cost (c : Developer) (rules : List Rule) (ss : List Sou
 noncomputable def Artifact.zoneSourceCost (c : Developer) (z : Map.Zone) (a : Artifact) : Nat :=
   Source.cost c a.rules (a.zoneSources z)
 
+private theorem sum_map_filter_add {β : Type} (l : List β) (P : β → Prop) [DecidablePred P] (h : β → Nat) :
+    (l.map h).sum = ((l.filter fun x => decide (P x)).map h).sum + ((l.filter fun x => decide (¬P x)).map h).sum := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    by_cases hx : P x <;> simp [hx, ih] <;> omega
+
+/-- 置き場所を、ソースなら読む費用で、そうでなければ 0 で数える。 -/
+private noncomputable def placeCost (c : Developer) (rs : List Rule) : Place → Nat
+  | .source s => c.source (c.learned rs) s
+  | _ => 0
+
+private theorem cost_filterMap (c : Developer) (rs : List Rule) (l : List Place) :
+    Source.cost c rs (l.filterMap Place.source?) = (l.map (placeCost c rs)).sum := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    cases x <;> simp_all [Source.cost, placeCost, Place.source?, List.filterMap_cons]
+
+open Classical in
+/-- ソースの費用は、区域の中と外の和に分かれる。ソースを読む費用はソース一つずつの和で、区域の中と外は断面のファイルを分けるため。 -/
+theorem Artifact.sourceCost_split (c : Developer) (rs : List Rule) (a : Artifact) (z : Map.Zone) :
+    Source.cost c rs a.sources = Source.cost c rs (a.zoneSources z) + Source.cost c rs (a.outsideSources z) := by
+  simp only [Artifact.sources, Artifact.zoneSources, Artifact.outsideSources, Artifact.zonePlaces, Artifact.places,
+    Map.Zone.files, Map.Zone.outsideFiles, Map.Zone.inside, Map.Zone.outside, cost_filterMap, List.map_map]
+  rw [← Map.leaves_map_snd, List.map_map]
+  exact sum_map_filter_add _ (fun x : List String × Place => z.Contains x.1) _
+
 /-- ルールとソースの費用。ルールを増やすと前者が増え後者が減るので、和で釣り合いを測る。 -/
 noncomputable def Artifact.ruleSourceCost (c : Developer) (a : Artifact) : Nat :=
   Rule.cost c a.rules + Source.cost c a.rules a.sources

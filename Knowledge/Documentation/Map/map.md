@@ -43,7 +43,9 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - 地図の葉（ファイル）は、根からの名前の道と組にして並べられる（`Map.leaves`）。そのファイルを並べると、根の区域になる（`Map.leaves_map_snd`）。
 - 区域が道を含む（`Map.Zone.Contains`）とは、区域の節のどれかの道が、その道の始まりであること。区域の中の葉（`Map.Zone.inside`）と外の葉（`Map.Zone.outside`）は、道が区域に含まれるかで分かれる。
 - 区域のファイル（`Map.Zone.files`）は、区域の中の葉のファイルである。区域の節が指すファイル（その節の区域、`Map.files`）は、どれも区域のファイルである（`Map.Zone.mem_files_of_select`）。
+- 区域の外のファイル（`Map.Zone.outsideFiles`）は、区域の外の葉のファイルである。
 - 二つの地図が区域の外で一致する（`Map.Zone.SameOutside`）とは、区域の外の葉が、同じ道に同じファイルとして、同じ順に並ぶこと。同値関係である（`refl`・`symm`・`trans`）。
+- 区域が別の区域に含まれる（`Map.Zone.Sub`）なら、小さい区域の外で一致する二つの地図は、大きい区域の外でも一致する（`Map.Zone.SameOutside.mono`）。
 - 地図全体を指す区域（`Map.Zone.whole`、根の節一つ）は、どの道も含む。区域のファイルは地図のすべてのファイルで（`Map.Zone.files_whole`）、どの二つの地図も区域の外で一致する（`Map.Zone.sameOutside_whole`）。
 
 ## 探す費用

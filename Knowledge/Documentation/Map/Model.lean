@@ -352,6 +352,10 @@ open Classical in
 noncomputable def Zone.outside (z : Zone) (m : Map F) : List (List String × F) :=
   m.leaves.filter fun x => decide (¬z.Contains x.1)
 
+/-- 区域の外のファイル。区域の節のどれの下にもないファイルを、地図の順に並べたもの。 -/
+noncomputable def Zone.outsideFiles (z : Zone) (m : Map F) : List F :=
+  (z.outside m).map Prod.snd
+
 /-- 区域のファイル。区域の節のどれかの下にあるファイルを、地図の順に並べたもの。 -/
 noncomputable def Zone.files (z : Zone) (m : Map F) : List F :=
   (z.inside m).map Prod.snd
@@ -385,6 +389,27 @@ def Zone.SameOutside (z : Zone) (m m' : Map F) : Prop :=
 theorem Zone.sameOutside_whole (m m' : Map F) : Zone.whole.SameOutside m m' := by
   simp only [Zone.SameOutside, Zone.outside, Zone.whole_contains, not_true_eq_false, decide_false]
   rw [List.filter_eq_nil_iff.mpr (fun _ _ => by simp), List.filter_eq_nil_iff.mpr (fun _ _ => by simp)]
+
+/-- 区域 `z` が区域 `z'` に含まれる。`z` が含む道は、どれも `z'` も含む。 -/
+def Zone.Sub (z z' : Zone) : Prop :=
+  ∀ p, z.Contains p → z'.Contains p
+
+open Classical in
+/-- 区域 `z` が区域 `z'` に含まれるなら、`z` の外で一致する二つの地図は、`z'` の外でも一致する。
+`z'` の外は、`z` の外のうち、さらに `z'` の外にあるものだから。 -/
+theorem Zone.SameOutside.mono {z z' : Zone} (hs : z.Sub z') {m m' : Map F} (h : z.SameOutside m m') :
+    z'.SameOutside m m' := by
+  have key : ∀ n : Map F, z'.outside n = (z.outside n).filter fun x => decide (¬z'.Contains x.1) := by
+    intro n
+    simp only [Zone.outside, List.filter_filter]
+    congr 1
+    funext x
+    by_cases h' : z'.Contains x.1
+    · simp [h']
+    · have : ¬z.Contains x.1 := fun hz => h' (hs _ hz)
+      simp [h', this]
+  simp only [Zone.SameOutside] at h ⊢
+  rw [key m, key m', h]
 
 /-- 区域の外で一致することは、同値関係である。 -/
 theorem Zone.SameOutside.refl (z : Zone) (m : Map F) : z.SameOutside m m := rfl
