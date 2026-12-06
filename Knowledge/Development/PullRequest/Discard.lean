@@ -11,16 +11,6 @@ open Knowledge.Discipline (Justification)
 
 open Knowledge.Documentation
 
-/-- 破棄の PR。出し元のブランチを、入れ先へ取り込まずに閉じることを提案する。 -/
-structure DiscardPullRequest where
-  source : String        -- 出し元のブランチ（閉じるブランチ）
-  target : String        -- 入れ先のブランチ（出し元の分かれ元）
-  reason : Justification -- 破棄の理由
-  branchDeviations : List (PullRequest.BranchDeviation × Justification)  -- ブランチの逸脱と、その理由（閉じない役割のブランチを閉じるなど）
-
-/-- 破棄の PR の承認。人間が、破棄を受け入れる判断。 -/
-opaque DiscardPullRequest.Approval : DiscardPullRequest → Type
-
 /-! ## 破棄の PR の承認者 -/
 
 /-- なぜ破棄してよいのか（`reason`） -/

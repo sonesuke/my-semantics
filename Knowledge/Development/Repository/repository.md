@@ -7,7 +7,7 @@ sources:
   - resource: ./Branch.lean
   - resource: ./Model.lean
   - resource: ../Deviation/Model.lean
-  - resource: ../PullRequest/Parent.lean
+  - resource: ../PullRequest/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 

@@ -1,5 +1,5 @@
 import Knowledge.Development.Artifact.Model
-import Knowledge.Development.PullRequest.Parent
+import Knowledge.Development.PullRequest.Model
 
 /-! # ブランチのモデル
 
