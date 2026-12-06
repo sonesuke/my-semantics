@@ -29,11 +29,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 ## ルールとソースの費用
 
-ルールを増やすと、覚える費用は増え、ソースを読む費用は減る。その釣り合いを、和（`Artifact.ruleSourceCost`）で測る。要求・振る舞い・ルールが同じものの中でソースの費用が最小のものを、ソースが最小（`Artifact.MinimalSource`）という。費用はどれも程度の段にあり（`NoWorse`、[規則の強さ](../../Discipline/discipline.md)）、比べるだけで線を引かない。
+ルールを増やすと、覚える費用は増え、ソースを読む費用は減る。その釣り合いを、和（`Artifact.ruleSourceCost`）で測る。区域（[成果物](../Artifact/artifact.md)）の外がある断面のままで、要求・振る舞い・ルールが同じものの中でソースの費用が最小のものを、区域の中でソースが最小（`Artifact.MinimalSource`）という。区域の外はその断面のまま比べるので、区域の外の汚れ（前からあるデッドコードなど）は、最小かどうかに関わらない。断面全体を区域にすれば、成果物全体でソースが最小であることになる（`Artifact.minimalSource_whole_iff`）。費用はどれも程度の段にあり（`NoWorse`、[規則の強さ](../../Discipline/discipline.md)）、比べるだけで線を引かない。
 
 ## 既定路線と逸脱
 
-既定路線（`PullRequest.DefaultMinimalSource`）は、作った時点の成果物に Issue の変更要件をそのまま当て、ソースが最小であるもの。PR の理由は、既定路線との差を正当化する。差（逸脱、`PullRequest.deviations`）は五つある。どれも逸脱＋理由の段の規則（`Admits`、[規則の強さ](../../Discipline/discipline.md)）で、逸脱は、満たさなかった規則に添えた理由の集まりである。逸脱は、理由（Justification）が必要な行為でしかない。
+既定路線（`PullRequest.DefaultMinimalSource`）は、作った時点の成果物に Issue の変更要件をそのまま当て、Issue の区域（`Issue.zone`）の外は作った時点のままで、区域の中でソースが最小であるもの。PR が整えるのは変更の周り（区域の中）までで、区域の外の汚れに触れない PR は、見積もりが正確なら見積もりを超えない。PR の理由は、既定路線との差を正当化する。差（逸脱、`PullRequest.deviations`）は六つある。どれも逸脱＋理由の段の規則（`Admits`、[規則の強さ](../../Discipline/discipline.md)）で、逸脱は、満たさなかった規則に添えた理由の集まりである。逸脱は、理由（Justification）が必要な行為でしかない。
 
 | 逸脱 | 読む理由 |
 | --- | --- |
@@ -42,6 +42,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 | 見積もりを超えた（`PullRequest.OverEstimate`） | 実装の理由 |
 | ブランチの決まりから外れた（`PullRequest.BranchDeviation`、[リポジトリ](../Repository/repository.md)） | ブランチの逸脱の理由 |
 | 理由つきの写しを入れた（`PullRequest.CopyDeviation`、[成果物](../Artifact/artifact.md)） | 写しを入れた、その時点の理由 |
+| 区域の外に触れた（`PullRequest.OutOfZone`） | 区域の外に触れた理由 |
 
 見積もりを超えることは、程度に線を引くのではなく、見積もりという基準と比べる（`NoWorseThan`）。その比較を逸脱の段に乗せ、見積もりに収まるか、超えてよい理由を持つ（`PullRequest.admits_estimate`）。
 
@@ -55,4 +56,4 @@ ROI（`PullRequest.roi`）は、承認者が一度払う費用（承認の費用
 
 ## 積み重ね
 
-見積もりが正確で見積もりを超えない PR は、既定路線より費用が大きくならない（`PullRequest.cost_le_default`）。範囲を変えて要求・振る舞い・ルールを見直せば、既定路線より小さくなることもある。そうした PR だけを積み重ねれば、どの時点でもリポジトリの費用は直前の PR の既定路線を超えない（`Repository.cost_le_default`）。
+見積もりが正確で見積もりを超えない PR は、既定路線より費用が大きくならない（`PullRequest.cost_le_default`）。既定路線は区域の中での最小なので、比べる相手も区域の外が作った時点のままのものである。範囲を変えて要求・振る舞い・ルールを見直せば、既定路線より小さくなることもある。そうした PR だけを積み重ねれば、どの時点でもリポジトリの費用は直前の PR の既定路線を超えない（`Repository.cost_le_default`）。

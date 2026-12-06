@@ -24,10 +24,13 @@ Issue（`Issue`）は、変更を求めるもの。ファイルの変更は持�
 | 変更要件（`Issue.changeRequest`） | 提案する要件と、要件・振る舞い・設計ルールの変え方と、なぜその変更を求めるかの理由（[成果物](../Artifact/artifact.md)） |
 | 前提とする要件（`Issue.prerequisites`） | 作った時点の成果物が、取り込んでいなければならない要件 |
 | 子の Issue（`Issue.children`） | 親の要件の一部を引き受ける Issue（下の「構造化」） |
+| 区域（`Issue.zone`） | Issue を書く人が渡す、触れてよい場所。地図の節（ディレクトリかファイル）の並び（`Map.Zone`、[成果物](../Artifact/artifact.md)） |
 
 Issue が提案する要件（`Issue.requirements`）は、変更要件の提案する要件である。その葉の命題の並びが、Issue の要件一つずつ（`Issue.atoms`）になる。PR で取り込まれるまでは、提案された状態にある（[要件](../Requirement/requirement.md)）。PR が Issue を解決するなら、提案した要件は、変更後の成果物で成り立つ（`PullRequest.Resolves.requirements_hold`）。
 
-Issue の理由は要求の価値を述べ、PR の既定路線を定める。既定路線は、作った時点の成果物に Issue の変更要件をそのまま当て、ソースが最小であるものである（[開発者](../Developer/developer.md)）。
+Issue の理由は要求の価値を述べ、PR の既定路線を定める。既定路線は、作った時点の成果物に Issue の変更要件をそのまま当て、区域の外は作った時点のままで、区域の中でソースが最小であるものである（[開発者](../Developer/developer.md)）。
+
+Issue の区域は、PR が整えてよい変更の周りを渡す。区域の外の汚れ（前からあるデッドコードなど）は、既定路線でも残るので、それに触れない PR も見積もりを超えない。PR が区域の外に触れたら、逸脱として理由を示す（[PR](../PullRequest/pull-request.md)）。「範囲」は PR が引き受ける変更要件（`PullRequest.Scope`）の意味で使うので、触れてよい場所は区域と呼ぶ。
 
 ## 読者
 

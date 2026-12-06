@@ -104,7 +104,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## 区域
 
-区域は、断面の地図の節（ディレクトリかファイル）の並び（`Map.Zone`、[地図](../../Documentation/Map/map.md)）で、触れてよい場所を渡すのに使う。節は根からの名前の道で指すので、どの時点の断面にも当てられる。
+区域は、断面の地図の節（ディレクトリかファイル）の並び（`Map.Zone`、[地図](../../Documentation/Map/map.md)）で、触れてよい場所を渡すのに使う（Issue の区域 `Issue.zone`、[Issue](../Issue/issue.md)）。節は根からの名前の道で指すので、どの時点の断面にも当てられる。
 
 - 区域の置き場所（`Artifact.zonePlaces`）は、区域の節が指すファイル（`Map.Zone.files`）を、地図の順に並べたものである。
 - 二つの断面が区域の外で一致する（`Artifact.SameOutside`）とは、区域の外の置き場所が同じ（同じ道に同じ置き場所が、同じ順に並ぶ）ことである。

@@ -6,11 +6,13 @@ namespace Knowledge.Development
 
 /-- Issue。親子に分かれることがあり、子の Issue は、親の要件の一部を引き受ける。
 前提とする要件は、作った時点の成果物が取り込んでいなければならない要件。子どうしの順番は、Issue どうしに直接張らず、
-ここから導く。 -/
+ここから導く。
+区域は、Issue を書く人が渡す、触れてよい場所（地図の節の並び）。PR が整えるのは区域の中までで、区域の外に触れるなら理由が要る。 -/
 structure Issue where
   changeRequest : Artifact.ChangeRequest  -- 変更要件
   prerequisites : List Requirement        -- 前提とする要件
   children : List Issue                   -- 子の Issue
+  zone : Documentation.Map.Zone           -- 区域（触れてよい場所）
 
 /-- Issue が提案する要件。変更要件の提案する要件。PR で取り込まれるまでは、提案された状態にある。 -/
 def Issue.requirements (i : Issue) : List Requirement :=

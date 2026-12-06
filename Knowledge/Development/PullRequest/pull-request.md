@@ -43,7 +43,7 @@ PR は、出し元を入れ先へ取り込むか、破棄するかを提案す�
 
 ## 本文
 
-本文（`PullRequest.Body`）は、範囲・検証・見積もり・実装の理由・ブランチの逸脱・写しの逸脱を持つ。本文は Issue・作った時点の成果物・変更後のファイル・CI 結果に依存する型なので、その変更の検証しか持てない（[検証](../Verification/verification.md)）。見積もりは既定路線の費用で、既定路線の実装はないので提案者が見積もる。
+本文（`PullRequest.Body`）は、範囲・検証・見積もり・実装の理由・ブランチの逸脱・写しの逸脱・区域の外に触れた理由を持つ。本文は Issue・作った時点の成果物・変更後のファイル・CI 結果に依存する型なので、その変更の検証しか持てない（[検証](../Verification/verification.md)）。見積もりは既定路線の費用で、既定路線の実装はないので提案者が見積もる。
 
 ## 届けることと解決すること
 
@@ -85,6 +85,7 @@ PR の文書の読者は、承認者という[役割](../../Documentation/Reader
 | なぜ見積もりを超えてよいのか | 逸脱の理由 |
 | なぜブランチの決まりから外れてよいのか | 逸脱の理由 |
 | なぜ写しを置いてよいのか | 逸脱の理由 |
+| なぜ区域の外に触れてよいのか | 逸脱の理由 |
 
 - 問いは、PR のフィールド（`title`・`scope`・`estimate`・`verification` など）から立てる。
 - 承認者が読まなければならない部分（`PullRequest.Approver.parts`）は、問いと一対一に対応する。ただし理由の問いは、外れ方の理由一つごとに部分がある。
@@ -229,3 +230,12 @@ PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応え�
 - 写しのそばの理由は「そうあり続ける理由」、PR の理由は「その時点の理由」で、二つは別の事実である。
 - 写しの逸脱の理由は、逸脱（`PullRequest.deviations`）に加わる。承認者の問いに「なぜ写しを置いてよいのか」が加わり、逸脱の理由の節で答える。
 - PR が理由つきの写しを入れれば、逸脱は空でない（`PullRequest.deviations_ne_nil_of_copy`）。そのため、PR の文書には逸脱の理由の節がある。
+
+## 区域の逸脱
+
+Issue は区域（`Issue.zone`、触れてよい場所、[Issue](../Issue/issue.md)）を持つ。PR が整えるのは区域の中までで、区域の外に触れることは逸脱である。
+
+- PR が区域の外に触れた（`PullRequest.OutOfZone`）とは、結果の断面が、区域の外で作った時点の断面と一致しない（`Artifact.SameOutside` でない、[成果物](../Artifact/artifact.md)）ことである。
+- 本文は、区域の外に触れないか、触れた理由を持つ（`PullRequest.Body.zone`・`zoneJustification`、`Admits`）。範囲を変えた理由（`PullRequest.Scope`）と同じ形である。触れたかは結果の断面から決まるので、書かずに済ませられない（`PullRequest.zoneJustification_of_outOfZone`）。
+- 区域の外に触れた理由は、逸脱（`PullRequest.deviations`）に加わる。承認者の問いに「なぜ区域の外に触れてよいのか」が加わり、逸脱の理由の節で答える。
+- PR が区域の外に触れれば、逸脱は空でない（`PullRequest.deviations_ne_nil_of_outOfZone`）。そのため、PR の文書には逸脱の理由の節がある。
