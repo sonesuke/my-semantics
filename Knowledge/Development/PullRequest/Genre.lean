@@ -60,22 +60,35 @@ def PullRequest.Move.deviation : Move where
 
 /-! ## 種類 -/
 
-/-- 番号で参照する。PRやIssueを `#123` のように番号で参照する言葉遣い。GitHubでは番号が展開されて表示される。
+/-- 番号で参照する。PRやIssueを `#123` のように番号で参照する言葉遣い。番号はリンクになる。
+GitHubは、箇条書きの中の `#123` を、文の途中でも題に展開する。地の文と表の中の `#123` と、明示のリンク `[#123](URL)` は展開しない。
 GitHubの上で書くPRの文書に固有の言葉遣いなので、文書の知識（Documentation）の側には置かない。 -/
 opaque PullRequest.ReferencesByNumber : Diction → Prop
+
+/-- 展開を使い分ける。箇条書きの中で、題を見せたい番号だけを `#123` と書いて展開させ、
+文の途中で触れる番号は明示のリンク `[#123](URL)` にして展開させない言葉遣い。文の途中で題が展開されると、文が読めなくなるため。 -/
+opaque PullRequest.ChoosesExpansion : Diction → Prop
+
+/-- 番号に中身を添える。展開されない番号（表・地の文・明示のリンク）の横に、言葉で中身を書く言葉遣い。 -/
+opaque PullRequest.AnnotatesNumbers : Diction → Prop
+
+/-- 番号の中身が見える。番号で参照する節は、箇条書きで展開を使い分けるか、番号に中身を添える。
+展開された題か、添えた言葉で、読者は番号が何を指すかを、リンクをたどらずに知る。 -/
+def PullRequest.NumbersShown (s : Style) : Prop :=
+  PullRequest.ReferencesByNumber s.diction →
+    (s.format.Bulleted ∧ PullRequest.ChoosesExpansion s.diction) ∨ PullRequest.AnnotatesNumbers s.diction
 
 
 /-- PRの文書の種類。レビュアーに、承認するかを判断してもらう文書。判断は承認するかしないかの二値なので、
 承認したら何を受け入れたことになるかを、範囲・変更・検証で過不足なく書く。
 判断してほしいことは要約の直後に置き、レビュアーが何を判断するために読むのかを先に知らせる。
 逸脱の理由は逸脱があるときだけ、最後に置く。Issueと同じ語を使い、言い直さない。
-全体に箇条書きを使って構造的に書く。PRやIssueを番号で参照する節は箇条書きにする。GitHubが番号を展開するので、
-地の文の中に書くと文書が長くなるため。表の中の番号は展開されないので、表で参照するなら中身を添える（親の PR の文書）。 -/
+全体に箇条書きを使って構造的に書く。PRやIssueを番号で参照する節は、番号の中身が見えるように書く（`PullRequest.NumbersShown`）。 -/
 def PullRequest.genre : Genre where
   moves :=
     [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope, PullRequest.Move.change,
       PullRequest.Move.verification, PullRequest.Move.deviation]
-  style ss := Diction.NoRephrasing (ss.map (·.diction)) ∧ ∀ s ∈ ss, PullRequest.ReferencesByNumber s.diction → s.format.Bulleted
+  style ss := Diction.NoRephrasing (ss.map (·.diction)) ∧ ∀ s ∈ ss, PullRequest.NumbersShown s
 
 /-- PRの文書。PRの文書の種類の文書として出し、節の並びだけを決める。 -/
 def PullRequest.document (sections : List Section) : Document :=

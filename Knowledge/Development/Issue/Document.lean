@@ -93,13 +93,13 @@ def Issue.Leaf.Move.outOfScope : Move where
 /-- leaf の Issue の文書の種類。なぜ・前提・変更要件・範囲の外の順に並べる。前提と範囲の外は、省いてよい。
 前提を変更要件より前に置くのは、実装する人が、始められるかを先に知るため。
 前提と範囲の外は、変更要件の節の中の段落でなく、節として持つ。見出しで見つけられ、どの働きの節かが見出しから分かるため。
-Issue と PR で同じ語を使い、言い直さない。Issue を番号で参照する節は、PR の文書と同じく箇条書きにする（`PullRequest.ReferencesByNumber`）。
+Issue と PR で同じ語を使い、言い直さない。Issue を番号で参照する節は、PR の文書と同じく、番号の中身が見えるように書く（`PullRequest.NumbersShown`）。
 種類に従うことは、規則の強さの程度の段にある。従わなくても受け入れの条件は破らず、読む費用（`Reader.genreCost`）が増える。
 種類の style に置く規則も、同じく程度の段で、外れると読む費用が増える。 -/
 def Issue.leafGenre : Genre where
   moves := [Issue.Leaf.Move.why, Issue.Leaf.Move.prerequisites, Issue.Leaf.Move.change, Issue.Leaf.Move.outOfScope]
   style ss := Diction.NoRephrasing (ss.map (·.diction)) ∧
-    ∀ s ∈ ss, PullRequest.ReferencesByNumber s.diction → s.format.Bulleted
+    ∀ s ∈ ss, PullRequest.NumbersShown s
 
 /-- leaf の Issue の文書 -/
 def Issue.leafDocument (sections : List Section) : Document :=

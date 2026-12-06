@@ -126,9 +126,6 @@ noncomputable def AnyPullRequest.approver (c : Developer) : AnyPullRequest → R
 
 /-! ## 親の PR の文書の種類 -/
 
-/-- 番号に中身を添える。表の中の `#123` は GitHub が展開しないので、番号の横に中身を書く言葉遣い。 -/
-opaque PullRequest.AnnotatesNumbers : Diction → Prop
-
 /-- 範囲（親の PR）。子の Issue と承認された PR の表と、取りこぼしと行き先の表を示す。
 表の中では番号が展開されないので、Issue にも PR にも中身を添える。 -/
 def ParentPullRequest.Move.scope : Move where
@@ -152,14 +149,17 @@ def ParentPullRequest.Move.retrospective : Move where
   style s := s.format.Bulleted
 
 /-- 親の PR の文書の種類。いつもの PR より簡単で、変更・検証の働きを持たない。逸脱の理由は、ブランチの逸脱があるときだけ最後に置く。
-根拠は検証ではなく、範囲の表と、衝突の解消にある。番号で参照するなら、箇条書きにするか、表で中身を添える。 -/
+根拠は検証ではなく、範囲の表と、衝突の解消にある。番号で参照する節は、いつもの PR と同じく、番号の中身が見えるように書く。 -/
 def ParentPullRequest.genre : Genre where
   moves :=
     [PullRequest.Move.summary, PullRequest.Move.decision, ParentPullRequest.Move.scope,
       ParentPullRequest.Move.resolution, ParentPullRequest.Move.retrospective, PullRequest.Move.deviation]
   style ss := Diction.NoRephrasing (ss.map (·.diction)) ∧
-    ∀ s ∈ ss, PullRequest.ReferencesByNumber s.diction →
-      s.format.Bulleted ∨ (s.format.Tabular ∧ PullRequest.AnnotatesNumbers s.diction)
+    ∀ s ∈ ss, PullRequest.NumbersShown s
+
+/-- 検算。範囲の表は、番号に中身を添えるので、番号の中身が見える。 -/
+example (s : Style) (h : ParentPullRequest.Move.scope.style s) : PullRequest.NumbersShown s :=
+  fun _ => Or.inr h.2.2
 
 /-- PR の文書の種類。どの PR かで場合分けする。 -/
 def AnyPullRequest.genre : AnyPullRequest → Genre
