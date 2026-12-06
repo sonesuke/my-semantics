@@ -18,6 +18,9 @@ opaque Body : Type
 どの働きの節かは、見出しから読み取る（`Section.Indicates`）。種類と、事柄を述べることは、ブロックの木の側でなく、文書の側に置く。 -/
 abbrev Section : Type := Block String Body
 
+/-- 見出しで使っている語。本文で使っている語（`Diction.words`）と同じく、見出しの文字列から読み取る。 -/
+opaque Section.headingWords : Section → List Word
+
 /-- 文体。本文がどう書かれているか。 -/
 noncomputable opaque Section.style : Section → Style
 
