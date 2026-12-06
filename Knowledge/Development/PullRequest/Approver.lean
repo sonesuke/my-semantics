@@ -22,9 +22,6 @@ def PullRequest.Approver.Question.summary : Topic := ⟨"このPRは何をする
 /-- 承認するか（PRそのもの） -/
 def PullRequest.Approver.Question.approval : Topic := ⟨"承認するか"⟩
 
-/-- Issueは何を求めているのか（Issueの要件一つずつ `Issue.atoms`） -/
-def PullRequest.Approver.Question.requested : Topic := ⟨"Issueは何を求めているのか"⟩
-
 /-- そのうち、このPRが引き受けたのは何か（Issueの要件のうち、`scope` の変更要件にもあるもの） -/
 def PullRequest.Approver.Question.covered : Topic := ⟨"そのうち、このPRが引き受けたのは何か"⟩
 

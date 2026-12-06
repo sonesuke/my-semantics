@@ -125,6 +125,7 @@ PR の文書の種類（`PullRequest.genre`）は、[文書の種類](../../Docu
 
   - 箇条書きでは、展開を使い分ける（`PullRequest.ChoosesExpansion`）。題を見せたい番号だけを `#123` と書き、文の途中で触れる番号は明示のリンクにする。文の途中で題が展開されると、文が読めなくなるため。
   - 展開されない番号（表・地の文・明示のリンク）には、言葉で中身を添える（`PullRequest.AnnotatesNumbers`）。
+  - この決まりは、[Issue](../Issue/issue.md) の文書も使う。Issue の文書が PR の文書の種類と承認者を引き込まずに使えるよう、問い「Issueは何を求めているのか」（`PullRequest.Approver.Question.requested`）と一緒に、表（`Model.lean`）に置く。
 - 節をまたいでは、Issue と同じ語を使い、言い直さない。
 
 ### 書き手（Writer.lean）
