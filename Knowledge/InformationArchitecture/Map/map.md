@@ -37,7 +37,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## ほかとのつながり
 
-- 地図の形はファイルの種類によらない。ファイルが何であるかと、どのファイルを節の表（入口）とするかは、使う側が決める。[成果物](../../Development/Artifact/artifact.md)では、葉は置き場所（`Place`）で、表は `index.md`（OKF の仕様）と、フォルダの `Model.lean` と説明の md（このリポジトリの決まり）である。
+- 地図の形はファイルの種類によらない。ファイルが何であるかは、使う側が決める。どのファイルを節の表（入口）とするかも使う側が決めるが、中身を開かずに見つけられるよう、フォルダ名とファイル名で決める。[成果物](../../Development/Artifact/artifact.md)では、葉は置き場所（`Place`）で、表は `index.md`（OKF の仕様）と、フォルダの `Model.lean` と、フォルダ名をケバブケースにした説明の md（このリポジトリの決まり、`Place.face`）である。
 - 節の並びとしての区域（`Map.Zone`）は、触れてよい場所を渡すのに使う（[成果物](../../Development/Artifact/artifact.md)・[Issue](../../Development/Issue/issue.md)）。
 - 名前の言うことに当たるものがすべてその区域にあること（`Map.Exhaustive`）は、事実をどこに置くかの問題で、SSoT の側（[成果物](../../Development/Artifact/artifact.md)）に預け、ここでは仮定として置く。外部の振る舞いを兄弟で説明できること（`Map.UsesSeen`）とは、問うものが違う。
 

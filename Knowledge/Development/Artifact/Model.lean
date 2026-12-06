@@ -276,10 +276,26 @@ md のリンクは、読む人を別の説明へ案内するもので、使う�
 md の `sources`（その説明の正本）は、使うである。正本がなければ、その説明は成り立たないため。 -/
 opaque Place.uses : Place → List Place
 
-/-- 置き場所が、フォルダの表か。表は、フォルダの外に公開するために置いたもの（入口）で、外から使ってよい（`Map.face`）。
-`index.md` は、OKF の仕様がトピックの入口と定めているので、表である。Lean にはフォルダの入口の仕様がないので、
-フォルダの `Model.lean` と説明の md を表とすることは、このリポジトリで決める。 -/
-opaque Place.face : Place → Bool
+/-- 名前のケバブケース。大文字の前に `-` を入れ（先頭を除く）、小文字にする。フォルダ名から説明の md の名前を求めるのに使う。 -/
+def Place.kebab (s : String) : String :=
+  String.ofList (go s.toList true)
+where
+  go : List Char → Bool → List Char
+    | [], _ => []
+    | c :: cs, first => (if c.isUpper && !first then ['-', c.toLower] else [c.toLower]) ++ go cs false
+
+example : Place.kebab "PullRequest" = "pull-request" := by decide
+example : Place.kebab "Artifact" = "artifact" := by decide
+
+/-- フォルダ `dir` の中のファイル `file` が、そのフォルダの表か。表は、フォルダの外に公開するために置いたもの（入口）で、
+外から使ってよい（`Map.face`）。`index.md` は、OKF の仕様がトピックの入口と定めているので、表である。
+Lean にはフォルダの入口の仕様がないので、フォルダの `Model.lean` と、フォルダ名をケバブケースにした説明の md
+（例：`PullRequest/pull-request.md`）を表とすることは、このリポジトリで決める。 -/
+def Place.face (dir file : String) : Bool :=
+  file == "index.md" || file == "Model.lean" || file == Place.kebab dir ++ ".md"
+
+example : Place.face "PullRequest" "pull-request.md" = true := by decide
+example : Place.face "PullRequest" "Approver.lean" = false := by decide
 
 /-- よく地図になっている。断面の地図のどの節も、内部の振る舞いを構成要素で説明でき（`Map.WellMapped`）、
 どの置き場所も、外部の振る舞いを兄弟で説明できる（`Map.UsesSeen`）。 -/
