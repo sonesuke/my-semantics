@@ -67,6 +67,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 今の成果物（`Branch.artifact`） | 分かれた時点の成果物に、出来事を順に当てる |
 | ある時点の成果物（`Branch.artifactAt`） | 先頭からその数の出来事を当てる |
 | いつもの PR のマージの履歴（`Branch.merged`） | 履歴のうち、いつもの PR のマージ |
+| 入れた中身の履歴（`Branch.incomings`） | 履歴のうち、子の PR のマージで入れた中身（いつもの PR も親の PR も） |
 | 閉じた（`Branch.Closed`） | 履歴に、閉じる出来事がある |
 | 一貫している（`Branch.Consistent`） | どの子の PR も、その時点の成果物に適用できる |
 
