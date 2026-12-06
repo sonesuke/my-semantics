@@ -13,6 +13,8 @@ import Knowledge.Development.PullRequest.Discard
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (Justification)
+
 open Knowledge.Documentation
 
 /-! ## 親の PR -/

@@ -1,4 +1,4 @@
-import Knowledge.Development.Justification.Model
+import Knowledge.Discipline.Model
 import Knowledge.Development.Requirement.Model
 import Knowledge.Documentation.Document.Model
 import Knowledge.Documentation.Map.Model
@@ -8,6 +8,8 @@ import Knowledge.Documentation.Map.Model
 成果物は、リポジトリの断面（ある時点のブランチの中身）として扱う。 -/
 
 namespace Knowledge.Development
+
+open Knowledge.Discipline (Justification)
 
 open Knowledge.Documentation (Document Block Map)
 

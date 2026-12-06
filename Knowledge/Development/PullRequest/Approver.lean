@@ -8,6 +8,8 @@ PRの文書の読者の側。PRの文書の読者は承認者で、承認する�
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (Justification)
+
 open Knowledge.Documentation
 
 /-! ## 承認者の問い
