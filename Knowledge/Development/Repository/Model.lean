@@ -262,10 +262,29 @@ def Artifact.ResolvesAlong (a : Artifact) (i : Issue) : List Branch.Event → Pr
   | e :: es => (∃ p, e = .merge (.change p) ∧ p.1.issue = i ∧ p.1.Applicable a ∧ p.1.Delivers) ∨
       (e.apply a).ResolvesAlong i es
 
-/-- 解決された。main の履歴の中に、その時点の成果物でIssueに応えて範囲を届けたPRのマージがある。
-PRは承認されてマージされ、承認は範囲の変更を認めることでもあるので、範囲を変えていても解決とみなす。 -/
-def Repository.Resolved (s : Repository) (i : Issue) : Prop :=
-  s.main.start.ResolvesAlong i s.main.history
+/-- 解決された。次のどれか。
+- main の履歴の中に、その時点の成果物で Issue に応えて範囲を届けたいつもの PR のマージがある。PR は承認されてマージされ、
+  承認は範囲の変更を認めることでもあるので、範囲を変えていても解決とみなす。
+- main に、親 Issue に答える親の PR が入った。
+- 親のブランチを持たない（逸脱した）親 Issue は、子がすべて解決された。親の PR がないので、振り返りは抜ける。 -/
+inductive Repository.Resolved (s : Repository) : Issue → Prop
+  | change {i : Issue} :
+      s.main.start.ResolvesAlong i s.main.history → s.Resolved i
+  | parent {i : Issue} {pp : ParentPullRequest.Approved} {r : Artifact} :
+      .parent pp r ∈ s.main.incomings → pp.1.issue = i → (Branch.Incoming.parent pp r).Answers → s.Resolved i
+  | unpaired {i : Issue} :
+      i.children ≠ [] → (∀ n, ¬s.ParentBranch i n) → (∀ c ∈ i.children, s.Resolved c) → s.Resolved i
+
+/-- 親 Issue に答える親の PR が main に入れば、その親 Issue は解決された。出し元に合う親の PR を main へ入れると、
+入れる中身は親 Issue に答えるので（`Repository.Sourced.incoming`）、この形で入る。 -/
+theorem Repository.resolved_of_parent {s : Repository} {pp : ParentPullRequest.Approved} {r : Artifact}
+    (hm : .parent pp r ∈ s.main.incomings) (ha : (Branch.Incoming.parent pp r).Answers) : s.Resolved pp.1.issue :=
+  .parent hm rfl ha
+
+/-- 親のブランチを持たない親 Issue は、どの子も解決されれば、解決された。 -/
+theorem Repository.resolved_of_unpaired {s : Repository} {i : Issue} (hc : i.children ≠ [])
+    (hn : ∀ n, ¬s.ParentBranch i n) (h : ∀ c ∈ i.children, s.Resolved c) : s.Resolved i :=
+  .unpaired hc hn h
 
 /-- 開いているIssue -/
 def Repository.OpenIssue (s : Repository) (i : Issue) : Prop :=

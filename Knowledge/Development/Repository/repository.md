@@ -21,9 +21,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | --- | --- |
 | 今の成果物（`Repository.artifact`） | main の今の成果物 |
 | 一貫している（`Repository.Consistent`） | main の履歴が一貫している |
-| Issue が解決された（`Repository.Resolved`） | その Issue に応えて範囲を届けた PR のマージが、main の履歴にある |
+| Issue が解決された（`Repository.Resolved`） | その Issue に応えて範囲を届けたいつもの PR のマージが、main の履歴にある。親 Issue なら、それに答える親の PR が main に入った（`Repository.resolved_of_parent`）。親のブランチを持たない親 Issue なら、子がすべて解決された（`Repository.resolved_of_unpaired`） |
 
 マージの条件に正しさは求めない。逸脱があれば PR が理由を示し、受け入れるかは承認で判断する。
+
+- 親のブランチを持たない親 Issue（下の「親のブランチ」）は、親の PR がないので、子がすべて解決されれば解決とする。そのとき、親の PR の振り返りは抜ける。
 
 ## ブランチ
 
