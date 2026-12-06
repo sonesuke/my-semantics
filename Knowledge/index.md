@@ -10,5 +10,5 @@ okf_version: "0.2"
 
 - [Discipline](./Discipline/index.md) — 規則の強さ。型・条件・逸脱＋理由・程度の段と、段ごとの規則の持ち方、理由
 - [DomainModeling](./DomainModeling/index.md) — 言葉を揃える範囲（コンテキスト）と、その境界（横・縦）。ビジネスの言葉に寄せること
-- [Development](./Development/index.md) — 開発の知識。成果物、検証、Issue、PR、リポジトリ、費用
+- [Development](./Development/index.md) — 開発の知識。成果物、検証、Issue、PR、リポジトリ、費用。このモデルと GitHub
 - [Documentation](./Documentation/index.md) — 文章の知識。情報伝達。書き手・文書・読者

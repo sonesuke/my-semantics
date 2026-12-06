@@ -14,9 +14,12 @@
   - [Issue](./Issue/issue.md) — 変更要件を持ち、変更を求める
   - [PR](./PullRequest/pull-request.md) — 変更を引き受け、承認を求める。いつもの PR・親の PR・破棄の PR の選言で、入れ先へ取り込むか破棄するかを提案する。承認者が読む PR の文書も扱う
   - [リポジトリ](./Repository/repository.md) — ブランチの集まり。main も幹というブランチで、どのブランチも役割・分かれ元・出来事の履歴を持つ
+- [このモデルと GitHub](./GitHub/github.md) — このモデルを実現する GitHub との縦の境界。GitHub が実現しきれていないところ
 - [Requestor](./Requestor/requestor.md) — Issue の書き手。なぜを持ち、Issue の構造を健全に保ち、仕事をキックし続ける
 - [開発者](./Developer/developer.md) — これからソースを読む人。ルールとソースの費用、既定路線と逸脱、積み重ね
 
 PR の文書は、文章の知識（[Documentation](../Documentation/index.md)）の考え方を PR に当てはめたものである。
 
 開発の規則は、規則の強さ（[Discipline](../Discipline/index.md)）の段で定める。逸脱に添える[理由](../Discipline/Justification/justification.md)も、そこに置く。
+
+このモデルと GitHub は、ドメインモデリング（[DomainModeling](../DomainModeling/index.md)）のコンテキストとして書く。

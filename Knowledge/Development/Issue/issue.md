@@ -6,7 +6,7 @@ tags: [development, issue, requirement]
 sources:
   - resource: ./Model.lean
   - resource: ./Document.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 
 # Issue
@@ -155,7 +155,7 @@ Issue は、親子に分かれることがある。要件の木のある節目�
 
 - 順番は、Issue どうしに直接張らず、前提とする要件から導く。
 - 先に済んでいなければならない Issue の要件が、どれもまだ取り込まれていなければ、後の Issue は Blocked（`Issue.blockedAt_of_precedes`）。
-- 済んだ・Blocked・仕掛り可能は、成果物が変わる（PR がマージされる）たびに変わる。本文には書かず、導く。GitHub では、sub-issue の開閉と、blocked by の開いた相手の数がこれに当たる。
+- 済んだ・Blocked・仕掛り可能は、成果物が変わる（PR がマージされる）たびに変わる。本文には書かず、導く。GitHub では、sub-issue の開閉と、blocked by の開いた相手の数がこれに当たる（縦の境界、[このモデルと GitHub](../GitHub/github.md)）。
 - 仕掛り可能な仕事も、並行して進められるかも、書かなくても Blocked から分かる。
 - なぜだけの Issue は、何を作ればよいかが決まっていないので、仕掛り可能ではない。詰めるか、分解する（[Requestor](../Requestor/requestor.md)）。
 
