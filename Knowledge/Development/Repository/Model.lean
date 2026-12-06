@@ -7,7 +7,7 @@ import Knowledge.Development.Developer.Deviation
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Admits NoWorse)
+open Knowledge.Discipline (Admits NoWorse Accepts)
 
 /-- リポジトリ状態。幹（main）と、幹でないブランチと、作られたすべての Issue と PR と、承認の記録を持つ。
 今の成果物も、Issue と PR の状態も持たず、履歴と承認から求める。状態を別に持つと、履歴と食い違い得るため。 -/
@@ -116,12 +116,13 @@ def Repository.Paired (s : Repository) : Prop :=
 /-- 決まりに従う。幹は main 一つで、どのブランチも決まりに従い、分かれ元から分かれている。
 いつもの PR は、入れ先のその時点の成果物から作られている。親の PR は、名前で引いた出し元のブランチに合っている。
 親 Issue と親のブランチは一つずつ対応し、親の PR は、応える親 Issue に対応するブランチを出し元とする。 -/
-def Repository.WellFormed (s : Repository) : Prop :=
-  s.main.role = .trunk ∧ s.main.WellFormed ∧
-    (∀ b ∈ s.branches, b.role ≠ .trunk ∧ b.WellFormed ∧ s.Forked b) ∧
-    (∀ p, .leaf p ∈ s.pullRequests → s.Based p) ∧
-    (∀ pp, .parent pp ∈ s.pullRequests → s.Sourced pp) ∧
-    s.Paired ∧ ∀ pp, .parent pp ∈ s.pullRequests → s.ParentBranch pp.issue pp.source
+def Repository.WellFormed : Repository → Prop :=
+  Accepts fun s =>
+    s.main.role = .trunk ∧ s.main.WellFormed ∧
+      (∀ b ∈ s.branches, b.role ≠ .trunk ∧ b.WellFormed ∧ s.Forked b) ∧
+      (∀ p, .leaf p ∈ s.pullRequests → s.Based p) ∧
+      (∀ pp, .parent pp ∈ s.pullRequests → s.Sourced pp) ∧
+      s.Paired ∧ ∀ pp, .parent pp ∈ s.pullRequests → s.ParentBranch pp.issue pp.source
 
 /-! ## ブランチの逸脱
 
@@ -255,8 +256,8 @@ def Repository.artifact (s : Repository) : Artifact :=
   s.main.artifact
 
 /-- 一貫している -/
-def Repository.Consistent (s : Repository) : Prop :=
-  s.main.Consistent
+def Repository.Consistent : Repository → Prop :=
+  Accepts fun s => s.main.Consistent
 
 /-- 成果物 `a` から出来事を順に当てる間に、Issue `i` に応えて範囲を届けたいつもの PR をマージした。 -/
 def Artifact.ResolvesAlong (a : Artifact) (i : Issue) : List Branch.Event → Prop

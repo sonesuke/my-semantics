@@ -8,7 +8,7 @@ import Knowledge.Documentation.Reader.Model
 
 namespace Knowledge.Documentation
 
-open Knowledge.Discipline (NoWorse)
+open Knowledge.Discipline (NoWorse Accepts)
 
 /-! ## 理解する -/
 
@@ -29,19 +29,20 @@ def Role.Fulfilled (r : Role) (K : MentalModel) : Prop :=
 
 /-- 意味を保つ。書き手の内容のどの事柄も、どこかの節の本文が述べ、内容にない事柄を述べる節がない。
 必要な事柄の省略や、内容にないことの断定を防ぐ。読み手によらず、文章そのものについて決まる。 -/
-def Writer.Faithful (w : Writer) (d : Document) : Prop :=
-  (∀ p ∈ w.content.points, ∃ s ∈ d.sections, s.States p) ∧
-    ∀ s ∈ d.sections, ∀ p, s.States p → p ∈ w.content.points
+def Writer.Faithful (w : Writer) : Document → Prop :=
+  Accepts fun d =>
+    (∀ p ∈ w.content.points, ∃ s ∈ d.sections, s.States p) ∧
+      ∀ s ∈ d.sections, ∀ p, s.States p → p ∈ w.content.points
 
 /-- 目的を果たせる。読者が文書を読み終えたモデルで、書き手の内容を理解し、その上で役割の目的を果たせることがある。
 理解すると、モデルに書き手の内容の事柄が加わる。そのモデルが、役割が必要とする話題を網羅していればよい。
 理解しないまま、もともと知っていたことや誤解で目的を果たしても、文書が伝えたことにはならない。 -/
-def Reader.Fulfills (R : Reader) (w : Writer) (d : Document) : Prop :=
-  ∃ K, R.reads d K ∧ K.Understands w ∧ R.role.Fulfilled K
+def Reader.Fulfills (R : Reader) (w : Writer) : Document → Prop :=
+  Accepts fun d => ∃ K, R.reads d K ∧ K.Understands w ∧ R.role.Fulfilled K
 
 /-- 受け入れられる。書き手の内容について意味を保ち、読者が読んで、内容を理解した上で目的を果たせる。満たさなければ reject する。 -/
-def Document.Acceptable (w : Writer) (R : Reader) (d : Document) : Prop :=
-  w.Faithful d ∧ R.Fulfills w d
+def Document.Acceptable (w : Writer) (R : Reader) : Document → Prop :=
+  Accepts fun d => w.Faithful d ∧ R.Fulfills w d
 
 /-! ## コスト
 

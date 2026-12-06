@@ -9,7 +9,7 @@ import Knowledge.Documentation.Map.Model
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Justification Admits)
+open Knowledge.Discipline (Justification Admits Accepts)
 
 open Knowledge.Documentation (Document Block Map)
 
@@ -155,13 +155,14 @@ def Requirement.Holds (r : Requirement) (a : Artifact) : Prop :=
   ∀ p ∈ r.atoms, p.Holds a
 
 /-- 正しい。どの要件も成果物で成り立ち、どの振る舞いも実装全体（ソースのコード全体）が実現する。 -/
-def Artifact.Correct (a : Artifact) : Prop :=
-  (∀ r ∈ a.requirements, r.Holds a) ∧
-    ∀ b ∈ a.behaviors, b.RealizedBy a.code
+def Artifact.Correct : Artifact → Prop :=
+  Accepts fun a =>
+    (∀ r ∈ a.requirements, r.Holds a) ∧
+      ∀ b ∈ a.behaviors, b.RealizedBy a.code
 
 /-- 適合する。どのソースも（コードもコメントも）、すべての設計ルールに適合する。 -/
-def Artifact.Conforms (a : Artifact) : Prop :=
-  ∀ r ∈ a.rules, ∀ s ∈ a.sources, r.ConformedBy s
+def Artifact.Conforms : Artifact → Prop :=
+  Accepts fun a => ∀ r ∈ a.rules, ∀ s ∈ a.sources, r.ConformedBy s
 
 /-! ## SSoT
 
