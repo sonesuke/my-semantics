@@ -56,6 +56,19 @@ noncomputable def PullRequest.deviations (c : Developer) (p : PullRequest) : Lis
   p.body.scope.justifications ++
     p.body.verification.uncovered ++
     (if p.OverEstimate c then [p.body.implementationJustification] else []) ++
-    p.body.branchDeviations.map (·.2)
+    p.body.branchDeviations.map (·.2) ++
+    p.body.copyDeviations.map (·.2)
+
+/-- PR が理由つきの写しを入れれば、PR の逸脱は空でない。そのため、PR の文書には逸脱の理由の節がある
+（`PullRequest.Describes.deviation_mem`）。 -/
+theorem PullRequest.deviations_ne_nil_of_copy (c : Developer) (p : PullRequest) {d : PullRequest.CopyDeviation}
+    (hd : d.Introduced p.base p.result) : p.deviations c ≠ [] := by
+  intro he
+  obtain ⟨j, hj⟩ := p.body.copies d hd
+  have hm : j ∈ p.deviations c := by
+    simp only [PullRequest.deviations, List.mem_append, List.mem_map]
+    exact .inr ⟨(d, j), hj, rfl⟩
+  rw [he] at hm
+  cases hm
 
 end Knowledge.Development

@@ -79,7 +79,7 @@ theorem Repository.Justified.deviations_ne_nil {s : Repository} {c : Developer} 
   obtain ⟨j, hj⟩ := h d hd
   have hm : j ∈ p.deviations c := by
     simp only [PullRequest.deviations, List.mem_append, List.mem_map]
-    exact .inr ⟨(d, j), hj, rfl⟩
+    exact .inl (.inr ⟨(d, j), hj, rfl⟩)
   rw [he] at hm
   cases hm
 

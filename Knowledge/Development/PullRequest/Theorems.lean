@@ -18,12 +18,12 @@ theorem PullRequest.Describes.deviation_mem {c : Developer} {p : PullRequest} {c
     (hd : p.deviations c ≠ []) :
     PullRequest.Move.deviation.name ∈ sections.map (·.heading) := by
   obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil _ hd
-  -- 逸脱の理由は、範囲・確かめない部分・見積もりの超過・ブランチの決まりのどれかの理由の部分として、承認者が読む部分にある
+  -- 逸脱の理由は、範囲・確かめない部分・見積もりの超過・ブランチの決まり・写しのどれかの理由の部分として、承認者が読む部分にある
   have hx : ∃ x ∈ PullRequest.Approver.parts c p, x.topic = PullRequest.Approver.Question.rescopeReason ∨
       x.topic = PullRequest.Approver.Question.unverifiedReason ∨ x.topic = PullRequest.Approver.Question.overrunReason ∨
-      x.topic = PullRequest.Approver.Question.branchDeviationReason := by
+      x.topic = PullRequest.Approver.Question.branchDeviationReason ∨ x.topic = PullRequest.Approver.Question.copyReason := by
     simp only [PullRequest.deviations, List.mem_append] at hj
-    rcases hj with ((hj | hj) | hj) | hj
+    rcases hj with (((hj | hj) | hj) | hj) | hj
     · exact ⟨.rescopeReason j, by simp [PullRequest.Approver.parts, hj], by simp [PullRequest.Approver.Part.topic]⟩
     · exact ⟨.unverifiedReason j, by simp [PullRequest.Approver.parts, hj], by simp [PullRequest.Approver.Part.topic]⟩
     · by_cases ho : p.OverEstimate c
@@ -31,7 +31,10 @@ theorem PullRequest.Describes.deviation_mem {c : Developer} {p : PullRequest} {c
           by simp [PullRequest.Approver.Part.topic]⟩
       · simp [ho] at hj
     · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hj
-      exact ⟨.branchDeviationReason x.1 x.2, by simp [PullRequest.Approver.parts]; exact hx,
+      exact ⟨.branchDeviationReason x.1 x.2, by simp [PullRequest.Approver.parts, hx],
+        by simp [PullRequest.Approver.Part.topic]⟩
+    · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hj
+      exact ⟨.copyReason x.1 x.2, by simp [PullRequest.Approver.parts, hx],
         by simp [PullRequest.Approver.Part.topic]⟩
   obtain ⟨x, hx, hxt⟩ := hx
   obtain ⟨q, hq, _, htop⟩ := h.complete _ hx
@@ -42,7 +45,7 @@ theorem PullRequest.Describes.deviation_mem {c : Developer} {p : PullRequest} {c
   refine List.mem_map.mpr ⟨s, hs, ?_⟩
   rw [← hname]
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl <;> first | rfl |
-    rcases hxt with hxt | hxt | hxt | hxt <;> rw [hxt] at hp <;>
+    rcases hxt with hxt | hxt | hxt | hxt | hxt <;> rw [hxt] at hp <;>
     simp [PullRequest.Move.summary, PullRequest.Move.decision, PullRequest.Move.scope,
       PullRequest.Move.change, PullRequest.Move.verification,
       PullRequest.Approver.Question.summary, PullRequest.Approver.Question.approval,
@@ -52,7 +55,8 @@ theorem PullRequest.Describes.deviation_mem {c : Developer} {p : PullRequest} {c
       PullRequest.Approver.Question.estimate, PullRequest.Approver.Question.verificationScope,
       PullRequest.Approver.Question.verified, PullRequest.Approver.Question.unverified,
       PullRequest.Approver.Question.rescopeReason, PullRequest.Approver.Question.unverifiedReason,
-      PullRequest.Approver.Question.overrunReason, PullRequest.Approver.Question.branchDeviationReason] at hp
+      PullRequest.Approver.Question.overrunReason, PullRequest.Approver.Question.branchDeviationReason,
+      PullRequest.Approver.Question.copyReason] at hp
 
 /-- PRを表す内容を理解したモデルは、承認者の目的を果たせる。内容が伝えるべき部分ごとに、その話題に答える事柄を持つので、
 それを理解すれば、承認者が必要とする話題を網羅する。 -/
