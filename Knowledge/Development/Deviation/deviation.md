@@ -25,9 +25,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 見積もり（`Change.estimate`） | 既定路線の費用の見積もり |
 | 超えてよい理由（`Change.overrun`） | 費用が見積もりを超えてよい理由 |
 
-## 既定路線と逸脱
+## 既定路線
 
-既定路線（`Change.DefaultMinimalSource`）は、作った時点の成果物に変更要件をそのまま当て、区域の外は作った時点のままで、区域の中でソースが最小（`Artifact.MinimalSource`、[開発者](../Developer/developer.md)）であるもの。区域の外の汚れ（前からあるデッドコードなど）は、既定路線でも残る。変更の理由は、既定路線との差を正当化する。差（逸脱）は、逸脱＋理由の段の規則（`Admits`、[規則の強さ](../../Discipline/discipline.md)）を満たさなかったことに添えた理由で、理由（Justification）が必要な行為でしかない。どんな逸脱があるかは、変更の側（PR なら [PR](../PullRequest/pull-request.md) の「逸脱」）が決める。
+既定路線（`Change.DefaultMinimalSource`）は、作った時点の成果物に変更要件をそのまま当て、区域の外は作った時点のままで、区域の中でソースが最小（`Artifact.MinimalSource`、[開発者](../Developer/developer.md)）であるもの。区域の外の汚れ（前からあるデッドコードなど）は、既定路線でも残る。変更の理由は、既定路線との差を正当化する。差（逸脱）は、逸脱＋理由の段の規則（`Admits`、[規則の強さ](../../Discipline/discipline.md)）を満たさなかったことに添えた理由で、理由（Justification）が必要な行為でしかない。どんな逸脱があるかは、変更の側（PR なら [PR](../PullRequest/pull-request.md) の「既定路線と逸脱」）が決める。
+
+## 見積もり
 
 見積もりを超えること（`Change.OverEstimate`）は、程度に線を引くのではなく、見積もりという基準と比べる（`NoWorseThan`）。その比較を逸脱の段に乗せ、見積もりに収まるか、超えてよい理由を持つ（`Change.admits_estimate`）。
 
