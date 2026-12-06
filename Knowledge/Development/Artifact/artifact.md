@@ -29,9 +29,21 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 | ブロックの部分 | ソースでは |
 | --- | --- |
-| 見出し（`Source.Heading`） | 宣言の形（`Source.Form`、`def`・`theorem` など）と、名前と型（コード）と、docstring（コメント） |
+| 見出し（`Source.Heading`） | 宣言の形（`Source.Form`、主張・定義など）と、名前と型（コード）と、docstring（コメント） |
 | 中身（`Source.Body`） | 本文のコードと、本文の中のコメント（`--`） |
 | 読ませるか | 宣言の形が表す（`Source.Form.intent`）。どのブロックも、形どおりに読ませるかを持つ（`Source.Block.Formed`） |
+
+宣言の形は、ソースが Lean に限らないので、言語のキーワードではなく、言語によらない分類で定める。どの形も読ませるかが決まっているので、形どおりのブロックは、読ませるかが読み取れる（`Source.Block.intent_isSome_of_formed`）。
+
+| 形 | 中身 | 読ませるか | Lean での例 |
+| --- | --- | --- | --- |
+| 主張（`claim`） | 証明 | 読ませない。主張が証明の要約 | `theorem` |
+| 定義（`definition`） | 定義の式 | 読ませない。docstring が意味を要約し、本文はその形式化 | `def`・`abbrev` |
+| 中身のない宣言（`declaration`） | なし | 読ませない。読む本文がない | `opaque` |
+| 実現と例（`witness`） | 実現・例 | 読ませない。名前と型で足りる | `instance`・`example` |
+| 型の宣言（`type`） | フィールド・構成子 | 読ませる。それ自体が中身 | `structure`・`inductive` |
+
+- 読ませない形では、見出し（名前と型と docstring）が本文を要約しているかが問われる。主張は、主張そのものが要約なので docstring がなくても要約になるが、定義は、名前と型だけでは意味を言い切れないことが多く、docstring が要約を受け持つ。
 
 - docstring と本文の中のコメントは違う。docstring は見出しの一部で、中身の要約が役目なので、コードの言っていることを言い直してよく、そうあり続ける理由も持つ。本文の中のコメントは中身の一部で、中身を読む人のためのもの。
 - 見出しで使っている語（`Source.Heading.words`）は名前と型と docstring から、中身で使っている語（`Source.Body.words`）は本文のコードとコメントから読み取る。見出しと中身を別のコンテキストの言葉で書くこと（縦の境界、[コンテキストと境界](../../DomainModeling/domain-modeling.md)）を見るのに使う。
@@ -97,7 +109,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 | | 読ませるかを決めるもの | 要約を受け持つもの |
 | --- | --- | --- |
-| ソース | 宣言の形（`Source.Block.Formed`）。`theorem` は主張で止まれる | 宣言の見出し（名前と型と docstring） |
+| ソース | 宣言の形（`Source.Block.Formed`）。主張（`theorem`）は主張で、定義（`def`）は docstring で止まれる | 宣言の見出し（名前と型と docstring） |
 | ドキュメント（md） | 書式の決まり：見出しは読ませる（道しるべ、`Artifact.DocumentsGuide`） | ファイルの説明（OKF の `description`） |
 
 - 見出しで要点を言い切って中身を省けるようにする書き方（読ませない）は、ソースの宣言が担う。md の見出しは、中身の答える問いや話題を示して、本文へ案内する。
