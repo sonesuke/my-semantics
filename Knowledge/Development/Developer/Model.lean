@@ -11,22 +11,37 @@ namespace Knowledge.Development
 open Knowledge.Documentation
 
 /-- 開発者。これからソースを読む人。読む前の頭の中のモデル（どのルールを知っているか）によって、ソースの読みやすさが変わる。
-読むのはコードとコメントの両方なので、読む費用はソースにかかる。費用の単位は何でもよいが、同じ基準で測る。 -/
+読むのはコードとコメントの両方なので、読む費用はソースにかかる。費用の単位は何でもよいが、同じ基準で測る。
+ソースはブロックの木なので、見出しと中身を読む費用を持ち、ソースを読む費用はブロックの木を読む費用とする。 -/
 structure Developer where
-  rule : Rule → Nat                    -- ルールを覚える費用
-  learned : List Rule → MentalModel    -- それらのルールを覚えた後の頭の中のモデル
-  source : MentalModel → Source → Nat  -- その頭の中のモデルで、ソース（コードとコメント）を読む費用
+  rule : Rule → Nat                              -- ルールを覚える費用
+  learned : List Rule → MentalModel              -- それらのルールを覚えた後の頭の中のモデル
+  heading : MentalModel → Source.Heading → Nat   -- その頭の中のモデルで、見出し（名前と型と docstring）を読む費用
+  body : MentalModel → Source.Body → Nat         -- その頭の中のモデルで、中身（本文のコードとコメント）を読む費用
+
+/-- 宣言のブロックを読む費用。頭の中のモデル `K` で、見出しは必ず読み、見出しで止まれないときだけ中身と下のブロックも読む（`Block.cost`）。 -/
+noncomputable def Developer.blockCost (c : Developer) (K : MentalModel) (b : Source.Block) : Nat :=
+  Block.cost (c.heading K) (c.body K) b
+
+/-- ソースを読む費用。頭の中のモデル `K` で、ソースのブロックの木を読む費用の和。 -/
+noncomputable def Developer.source (c : Developer) (K : MentalModel) (s : Source) : Nat :=
+  (s.blocks.map (c.blockCost K)).sum
+
+/-- よく構造化された、読ませない宣言のブロックを読む費用は、見出し（名前と型と docstring）を読む費用に等しい。 -/
+theorem Developer.blockCost_of_wellStructured (c : Developer) (K : MentalModel) {b : Source.Block}
+    (hw : b.WellStructured) (hs : b.intent = some .skip) : c.blockCost K b = c.heading K b.heading :=
+  Block.cost_of_wellStructured _ _ hw hs
 
 /-- ルールを覚える費用の合計。数で測らないのは、一つのルールにすべてを詰め込めるため。 -/
 def Rule.cost (c : Developer) (rules : List Rule) : Nat :=
   (rules.map c.rule).sum
 
 /-- ソースを読む費用の合計。それらのルールを覚えた開発者の頭の中のモデルで読む。 -/
-def Source.cost (c : Developer) (rules : List Rule) (ss : List Source) : Nat :=
+noncomputable def Source.cost (c : Developer) (rules : List Rule) (ss : List Source) : Nat :=
   (ss.map (c.source (c.learned rules))).sum
 
 /-- ルールとソースの費用。ルールを増やすと前者が増え後者が減るので、和で釣り合いを測る。 -/
-def Artifact.ruleSourceCost (c : Developer) (a : Artifact) : Nat :=
+noncomputable def Artifact.ruleSourceCost (c : Developer) (a : Artifact) : Nat :=
   Rule.cost c a.rules + Source.cost c a.rules a.sources
 
 /-- ソースが最小。要求・振る舞い・ルールが同じものの中で、ソースの費用が最小である。 -/
