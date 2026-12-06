@@ -1,7 +1,7 @@
 ---
 type: concept
 title: PR
-description: Issue に応えて、作った時点の成果物に対する実装の変更と範囲を持ち、承認を求めるもの。足りない部分を書かない PR は作れない。
+description: Issue に応えて、作った時点の成果物に対する実装の変更と範囲を持ち、入れ先のブランチへの取り込みか破棄を提案して、承認を求めるもの。足りない部分を書かない PR は作れない。
 tags: [development, pull-request]
 sources:
   - resource: ./Model.lean
@@ -10,12 +10,19 @@ sources:
   - resource: ./Writer.lean
   - resource: ./Theorems.lean
   - resource: ./Parent.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
+  - resource: ./Discard.lean
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 
 # PR
 
 PR（`PullRequest`）は、Issue に応えて、作った時点の成果物（`base`）に対する実装の変更と、範囲を持つ。CI の結果と本文、本文の要約（タイトル）も持つ。
+
+## 入れ先と提案
+
+PR は、出し元のブランチ（`source`）と入れ先のブランチ（`target`）を持つ（[リポジトリ](../Repository/repository.md)）。作った時点の成果物は、入れ先のその時点（`point`）の成果物である（`Repository.Based`）。本文が作った時点の成果物に依存する型なので、成果物はフィールドとして持ち、入れ先との一致を決まりとして求める。
+
+PR は、出し元を入れ先へ取り込むか、破棄するかを提案する（`PullRequest.Proposal`）。承認されたら、提案どおりに実行する（`Repository.execute`）。短命のブランチは、それで閉じる。PR が開いているか・取り込まれたか・破棄されたかは、提案と承認から求める。
 
 ## 範囲
 
@@ -124,7 +131,9 @@ PR の文書の種類（`PullRequest.genre`）は、[文書の種類](../../Docu
 
 ## 親の PR（Parent.lean）
 
-PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応えるいつもの PR（`PullRequest`）か、親の Issue に応える親の PR（`ParentPullRequest`）のどちらか。親の PR は、子の PR を集めたブランチ（[リポジトリ](../Repository/repository.md)）を main に入れる。応える Issue は、ブランチではなく親の PR が持つ。ブランチは Issue に依存しないため。
+PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応えるいつもの PR（`PullRequest`）か、親の Issue に応える親の PR（`ParentPullRequest`）か、ブランチを閉じる破棄の PR（`DiscardPullRequest`、下の「破棄の PR」）のどれか。いつもの PR と親の PR は取り込みを、破棄の PR は破棄を提案する（`AnyPullRequest.proposal`）。承認（`AnyPullRequest.Approval`）・承認者・文書の種類も、どの PR かで場合分けする。
+
+親の PR は、子の PR を集めたブランチ（[リポジトリ](../Repository/repository.md)）を、入れ先（分かれ元）に入れる。入れ先には、ブランチの今の成果物が入る（`AnyPullRequest.Approved.incoming?`）。応える Issue は、ブランチではなく親の PR が持つ。ブランチは Issue に依存しないため。
 
 | | いつもの PR | 親の PR |
 | --- | --- | --- |
@@ -138,7 +147,8 @@ PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応え�
 | 持つもの | 意味 |
 | --- | --- |
 | 応える Issue（`issue`） | 親 Issue |
-| ブランチ（`branch`） | 子の PR を集めたブランチ |
+| ブランチ（`branch`） | 子の PR を集めたブランチ（出し元） |
+| 入れ先（`target`） | 入れ先のブランチ |
 | 子が親を覆う（`covered`） | 親の要件一つずつが、どれかの子の要件一つ |
 | 子と承認された PR の表（`answers`） | どの子にも、ブランチにマージされて解決した PR がある |
 | 取り込んだ要件を外さない（`keeps`） | ブランチの後の PR が、先に取り込んだ要件を外さない |
@@ -150,3 +160,17 @@ PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応え�
 - 実装の変更・見積もり・検証は、子の PR で承認済みなので、親の PR は持たない。親の PR の文書に検証の節がないのは、省いたのではなく、根拠が範囲の表に移ったためである。
 - 文書の種類（`ParentPullRequest.genre`）の範囲は、子の Issue と承認された PR の表と、取りこぼしと行き先の表で示す。振り返りは、学びを一つずつ箇条書きで示す。
 - 番号で参照する節は、箇条書きにするか、表にするなら番号に中身を添える（`PullRequest.AnnotatesNumbers`）。GitHub は、箇条書きの番号は展開するが、表の中の番号は展開しない。
+
+## 破棄の PR（Discard.lean）
+
+破棄の PR（`DiscardPullRequest`）は、出し元のブランチを、入れ先へ取り込まずに閉じる。閉じるときも PR を伴わせるのは、捨てる判断にも、理由と読む人を要るようにするためである。
+
+| 持つもの | 意味 |
+| --- | --- |
+| 出し元（`source`） | 閉じるブランチ |
+| 入れ先（`target`） | 出し元の分かれ元 |
+| 破棄の理由（`reason`） | なぜ取り込まずに閉じてよいか |
+
+- 取り込まないので、実装の変更・検証・見積もりを持たない。Issue にも応えない（`AnyPullRequest.issue?`）。
+- 承認者（`DiscardPullRequest.approver`）の問いは、要約・判断してほしいことと、なぜ破棄してよいのか。
+- 文書の種類（`DiscardPullRequest.genre`）は、要約・判断してほしいこと・破棄の理由（箇条書き）の順に並べる。

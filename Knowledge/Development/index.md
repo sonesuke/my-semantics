@@ -13,7 +13,7 @@
   - [検証](./Verification/verification.md) — 変更後の要件・振る舞い・ルールを確かめたか、確かめない理由
 - 変更の流れ
   - [Issue](./Issue/issue.md) — 変更要件を持ち、変更を求める
-  - [PR](./PullRequest/pull-request.md) — 変更を引き受け、承認を求める。いつもの PR と親の PR の選言。承認者が読む PR の文書も扱う
+  - [PR](./PullRequest/pull-request.md) — 変更を引き受け、承認を求める。いつもの PR・親の PR・破棄の PR の選言で、入れ先へ取り込むか破棄するかを提案する。承認者が読む PR の文書も扱う
   - [リポジトリ](./Repository/repository.md) — ブランチの集まり。main も幹というブランチで、どのブランチも役割・分かれ元・出来事の履歴を持つ
 - [Requestor](./Requestor/requestor.md) — Issue の書き手。なぜを持ち、Issue の構造を健全に保ち、仕事をキックし続ける
 - [開発者](./Developer/developer.md) — これからコードを読む人。ルールと実装の費用、既定路線と逸脱、積み重ね

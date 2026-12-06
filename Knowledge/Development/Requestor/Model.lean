@@ -1,4 +1,4 @@
-import Knowledge.Development.PullRequest.Parent
+import Knowledge.Development.Repository.Model
 
 /-! # Requestor のモデル
 
@@ -23,8 +23,8 @@ def Repository.addIssue (s : Repository) (i : Issue) : Repository :=
 
 /-- リポジトリが変わる一歩。確かめる時点になる。 -/
 inductive Repository.Step : Repository → Repository → Prop
-  | merge (s : Repository) (p : PullRequest.Approved) :
-      Repository.Step s { s with main := s.main.record (.merge p) }  -- main への PR のマージ（範囲を変えた PR を含む）
+  | approve (s : Repository) (a : AnyPullRequest.Approved) :
+      Repository.Step s (s.execute a)                         -- PR の承認と実行（取り込み・破棄。範囲を変えた PR を含む）
   | rewrite (s : Repository) (i j : Issue) :
       Repository.Step s (s.rewrite i j)                       -- Issue の書き換え
 
@@ -49,13 +49,13 @@ theorem Repository.rehomed_of_not_rescoped (s : Repository) {p : PullRequest} (h
 
 /-- 取りかかれる。開いていて、仕掛り可能で、応える PR がまだ開いていない。 -/
 def Repository.Ready (s : Repository) (i : Issue) : Prop :=
-  s.OpenIssue i ∧ i.StartableAt s.artifact ∧ ¬∃ p, s.OpenPullRequest p ∧ p.issue = i
+  s.OpenIssue i ∧ i.StartableAt s.artifact ∧ ¬∃ p, s.OpenPullRequest p ∧ p.issue? = some i
 
 /-- 振り返った。上へ取り込まれた短命の統合ブランチには、どれも親の PR がある。親の PR は、子と承認された PR の表と、
 取りこぼしの行き先を持つので、子の PR を集めたブランチは、振り返りなしには上へ入らない。 -/
 def Repository.Retrospected (s : Repository) : Prop :=
   ∀ b ∈ s.branches, b.role = .shortIntegration → .integrate ∈ b.history →
-    ∃ pp : ParentPullRequest, pp.branch = b
+    ∃ pp : ParentPullRequest, s.Integrated (.parent pp) ∧ pp.branch.name = b.name
 
 /-- 流れている。済んでいない Issue が残っていれば、取りかかれる Issue か、開いている PR がある。仕事が止まっていない。 -/
 def Repository.Flowing (s : Repository) : Prop :=
@@ -64,7 +64,7 @@ def Repository.Flowing (s : Repository) : Prop :=
 /-- 作業可能でない理由。開いていて、済んでおらず、leaf で、応える PR もない Issue が、取りかかれないなら、
 詰め終わっていないか、Blocked かのどちらか。 -/
 theorem Repository.not_ready_cases (s : Repository) {i : Issue} (ho : s.OpenIssue i)
-    (hd : ¬i.DoneAt s.artifact) (hl : i.Leaf) (hp : ¬∃ p, s.OpenPullRequest p ∧ p.issue = i)
+    (hd : ¬i.DoneAt s.artifact) (hl : i.Leaf) (hp : ¬∃ p, s.OpenPullRequest p ∧ p.issue? = some i)
     (hn : ¬s.Ready i) : ¬i.Refined ∨ i.BlockedAt s.artifact := by
   by_cases hr : i.Refined
   · by_cases hb : i.BlockedAt s.artifact

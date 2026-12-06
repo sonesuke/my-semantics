@@ -46,9 +46,14 @@ opaque PullRequest.Summary {issue : Issue} {base : Artifact} {is : List Implemen
 
 /-! ## PR -/
 
-/-- PR。Issueに応えて、作った時点の成果物に対する実装の変更と範囲を持つ。 -/
+/-- PR。Issueに応えて、作った時点の成果物に対する実装の変更と範囲を持つ。
+出し元のブランチの変更を、入れ先のブランチへ取り込むことを提案する。作った時点の成果物は、入れ先のその時点の成果物である
+（`Repository.Based`）。本文が作った時点の成果物に依存する型なので、成果物はフィールドとして持ち、入れ先との一致は決まりとして求める。 -/
 structure PullRequest where
   issue : Issue                                          -- 応えるIssue
+  source : String                                        -- 出し元のブランチ
+  target : String                                        -- 入れ先のブランチ
+  point : Nat                                            -- 作った時点（入れ先の履歴の、先頭からの出来事の数）
   base : Artifact                                        -- 作った時点の成果物
   implementations : List Implementation                  -- 変更後の実装
   ci : PullRequest.CI                                    -- CI結果
@@ -146,6 +151,12 @@ theorem PullRequest.uncovered_added_nil (p : PullRequest) (h : ¬p.Rescoped) :
   constructor
   · simp [PullRequest.uncoveredAtoms, he]
   · simp [PullRequest.addedAtoms, he]
+
+/-- 提案。PR は、出し元のブランチを入れ先へ取り込むか、破棄するかを提案する。承認されたら、提案どおりに実行する。 -/
+inductive PullRequest.Proposal where
+  | integrate  -- 取り込み
+  | discard    -- 破棄
+  deriving DecidableEq
 
 /-- 承認。人間がPRを受け入れる判断。正しさ、理由と見積もりの妥当さ、要求の価値はここで判断する。
 範囲を変えたPRの承認は、その範囲の変更を認めることでもある。 -/
