@@ -39,7 +39,7 @@ structure Verification (d : Artifact.Diff) (automated : List Evidence) where
   behaviors : ∀ b ∈ d.after.behaviors, Coverage automated (b.RealizedBy d.after.code)       -- 変更後の振る舞いごと
   rules : ∀ r ∈ d.after.rules, Coverage automated (∀ x ∈ d.after.sources, r.ConformedBy x)  -- 変更後のルールごと
 
-/-- 確かめない部分の理由 -/
+/-- 確かめない部分の理由。変更後の要件・振る舞い・ルールのそれぞれで確かめなかった部分の理由を、この順に並べる。 -/
 def Verification.uncovered {d : Artifact.Diff} {automated : List Evidence} (v : Verification d automated) :
     List Justification :=
   Coverage.justifications d.after.requirements v.requirements ++

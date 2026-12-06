@@ -188,7 +188,8 @@ def Branch.ClosedLast (b : Branch) : Prop :=
 def Branch.Protected (b : Branch) : Prop :=
   b.role = .trunk → ∀ e ∈ b.history, e.IsMerge
 
-/-- 決まりに従う。 -/
+/-- 決まりに従う。幹だけが分かれ元を持たず（`Branch.Rooted`）、閉じた後は何も積まず（`Branch.ClosedLast`）、
+幹には PR のマージ以外で変更を入れない（`Branch.Protected`）。条件の段で、破れば受け入れない。 -/
 def Branch.WellFormed : Branch → Prop :=
   Accepts fun b => b.Rooted ∧ b.ClosedLast ∧ b.Protected
 
