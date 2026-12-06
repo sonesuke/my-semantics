@@ -1,6 +1,7 @@
 import Knowledge.Development.Justification.Model
 import Knowledge.Development.Requirement.Model
 import Knowledge.Documentation.Document.Model
+import Knowledge.Documentation.Map.Model
 
 /-! # 成果物のモデル
 
@@ -8,7 +9,7 @@ import Knowledge.Documentation.Document.Model
 
 namespace Knowledge.Development
 
-open Knowledge.Documentation (Document Block)
+open Knowledge.Documentation (Document Block Map)
 
 /-- 実装。コード。振る舞いを実現するのは、コードだけである。 -/
 opaque Implementation : Type
@@ -81,16 +82,38 @@ structure Behavior where
 structure Rule where
   ConformedBy : Source → Prop  -- ソース一つがルールに適合する
 
+/-- 置き場所。断面のファイル（地図の葉）で、事実を置ける所。ドキュメント・ソース・それ以外のどれかである。 -/
+inductive Place where
+  | document (d : Document)  -- ドキュメント
+  | source (s : Source)      -- ソース
+  | other (o : Other)        -- それ以外
+
 /-- 成果物。開発者が作り、保守するもの。設計ルールも含める。
-断面のファイルは、ドキュメント・ソース・それ以外からなる。決定論的に生成され、手を加えないもの（`flake.lock`、`package-lock.json` など）は
-含めない。生成の入力には断面の外（その時点の上流）を含めてよい。手を加えないので保守の対象でなく、入力から求まるので事実の置き場所でもないため。 -/
+断面は、ディレクトリとファイルの地図（`Map`）として持つ。地図の葉は置き場所（ドキュメント・ソース・それ以外のどれか）で、
+ドキュメント・ソース・それ以外の並びは、地図の葉から求める（同じものを別々に持たない）。
+決定論的に生成され、手を加えないもの（`flake.lock`、`package-lock.json` など）は含めない。生成の入力には断面の外（その時点の上流）を
+含めてよい。手を加えないので保守の対象でなく、入力から求まるので事実の置き場所でもないため。 -/
 structure Artifact where
   requirements : List Requirement  -- 取り込まれた要件（すべてのかつ。要素一つが取り込みの単位）
   behaviors : List Behavior        -- 振る舞い
-  documents : List Document        -- ドキュメント
-  sources : List Source            -- ソース
-  others : List Other              -- それ以外（人が書く設定、画像など）
+  map : Map Place                  -- 断面の地図（葉はドキュメント・ソース・それ以外）
   rules : List Rule                -- 設計ルール
+
+/-- 断面の置き場所の並び。地図の葉（ファイル）を、地図の順に並べる。 -/
+def Artifact.places (a : Artifact) : List Place :=
+  a.map.files
+
+/-- ドキュメント。地図の葉のうち、ドキュメントであるもの。 -/
+def Artifact.documents (a : Artifact) : List Document :=
+  a.places.filterMap fun | .document d => some d | _ => none
+
+/-- ソース。地図の葉のうち、ソースであるもの。 -/
+def Artifact.sources (a : Artifact) : List Source :=
+  a.places.filterMap fun | .source s => some s | _ => none
+
+/-- それ以外。地図の葉のうち、ドキュメントでもソースでもないもの（人が書く設定、画像など）。 -/
+def Artifact.others (a : Artifact) : List Other :=
+  a.places.filterMap fun | .other o => some o | _ => none
 
 /-- 実装全体。ソースのコードの並び。振る舞いは、これが実現する。 -/
 def Artifact.code (a : Artifact) : List Implementation :=
@@ -101,34 +124,23 @@ def Artifact.code (a : Artifact) : List Implementation :=
 /-- 事実。断面のどこかに置かれる、一つの知識。 -/
 opaque Fact : Type
 
-/-- 置き場所。断面の中で事実を置ける所。ドキュメント・ソース・それ以外のどれかである。 -/
-inductive Place where
-  | document (d : Document)  -- ドキュメント
-  | source (s : Source)      -- ソース
-  | other (o : Other)        -- それ以外
-
 /-- `l.Has f` は「置き場所 `l` が、事実 `f` を持つ」。 -/
 opaque Place.Has : Place → Fact → Prop
-
-/-- 断面の置き場所の並び。ドキュメント・ソース・それ以外をすべて並べる。 -/
-def Artifact.places (a : Artifact) : List Place :=
-  a.documents.map .document ++ a.sources.map .source ++ a.others.map .other
 
 /-- 断面の置き場所は、成果物のドキュメント・ソース・それ以外のどれかである。 -/
 theorem Artifact.mem_places (a : Artifact) (l : Place) :
     l ∈ a.places ↔
       (∃ d ∈ a.documents, l = .document d) ∨ (∃ s ∈ a.sources, l = .source s) ∨
         ∃ o ∈ a.others, l = .other o := by
-  simp only [Artifact.places, List.mem_append, List.mem_map, or_assoc]
+  simp only [Artifact.documents, Artifact.sources, Artifact.others, List.mem_filterMap]
   constructor
-  · rintro (⟨d, hd, rfl⟩ | ⟨s, hs, rfl⟩ | ⟨o, ho, rfl⟩)
-    · exact .inl ⟨d, hd, rfl⟩
-    · exact .inr (.inl ⟨s, hs, rfl⟩)
-    · exact .inr (.inr ⟨o, ho, rfl⟩)
-  · rintro (⟨d, hd, h⟩ | ⟨s, hs, h⟩ | ⟨o, ho, h⟩)
-    · exact .inl ⟨d, hd, h.symm⟩
-    · exact .inr (.inl ⟨s, hs, h.symm⟩)
-    · exact .inr (.inr ⟨o, ho, h.symm⟩)
+  · intro h
+    cases l with
+    | document d => exact .inl ⟨d, ⟨_, h, rfl⟩, rfl⟩
+    | source s => exact .inr (.inl ⟨s, ⟨_, h, rfl⟩, rfl⟩)
+    | other o => exact .inr (.inr ⟨o, ⟨_, h, rfl⟩, rfl⟩)
+  · rintro (⟨d, ⟨l', hl, he⟩, rfl⟩ | ⟨s, ⟨l', hl, he⟩, rfl⟩ | ⟨o, ⟨l', hl, he⟩, rfl⟩) <;>
+      cases l' <;> simp_all
 
 /-! ## 正しさと適合 -/
 
@@ -206,13 +218,21 @@ def Artifact.WellStructured (a : Artifact) : Prop :=
   (∀ d ∈ a.documents, ∀ s ∈ d.sections, Block.Everywhere Block.WellStructured s) ∧
     ∀ s ∈ a.sources, ∀ b ∈ s.blocks, Block.Everywhere Block.WellStructured b
 
+/-! ## よく地図になっていること
+
+よく地図になっていることも、成果物が満たすべき性質で、よく構造化されていることと同じく程度の問題である。外れても理由は要らず、
+その程度は探す費用の差として表れる（`Map.Searcher.searchCost_of_wellMapped`）。誰が探すかによらず成果物を見れば決まるので、
+成果物の性質として置く。ファイルまでは探す費用が、ファイルの中は読む費用が効き、両者はファイルでつながる。 -/
+
+/-- よく地図になっている。断面の地図のどの節も、よく地図になっている（`Map.WellMapped`）。 -/
+def Artifact.WellMapped (a : Artifact) : Prop :=
+  Map.Everywhere Map.WellMapped a.map
+
 /-! ## 変更 -/
 
-/-- ファイル。ドキュメント・ソース・それ以外の並び。PR が変えるのは、断面のこの部分である。 -/
+/-- ファイル。断面の地図。葉はドキュメント・ソース・それ以外のどれか。PR が変えるのは、断面のこの部分である。 -/
 structure Artifact.Files where
-  documents : List Document  -- ドキュメント
-  sources : List Source      -- ソース
-  others : List Other        -- それ以外
+  map : Map Place  -- 断面の地図
 
 /-- 差分。操作ではなく前後の組にするのは、どの成果物に対する差分かを自分で示すため。 -/
 structure Artifact.Diff where
@@ -236,9 +256,7 @@ def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
     (fs : Artifact.Files) : Artifact :=
   { requirements := cr.requirements a.requirements
     behaviors := cr.behaviors a.behaviors
-    documents := fs.documents
-    sources := fs.sources
-    others := fs.others
+    map := fs.map
     rules := cr.rules a.rules }
 
 /-- 変更要件を当てた成果物は、提案した要件を、取り込まれた要件として持つ。 -/

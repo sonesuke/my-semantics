@@ -1,7 +1,7 @@
 ---
 type: concept
 title: 成果物
-description: 開発者が作り保守するもの。リポジトリの断面として扱う。要件・振る舞い・ファイル（ドキュメント・ソース・それ以外）・設計ルールからなり、正しさとルールへの適合と SSoT を問え、よく構造化されているかを程度として問える。ファイルは、事実の置き場所である。要件は、下の要件に分けられ、葉の命題に行き着く。変更要件は、要件・振る舞い・ルールの変え方を持つ。
+description: 開発者が作り保守するもの。リポジトリの断面として扱う。要件・振る舞い・断面の地図（葉はドキュメント・ソース・それ以外のファイル）・設計ルールからなり、正しさとルールへの適合と SSoT を問え、よく構造化されているか・よく地図になっているかを程度として問える。ファイルは、事実の置き場所である。要件は、下の要件に分けられ、葉の命題に行き着く。変更要件は、要件・振る舞い・ルールの変え方を持つ。
 tags: [development, artifact]
 sources:
   - resource: ./Model.lean
@@ -16,10 +16,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 | --- | --- | --- |
 | 取り込まれた要件（`Artifact.requirements`） | 成果物が満たすべき条件（[要件](../Requirement/requirement.md)） | 成果物で成り立つ |
 | 振る舞い（`Behavior`） | 成果物が何をするか | 実装全体（`Artifact.code`）が振る舞いを実現する |
-| ドキュメント（`Artifact.documents`） | [文書](../../Documentation/Document/document.md)（`Document`） | |
-| ソース（`Artifact.sources`） | 宣言のブロックの木。コード（`Implementation`）とコメント（`Comment`）からなる | |
-| それ以外（`Artifact.others`、`Other`） | 人が書く設定（`Config`）と、画像など（`Media`） | |
+| 断面の地図（`Artifact.map`） | ディレクトリとファイルの[地図](../../Documentation/Map/map.md)。葉は置き場所（`Place`）で、ドキュメント・ソース・それ以外のどれか | |
 | 設計ルール（`Rule`） | ソースが従う決まり。要件でも振る舞いでもない | ソース一つずつがルールに適合する |
+
+ドキュメント（`Artifact.documents`、[文書](../../Documentation/Document/document.md)）・ソース（`Artifact.sources`、宣言のブロックの木）・それ以外（`Artifact.others`、`Other`。人が書く設定 `Config` と、画像など `Media`）の並びは、地図の葉から求める。同じものを別々に持たない。
 
 成果物が持つ要件は、PR で取り込まれた要件である。要件が成果物で成り立つか（`Requirement.Holds`）は、葉の命題がすべて成り立つか（`Proposition.Holds`）で決まり、成果物について言うので、ここに置く。
 
@@ -48,17 +48,17 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 ## 断面と置き場所
 
-断面のファイルは、ドキュメント・ソース・それ以外からなる。それ以外は、人が書く設定と、画像などである。
+断面は、ディレクトリとファイルの[地図](../../Documentation/Map/map.md)（`Artifact.map`）として持つ。地図の葉（ファイル）は、ドキュメント・ソース・それ以外のどれかである。それ以外は、人が書く設定と、画像などである。
 
 決定論的に生成され、手を加えないもの（`flake.lock`、`package-lock.json` など）は、成果物に含めない。生成の入力には、断面の外（その時点の上流）を含めてよい。手を加えないので保守の対象ではなく、入力から求まるので事実の置き場所でもないためである。
 
-置き場所（`Place`）は、ドキュメント・ソース・それ以外のどれかである。断面の置き場所の並び（`Artifact.places`）は、成果物のドキュメント・ソース・それ以外をすべて並べたもので、その要素はどれも、成果物のドキュメント・ソース・それ以外のどれかである（`Artifact.mem_places`）。
+置き場所（`Place`）は、ドキュメント・ソース・それ以外のどれかである。断面の置き場所の並び（`Artifact.places`）は、地図の葉を地図の順に並べたもので、その要素はどれも、成果物のドキュメント・ソース・それ以外のどれかである（`Artifact.mem_places`）。
 
 置き場所は、事実（`Fact`）を持つ（`Place.Has`）。同じ事実が、どの置き場所にあるかを言えるようにするためである。
 
 ## 正しさと適合と SSoT
 
-成果物については、三つの性質を問える。
+成果物については、三つの性質を問える（程度として問える、よく構造化されていることと、よく地図になっていることは、下で述べる）。
 
 - 正しい（`Artifact.Correct`）：どの要件も成果物で成り立ち、どの振る舞いも実装全体が実現する。
 - 適合する（`Artifact.Conforms`）：どのソースも（コードもコメントも）、すべての設計ルールに適合する。
@@ -89,8 +89,17 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 - 新しい量は作らず、その程度は読む費用の差として表れる。よく構造化された読ませないブロックを読む費用は、見出しを読む費用に等しい（`Block.cost_of_wellStructured`。ソースでは `Developer.blockCost_of_wellStructured`、[開発者](../Developer/developer.md)）。
 - 誰が読むかによらず、成果物を見れば決まるので、成果物の性質として置く。
 
+## よく地図になっていること
+
+よく地図になっていること（`Artifact.WellMapped`）は、断面の地図のどの節も、よく地図になっている（`Map.WellMapped`、名前が一段下を要約している、[地図](../../Documentation/Map/map.md)）ことである。
+
+- よく構造化されていることと同じく、外れるのに理由が要るルールではなく、程度の問題である。その程度は、探す費用の差として表れる（`Map.Searcher.searchCost_of_wellMapped`）。
+- 誰が探すかによらず、成果物を見れば決まるので、成果物の性質として、`Artifact.WellStructured` と並べて置く。
+- ファイルまでは探す費用（よく地図になっていること）が、ファイルの中は読む費用（よく構造化されていること）が効き、両者はファイルでつながる。
+- 絞っても見落とさないこと（`Map.Exhaustive`）は、事実をどこに置くかの問題で、SSoT の側の問題である。地図では仮定として置いている。
+
 ## 変更要件
 
-変更要件（`Artifact.ChangeRequest`）は、要件・振る舞い・設計ルールをどう変えるかを持つ。ファイル（`Artifact.Files`）の変更は持たない。変更前の状態ではなく変え方（関数）として持つので、どの時点の成果物にも当てられる（`Artifact.ChangeRequest.apply`）。Issue と PR の範囲は、この変更要件を持つ（[Issue](../Issue/issue.md)、[PR](../PullRequest/pull-request.md)）。
+変更要件（`Artifact.ChangeRequest`）は、要件・振る舞い・設計ルールをどう変えるかを持つ。ファイル（`Artifact.Files`、断面の地図）の変更は持たない。変更前の状態ではなく変え方（関数）として持つので、どの時点の成果物にも当てられる（`Artifact.ChangeRequest.apply`）。Issue と PR の範囲は、この変更要件を持つ（[Issue](../Issue/issue.md)、[PR](../PullRequest/pull-request.md)）。
 
 変更要件は、提案する要件（`Artifact.ChangeRequest.proposed`）も、変え方とは別に、要件として持つ。要件の変え方は、どの時点の要件の並びに当てても、提案する要件を加える（`Artifact.ChangeRequest.proposed_mem`）。そのため、変更要件を当てた成果物は、提案した要件を取り込まれた要件として持つ（`Artifact.ChangeRequest.proposed_mem_apply`）。変え方は、ほかの要件を外すこともできる。
