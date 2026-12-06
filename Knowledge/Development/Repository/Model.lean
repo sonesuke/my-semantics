@@ -7,7 +7,7 @@ import Knowledge.Development.Developer.Deviation
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Admits)
+open Knowledge.Discipline (Admits NoWorse)
 
 /-- リポジトリ状態。幹（main）と、幹でないブランチと、作られたすべての Issue と PR と、承認の記録を持つ。
 今の成果物も、Issue と PR の状態も持たず、履歴と承認から求める。状態を別に持つと、履歴と食い違い得るため。 -/
@@ -300,8 +300,7 @@ theorem Repository.cost_le_default (c : Developer) (s : Repository)
     (h : ∀ p ∈ s.main.merged, p.1.EstimateAccurate c ∧ ¬p.1.OverEstimate c) :
     ∀ hs p es, s.main.history = hs ++ .merge (.change p) :: es →
       ∀ b, p.1.DefaultMinimalSource c b →
-        (s.main.start.replay (hs ++ [.merge (.change p)])).ruleSourceCost c ≤
-          b.ruleSourceCost c := by
+        NoWorse (Artifact.ruleSourceCost c) (s.main.start.replay (hs ++ [.merge (.change p)])) b := by
   intro hs p es he b hb
   rw [Artifact.replay_append_change]
   have hp : p ∈ s.main.merged := by

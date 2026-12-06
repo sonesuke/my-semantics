@@ -1,3 +1,4 @@
+import Knowledge.Discipline.Model
 import Knowledge.Documentation.Document.Model
 import Knowledge.Documentation.Reader.Role.Model
 import Knowledge.Documentation.Reader.MentalModel.Model
@@ -7,6 +8,8 @@ import Knowledge.Documentation.Reader.MentalModel.Model
 読者は、ある役割で文書を読み、頭の中にモデルを作る。 -/
 
 namespace Knowledge.Documentation
+
+open Knowledge.Discipline (NoWorse)
 
 /-- 読者。ある役割で読む人。同じ文書から理解にも誤解にも進み得るので、読み終えたモデルは関係にする。
 費用は、時間・情報を探す・誤解を補う・同時に保持するなどの負担を、一つの物差しで測ったもの。 -/
@@ -30,10 +33,13 @@ noncomputable def Reader.blockCost (R : Reader) (s : Section) : Nat :=
 theorem Reader.blockCost_pos (R : Reader) (s : Section) : 0 < R.blockCost s :=
   Nat.lt_of_lt_of_le (R.headingCost_pos s.heading) (Block.heading_le_cost _ _ s)
 
-/-- よく構造化された、本文を読ませない節を読む費用は、見出しを読む費用に等しい。 -/
-theorem Reader.blockCost_of_wellStructured (R : Reader) {s : Section} (hw : s.WellStructured)
-    (hs : s.intent = some .skip) : R.blockCost s = R.headingCost s.heading :=
-  Block.cost_of_wellStructured _ _ hw hs
+/-- よく構造化された、本文を読ませない節は、同じ見出しのどの節より、読む費用が大きくない（程度）。
+読む費用が見出しを読む費用に等しく（`Block.cost_of_wellStructured`）、見出しはどの節でも必ず読むため。 -/
+theorem Reader.blockCost_of_wellStructured (R : Reader) {s s' : Section} (hw : s.WellStructured)
+    (hs : s.intent = some .skip) (hh : s'.heading = s.heading) : NoWorse R.blockCost s s' := by
+  show R.blockCost s ≤ R.blockCost s'
+  rw [Reader.blockCost, Block.cost_of_wellStructured _ _ hw hs, ← hh]
+  exact Block.heading_le_cost _ _ s'
 
 /-- ブロックの木の費用。文書の節（ブロックの木）をそれぞれ読む費用の和。 -/
 noncomputable def Reader.treeCost (R : Reader) (d : Document) : Nat :=
