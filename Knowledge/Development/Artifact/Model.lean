@@ -242,7 +242,8 @@ def Artifact.WellStructured (a : Artifact) : Prop :=
 opaque Place.uses : Place → List Place
 
 /-- 置き場所が、フォルダの表か。表は、フォルダの外に公開するために置いたもの（入口）で、外から使ってよい（`Map.face`）。
-このリポジトリでは、フォルダの `Model.lean` と説明の md と `index.md` を、そのフォルダの表とする。 -/
+`index.md` は、OKF の仕様がトピックの入口と定めているので、表である。Lean にはフォルダの入口の仕様がないので、
+フォルダの `Model.lean` と説明の md を表とすることは、このリポジトリで決める。 -/
 opaque Place.face : Place → Bool
 
 /-- よく地図になっている。断面の地図のどの節も、内部の振る舞いを構成要素で説明でき（`Map.WellMapped`）、
