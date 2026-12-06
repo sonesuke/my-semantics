@@ -35,3 +35,6 @@ statix check flake.nix && deadnix --fail flake.nix # Nix ファイルの lint (C
 - 規則はどれも、規則の強さ（`Knowledge/Discipline/`）の段の持ち方のどれかで定め、段が定義の中に現れるようにする。
 - 概念の説明は、`Knowledge/` の各フォルダに、フォルダ名を小文字にしたファイル名 (例：`Artifact/artifact.md`) で書く。frontmatter に `type` (必須)、`title`、`description`、`tags`、`sources`、`generated` を書く。
 - 説明のもとになる Lean ファイルは frontmatter の `sources` に相対パスで書き、本文では Lean の名前をインラインコード (例：`` `Artifact.Correct` ``) で示す。
+- 説明の md は、Lean の定義と docstring を言い直さない。定義は「Lean で読むもの」に名前で示し、md には Lean にない内容（概念どうしのつながりと読む順の案内、いくつもの定義にまたがる理由、例、まだ決めていないこと）だけを書く。言い直すと、手で書いた写しになり、ずれ得る（`Artifact.SingleSource`）。
+- 見出しは、本文を読ませるための道しるべにする（`Artifact.DocumentsGuide`）。ファイルの要約は frontmatter の `description` に書く。
+- トピックの目次（`index.md`）は、フォルダとファイルを、入れ子もそのまま、名前順に並べるだけにする。正本（Lean）にないまとまりや、読み方の説明は書かない。
