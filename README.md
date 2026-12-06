@@ -6,6 +6,7 @@
 
 - `Knowledge/` — 知識の正本。定義・設計の理由・定理を Lean 4 で記述する。各フォルダに、その概念の説明を [Open Knowledge Format (OKF) v0.2](https://github.com/open-knowledge-format/open-knowledge-format) で並べて置く。トピックの一覧は [`Knowledge/index.md`](Knowledge/index.md) にある
 - `lakefile.toml`・`lean-toolchain` — Lake のプロジェクト設定。`Knowledge/` の下のすべての `.lean` をビルドする
+- `Tools/` — 検査のツール。`CheckDocNames.lean` は、md に書いた Lean の名前が実在するかを確かめる
 
 ## 開発環境
 
@@ -16,6 +17,7 @@ nix develop                                   # okq・elan (Lean 4) と Nix 用�
 lake build                                    # Lean のビルドと証明の検査 (CI と同じ)
 okq --bundle Knowledge validate --check       # OKF 適合性の検査 (CI と同じ)
 okq --bundle Knowledge deadlinks --check      # バンドル内のリンク切れの検査 (CI と同じ)
+lake exe check-doc-names                      # md の「Lean で読むもの」の名前が実在するかの検査 (CI と同じ)
 nixfmt --check flake.nix                      # Nix ファイルの整形チェック (CI と同じ)
 statix check flake.nix && deadnix --fail flake.nix # Nix ファイルの lint (CI と同じ)
 ```
