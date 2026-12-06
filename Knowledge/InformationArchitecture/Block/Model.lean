@@ -100,6 +100,16 @@ def WellStructured (b : Block H C) : Prop :=
 inductive Everywhere (P : Block H C → Prop) : Block H C → Prop where
   | intro (b : Block H C) : P b → (∀ c ∈ b.children, Everywhere P c) → Everywhere P b
 
+/-- 中身を読ませるブロックは、よく構造化されている。読ませるかが読み取れ、読ませないブロックでないので、要約は問われない。 -/
+theorem wellStructured_of_read {b : Block H C} (h : b.intent = some .read) : b.WellStructured :=
+  ⟨by simp [h], fun hs => by rw [h] at hs; cases hs⟩
+
+/-- `P` を満たすどのブロックも `Q` を満たすなら、どこでも `P` を満たすブロックの木は、どこでも `Q` を満たす。 -/
+theorem Everywhere.imp {P Q : Block H C → Prop} (hpq : ∀ b, P b → Q b) {b : Block H C} (h : Everywhere P b) :
+    Everywhere Q b := by
+  induction h with
+  | intro b hb _ ih => exact .intro b (hpq b hb) ih
+
 /-- よく構造化された読ませないブロックは、見出しで止まれる。 -/
 theorem WellStructured.stops {b : Block H C} (hw : b.WellStructured) (hs : b.intent = some .skip) : b.Stops :=
   ⟨hs, hw.2 hs⟩
