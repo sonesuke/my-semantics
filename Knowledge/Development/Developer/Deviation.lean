@@ -7,7 +7,7 @@ PRの理由は、既定路線との差を正当化する。 -/
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Justification Admits NoWorseThan)
+open Knowledge.Discipline (Justification Admits NoWorse NoWorseThan)
 
 /-- 既定路線。作った時点の成果物にIssueの変更要件をそのまま当て、ソースが最小である成果物 `b`。 -/
 def PullRequest.DefaultMinimalSource (c : Developer) (p : PullRequest) (b : Artifact) :
@@ -31,13 +31,13 @@ theorem PullRequest.admits_estimate (c : Developer) (p : PullRequest) :
     Admits (NoWorseThan (Artifact.ruleSourceCost c) p.body.estimate p.result) (· = p.body.implementationJustification) :=
   .inr ⟨_, rfl⟩
 
-/-- 見積もりが正確で見積もりを超えないPRは、既定路線より費用が大きくならない。
+/-- 見積もりが正確で見積もりを超えないPRは、既定路線より費用が大きくならない（程度）。
 範囲を変えていれば、既定路線より小さくなることもある。 -/
 theorem PullRequest.cost_le_default (c : Developer) (p : PullRequest)
     (hacc : p.EstimateAccurate c) (hover : ¬p.OverEstimate c) :
-    ∀ b, p.DefaultMinimalSource c b →
-      p.result.ruleSourceCost c ≤ b.ruleSourceCost c := by
+    ∀ b, p.DefaultMinimalSource c b → NoWorse (Artifact.ruleSourceCost c) p.result b := by
   intro b hb
+  show p.result.ruleSourceCost c ≤ b.ruleSourceCost c
   obtain ⟨b', hb', heq⟩ := hacc
   obtain ⟨hr, hbe, hru, hm⟩ := hb
   obtain ⟨hr', hbe', hru', hm'⟩ := hb'

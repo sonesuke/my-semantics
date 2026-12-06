@@ -87,7 +87,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 よく構造化されていること（`Artifact.WellStructured`）は、どのドキュメントの節の木と、どのソースの宣言の木の、どのブロックも、よく構造化されている（`Block.WellStructured`、[ブロックの木](../../Documentation/Block/block.md)）ことである。ドキュメントもソースも人が読むもの（ブロックの木）なので、同じ性質を問う。
 
 - 成果物が満たすべき性質だが、SSoT と違い、外れるのに理由が要るルールではなく、程度の問題である。
-- 新しい量は作らず、その程度は読む費用の差として表れる。よく構造化された読ませないブロックを読む費用は、見出しを読む費用に等しい（`Block.cost_of_wellStructured`。ソースでは `Developer.blockCost_of_wellStructured`、[開発者](../Developer/developer.md)）。
+- 新しい量は作らず、その程度は読む費用の差として表れる。よく構造化された読ませないブロックを読む費用は、見出しを読む費用に等しい（`Block.cost_of_wellStructured`）。ソースでは、そうしたブロックは、同じ見出しのどのブロックより読む費用が大きくない（`Developer.blockCost_of_wellStructured`、[開発者](../Developer/developer.md)）。
 - 誰が読むかによらず、成果物を見れば決まるので、成果物の性質として置く。
 
 ## よく地図になっていること

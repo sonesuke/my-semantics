@@ -8,6 +8,8 @@ import Knowledge.Documentation.Reader.MentalModel.Model
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (NoWorse)
+
 open Knowledge.Documentation
 
 /-- 開発者。これからソースを読む人。読む前の頭の中のモデル（どのルールを知っているか）によって、ソースの読みやすさが変わる。
@@ -27,10 +29,14 @@ noncomputable def Developer.blockCost (c : Developer) (K : MentalModel) (b : Sou
 noncomputable def Developer.source (c : Developer) (K : MentalModel) (s : Source) : Nat :=
   (s.blocks.map (c.blockCost K)).sum
 
-/-- よく構造化された、読ませない宣言のブロックを読む費用は、見出し（名前と型と docstring）を読む費用に等しい。 -/
-theorem Developer.blockCost_of_wellStructured (c : Developer) (K : MentalModel) {b : Source.Block}
-    (hw : b.WellStructured) (hs : b.intent = some .skip) : c.blockCost K b = c.heading K b.heading :=
-  Block.cost_of_wellStructured _ _ hw hs
+/-- よく構造化された、読ませない宣言のブロックは、同じ見出し（名前と型と docstring）のどのブロックより、読む費用が大きくない（程度）。
+読む費用が見出しを読む費用に等しく（`Block.cost_of_wellStructured`）、見出しはどのブロックでも必ず読むため。 -/
+theorem Developer.blockCost_of_wellStructured (c : Developer) (K : MentalModel) {b b' : Source.Block}
+    (hw : b.WellStructured) (hs : b.intent = some .skip) (hh : b'.heading = b.heading) :
+    NoWorse (c.blockCost K) b b' := by
+  show c.blockCost K b ≤ c.blockCost K b'
+  rw [Developer.blockCost, Block.cost_of_wellStructured _ _ hw hs, ← hh]
+  exact Block.heading_le_cost _ _ b'
 
 /-- ルールを覚える費用の合計。数で測らないのは、一つのルールにすべてを詰め込めるため。 -/
 def Rule.cost (c : Developer) (rules : List Rule) : Nat :=
@@ -44,11 +50,11 @@ noncomputable def Source.cost (c : Developer) (rules : List Rule) (ss : List Sou
 noncomputable def Artifact.ruleSourceCost (c : Developer) (a : Artifact) : Nat :=
   Rule.cost c a.rules + Source.cost c a.rules a.sources
 
-/-- ソースが最小。要求・振る舞い・ルールが同じものの中で、ソースの費用が最小である。 -/
+/-- ソースが最小。要求・振る舞い・ルールが同じものの中で、ソースの費用がどれより大きくない（程度）。 -/
 def Artifact.MinimalSource (c : Developer) (a : Artifact) : Prop :=
   a.Correct ∧ a.Conforms ∧
     ∀ b : Artifact, b.requirements = a.requirements → b.behaviors = a.behaviors →
       b.rules = a.rules → b.Correct → b.Conforms →
-      Source.cost c a.rules a.sources ≤ Source.cost c b.rules b.sources
+      NoWorse (fun x : Artifact => Source.cost c x.rules x.sources) a b
 
 end Knowledge.Development

@@ -8,6 +8,8 @@ import Knowledge.Documentation.Reader.Model
 
 namespace Knowledge.Documentation
 
+open Knowledge.Discipline (NoWorse)
+
 /-! ## 理解する -/
 
 /-- `K.Holds p` は「頭の中のモデル `K` が、事柄 `p` を持つ」。 -/
@@ -70,8 +72,8 @@ noncomputable def Reader.vocabularyCost (R : Reader) (d : Document) : Nat :=
 noncomputable def Reader.totalCost (R : Reader) (d : Document) : Nat :=
   R.treeCost d + R.genreCost d + R.vocabularyCost d
 
-/-- 優先する。どちらも受け入れられ、読者 `R` にとって `d₁` の方が読む費用が小さい。 -/
+/-- 優先する。どちらも受け入れられ、読者 `R` にとって `d₂` は `d₁` より読む費用が大きい（程度）。 -/
 def Reader.Prefers (R : Reader) (w : Writer) (d₁ d₂ : Document) : Prop :=
-  d₁.Acceptable w R ∧ d₂.Acceptable w R ∧ R.totalCost d₁ < R.totalCost d₂
+  d₁.Acceptable w R ∧ d₂.Acceptable w R ∧ ¬NoWorse R.totalCost d₂ d₁
 
 end Knowledge.Documentation

@@ -53,6 +53,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 読む費用（`Reader.totalCost`）は、ブロックの木の費用（`Reader.treeCost`：節を[ブロックの木](./Block/block.md)としてたどり、見出しで止まれるところで止まる費用の和）に、種類の費用と語彙の費用を加えたもの。PR の承認の費用は、承認者が PR の文書を読む費用として、これで表す（[PR](../Development/PullRequest/pull-request.md)）。どちらも受け入れられる文書のうち、読む費用が小さい方を優先する（`Reader.Prefers`）。
 
+コストは程度の段にある（`NoWorse`、[規則の強さ](../Discipline/discipline.md)）。費用で比べるだけで、何以下なら受け入れる、という線は引かない。
+
 ## 定理
 
 文書を書き換えたとき読む費用がどう変わるかを、定理として示す（Theorems.lean）。

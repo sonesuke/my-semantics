@@ -1,3 +1,4 @@
+import Knowledge.Discipline.Model
 import Knowledge.Documentation.Block.Model
 
 /-! # 地図
@@ -9,6 +10,8 @@ import Knowledge.Documentation.Block.Model
 地図の形はファイルの種類によらないので、ブロックの木と同じく、ここに置く。ファイルが何であるかは、使う側が決める（`F`）。 -/
 
 namespace Knowledge.Documentation
+
+open Knowledge.Discipline (NoWorse)
 
 /-- 地図。ディレクトリとファイルの名前の木。ディレクトリは下にディレクトリとファイルの並びを持ち、ファイルは葉である。
 節は名前だけを持ち、中身も読ませるかも持たない。何も開かずに全体が見えるので、中身を読むかという問いがない。
@@ -216,9 +219,9 @@ private theorem le_sum_of_mem {l : List Nat} {x : Nat} (h : x ∈ l) : x ≤ l.s
     · exact Nat.le_add_right _ _
     · exact Nat.le_trans (ih h) (Nat.le_add_left _ _)
 
-/-- 選んだ節の範囲の中を探す費用は、範囲全体の中を探す費用を超えない。 -/
+/-- 選んだ節の範囲の中を探す費用は、範囲全体の中を探す費用を超えない（程度）。 -/
 theorem Searcher.rangeCost_le_of_select (s : Searcher F) {m t : Map F} {p : List String}
-    (ht : m.select p = some t) : s.rangeCost t ≤ s.rangeCost m := by
+    (ht : m.select p = some t) : NoWorse s.rangeCost t m := by
   induction p generalizing m with
   | nil => simp [select] at ht; subst ht; exact Nat.le_refl _
   | cons n p ih =>
