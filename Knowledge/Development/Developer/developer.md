@@ -7,6 +7,7 @@ sources:
   - resource: ./Model.lean
   - resource: ../PullRequest/Approver.lean
   - resource: ./Deviation.lean
+  - resource: ./Refactoring.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 ---
 
@@ -57,3 +58,10 @@ ROI（`PullRequest.roi`）は、承認者が一度払う費用（承認の費用
 ## 積み重ね
 
 見積もりが正確で見積もりを超えない PR は、既定路線より費用が大きくならない（`PullRequest.cost_le_default`）。既定路線は区域の中での最小なので、比べる相手も区域の外が作った時点のままのものである。範囲を変えて要求・振る舞い・ルールを見直せば、既定路線より小さくなることもある。そうした PR だけを積み重ねれば、どの時点でもリポジトリの費用は直前の PR の既定路線を超えない（`Repository.cost_le_default`）。
+
+## リファクタリング
+
+リファクタリングの Issue（[Issue](../Issue/issue.md)）に応える PR は、要件・振る舞い・ルールを変えず（`PullRequest.Keeps`）、区域のソースの費用（`Artifact.zoneSourceCost`）を作った時点より大きくしない（`PullRequest.ZoneNoWorse`）。この二つを満たして解決することを、リファクタリングする（`PullRequest.Refactors`）という。
+
+- 縛りは条件の段にあり、破れば受け入れない。終わったかは程度の段にあり、線を引かず比べるだけである。
+- ルールの変更は含めない。ルールを変えると、覚える費用もソースを読む費用も変わり、ソースの組み替えとは別の判断になるためである。

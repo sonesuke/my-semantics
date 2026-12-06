@@ -4,15 +4,47 @@ import Knowledge.Development.Artifact.Model
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (Justification)
+
+/-- Issue の種類。要求の Issue は、変更要件を持つ。リファクタリングの Issue は、なぜ（区域の読む費用が高いこと）だけを持ち、
+変更要件を持たない。リファクタリングが目指すのは読む費用が下がることで、これは程度なので、要件（条件）にすると程度に線を引くことになる。
+また、要件・振る舞い・ルールのどれも変えないので、変更要件の中身がない。 -/
+inductive Issue.Kind where
+  | request (changeRequest : Artifact.ChangeRequest)  -- 要求の Issue（変更要件）
+  | refactoring (justification : Justification)       -- リファクタリングの Issue（なぜ）
+
 /-- Issue。親子に分かれることがあり、子の Issue は、親の要件の一部を引き受ける。
 前提とする要件は、作った時点の成果物が取り込んでいなければならない要件。子どうしの順番は、Issue どうしに直接張らず、
 ここから導く。
 区域は、Issue を書く人が渡す、触れてよい場所（地図の節の並び）。PR が整えるのは区域の中までで、区域の外に触れるなら理由が要る。 -/
 structure Issue where
-  changeRequest : Artifact.ChangeRequest  -- 変更要件
+  kind : Issue.Kind                       -- 種類（要求の Issue なら変更要件、リファクタリングの Issue ならなぜ）
   prerequisites : List Requirement        -- 前提とする要件
   children : List Issue                   -- 子の Issue
   zone : Documentation.Map.Zone           -- 区域（触れてよい場所）
+
+/-- Issue の変更要件。要求の Issue なら、持っている変更要件。リファクタリングの Issue なら、何も変えない変更要件
+（`Artifact.ChangeRequest.keep`）で、なぜだけを持つ。リファクタリングの縛り（要件・振る舞い・ルールを変えない）は、
+この変更要件をそのまま当てることとして表れる。 -/
+def Issue.changeRequest (i : Issue) : Artifact.ChangeRequest :=
+  match i.kind with
+  | .request cr => cr
+  | .refactoring j => Artifact.ChangeRequest.keep j
+
+/-- リファクタリングの Issue である。 -/
+def Issue.Refactoring (i : Issue) : Prop :=
+  ∃ j, i.kind = .refactoring j
+
+/-- リファクタリングの Issue の変更要件は、何も変えない変更要件である。 -/
+theorem Issue.changeRequest_of_refactoring {i : Issue} (h : i.Refactoring) :
+    ∃ j, i.changeRequest = Artifact.ChangeRequest.keep j := by
+  obtain ⟨j, hj⟩ := h
+  exact ⟨j, by simp [Issue.changeRequest, hj]⟩
+
+/-- リファクタリングの Issue は、何も提案しない。 -/
+theorem Issue.proposed_of_refactoring {i : Issue} (h : i.Refactoring) : i.changeRequest.proposed = [] := by
+  obtain ⟨j, hj⟩ := Issue.changeRequest_of_refactoring h
+  rw [hj]; rfl
 
 /-- Issue が提案する要件。変更要件の提案する要件。PR で取り込まれるまでは、提案された状態にある。 -/
 def Issue.requirements (i : Issue) : List Requirement :=

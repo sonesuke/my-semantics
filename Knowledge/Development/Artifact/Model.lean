@@ -248,6 +248,10 @@ noncomputable def Artifact.zonePlaces (a : Artifact) (z : Map.Zone) : List Place
 def Artifact.SameOutside (z : Map.Zone) (a b : Artifact) : Prop :=
   z.SameOutside a.map b.map
 
+/-- 区域のソース。区域の置き場所のうち、ソースであるもの。 -/
+noncomputable def Artifact.zoneSources (a : Artifact) (z : Map.Zone) : List Source :=
+  (a.zonePlaces z).filterMap fun | .source s => some s | _ => none
+
 /-- 断面全体を区域にすれば、区域の置き場所は、断面の置き場所すべてである。 -/
 theorem Artifact.zonePlaces_whole (a : Artifact) : a.zonePlaces Map.Zone.whole = a.places :=
   Map.Zone.files_whole a.map
@@ -286,6 +290,15 @@ def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
     behaviors := cr.behaviors a.behaviors
     map := fs.map
     rules := cr.rules a.rules }
+
+/-- 何も変えない変更要件。何も提案せず、要件・振る舞い・設計ルールを、どれもそのままにする。理由 `j` だけを持つ。 -/
+def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest where
+  proposed := []
+  requirements := id
+  proposed_mem := by simp
+  behaviors := id
+  rules := id
+  justification := j
 
 /-- 変更要件を当てた成果物は、提案した要件を、取り込まれた要件として持つ。 -/
 theorem Artifact.ChangeRequest.proposed_mem_apply (cr : Artifact.ChangeRequest) (a : Artifact)
