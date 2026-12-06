@@ -483,7 +483,7 @@ theorem seen_append {m t : Map F} {p : List String} (ht : m.select p = some t) (
         · rename_i hn; rw [hc] at hn; cases hn
       · simp at ht
 
-/-- 節の表。節の外から使ってよいファイル。ファイルなら自分一つ。ディレクトリなら、すぐ下のファイルのうち、表と定めたもの（`fc`）。
+/-- 節の表。節の外に公開するために置いたもの（入口）で、節の外から使ってよいファイル。ファイルなら自分一つ。ディレクトリなら、すぐ下のファイルのうち、表と定めたもの（`fc`）。
 表と定めるファイルは、使う側が決める（このリポジトリでは、フォルダの `Model.lean` と説明の md と `index.md`）。
 ディレクトリの表をすぐ下のファイルに限るのは、表が下の節の内部を見せないようにするため。 -/
 def face (fc : F → Bool) : Map F → List F

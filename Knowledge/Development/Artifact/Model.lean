@@ -241,8 +241,8 @@ def Artifact.WellStructured (a : Artifact) : Prop :=
 /-- `l.uses` は「置き場所 `l` が、説明に使う置き場所」。Lean の import は、その実現の一つ。 -/
 opaque Place.uses : Place → List Place
 
-/-- 置き場所が、フォルダの表か。フォルダの `Model.lean` と説明の md と `index.md` を、そのフォルダの表とする（`Map.face`）。
-`index.md` は、そのフォルダの入口なので、外から使ってよい。 -/
+/-- 置き場所が、フォルダの表か。表は、フォルダの外に公開するために置いたもの（入口）で、外から使ってよい（`Map.face`）。
+このリポジトリでは、フォルダの `Model.lean` と説明の md と `index.md` を、そのフォルダの表とする。 -/
 opaque Place.face : Place → Bool
 
 /-- よく地図になっている。断面の地図のどの節も、内部の振る舞いを構成要素で説明でき（`Map.WellMapped`）、
