@@ -5,6 +5,8 @@ import Knowledge.Development.Verification.Model
 import Knowledge.Development.Issue.Model
 import Knowledge.Development.Issue.Document
 import Knowledge.Development.PullRequest.Model
+import Knowledge.Development.Repository.Branch
+import Knowledge.Development.PullRequest.Discard
 import Knowledge.Development.Repository.Model
 import Knowledge.Development.Developer.Model
 import Knowledge.Development.Requestor.Model

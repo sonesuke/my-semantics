@@ -32,7 +32,7 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 
 | 一歩 | 崩れ得るもの |
 | --- | --- |
-| main への PR のマージ（`Repository.Step.merge`） | 済んだ子・Blocked が外れた子が変わる。範囲を変えた PR なら、引き受けなかった要件の行き先がなくなる |
+| PR の承認と実行（`Repository.Step.approve`） | 済んだ子・Blocked が外れた子が変わる。範囲を変えた PR なら、引き受けなかった要件の行き先がなくなる |
 | Issue の書き換え（`Repository.Step.rewrite`） | 子が親を覆うか、子の順番 |
 
 ## 確かめること
@@ -41,7 +41,7 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 | --- | --- |
 | 健全（`Repository.Healthy`） | 済んでいない親 Issue は、どれも今の成果物で良い親 Issue である |
 | 行き先がある（`Repository.Rehomed`） | 範囲を変えてマージされた PR の、引き受けなかった要件（`PullRequest.uncoveredAtoms`）のうち親の要件であるものは、開いている子が引き受けている |
-| 振り返った（`Repository.Retrospected`） | 上へ取り込まれた短命の統合ブランチ（[リポジトリ](../Repository/repository.md)）には、どれも親の PR（[PR](../PullRequest/pull-request.md)）がある |
+| 振り返った（`Repository.Retrospected`） | 上へ取り込まれた短命の統合ブランチ（[リポジトリ](../Repository/repository.md)）には、どれも、それを取り込んだ親の PR（[PR](../PullRequest/pull-request.md)）がある |
 | 取りかかれる（`Repository.Ready`） | 開いていて、仕掛り可能（`Issue.StartableAt`）で、応える PR がまだ開いていない |
 | 流れている（`Repository.Flowing`） | 済んでいない Issue が残っていれば、取りかかれる Issue か、開いている PR がある |
 

@@ -1,9 +1,10 @@
 ---
 type: concept
 title: リポジトリ
-description: ブランチの集まり。main も幹というブランチで、どのブランチも役割・分かれ元・出来事の履歴を持ち、Issue に依存しない。今の成果物も、Issue と PR の状態も、履歴から求める。
+description: ブランチの集まり。main も幹というブランチで、どのブランチも役割・分かれ元・出来事の履歴を持ち、Issue に依存しない。ブランチへ入れるのも閉じるのも、PR の承認による。今の成果物も、Issue と PR の状態も、履歴と承認から求める。
 tags: [development, repository, branch]
 sources:
+  - resource: ./Branch.lean
   - resource: ./Model.lean
   - resource: ../Developer/Deviation.lean
   - resource: ../PullRequest/Parent.lean
@@ -12,16 +13,15 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 # リポジトリ
 
-リポジトリ（`Repository`）は、幹（main）と、幹でないブランチを持つ。作られたすべての Issue と PR も、記録として持つ。
+リポジトリ（`Repository`）は、幹（main）と、幹でないブランチを持つ。作られたすべての Issue と PR、PR の承認の記録も持つ。
 
-今の成果物も、Issue と PR の状態も、フィールドとしては持たず、main の履歴から求める。状態を別に持つと、履歴と食い違い得るためである。
+今の成果物も、Issue と PR の状態も、フィールドとしては持たず、main の履歴と承認の記録から求める。状態を別に持つと、履歴と食い違い得るためである。
 
 | 求めるもの | 求め方 |
 | --- | --- |
 | 今の成果物（`Repository.artifact`） | main の今の成果物 |
 | 一貫している（`Repository.Consistent`） | main の履歴が一貫している |
-| PR がマージされた（`Repository.Merged`） | main のマージの履歴に含まれる |
-| Issue が解決された（`Repository.Resolved`） | その Issue に応えて範囲を届けた PR が、main のマージの履歴にある |
+| Issue が解決された（`Repository.Resolved`） | その Issue に応えて範囲を届けた PR のマージが、main の履歴にある |
 
 マージの条件に正しさは求めない。逸脱があれば PR が理由を示し、受け入れるかは承認で判断する。
 
@@ -53,10 +53,12 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 | 出来事 | 意味 | 成果物 |
 | --- | --- | --- |
-| 子の PR のマージ（`merge`） | 子の PR を、このブランチに入れる | PR の結果になる |
+| 子の PR のマージ（`merge`） | 子の PR を、このブランチに入れる | 入れた中身の結果になる |
 | アップデート（`update`） | 分かれ元の、ある時点までを取り込む。PR を伴わない | 衝突の解消を含めた結果になる |
 | 上への取り込み（`integrate`） | PR で、分かれ元へ入れた | 変わらない |
 | 閉じる（`close`） | ブランチを閉じる | 変わらない |
+
+子の PR が入れる中身（`Branch.Incoming`）は、いつもの PR なら承認された実装の変更、親の PR なら子のブランチの今の成果物である。
 
 今の成果物も、閉じたかどうかも、状態としては持たず、履歴から求める。
 
@@ -64,7 +66,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | --- | --- |
 | 今の成果物（`Branch.artifact`） | 分かれた時点の成果物に、出来事を順に当てる |
 | ある時点の成果物（`Branch.artifactAt`） | 先頭からその数の出来事を当てる |
-| 子の PR のマージの履歴（`Branch.merged`） | 履歴のうち、子の PR のマージ |
+| いつもの PR のマージの履歴（`Branch.merged`） | 履歴のうち、いつもの PR のマージ |
 | 閉じた（`Branch.Closed`） | 履歴に、閉じる出来事がある |
 | 一貫している（`Branch.Consistent`） | どの子の PR も、その時点の成果物に適用できる |
 
@@ -81,6 +83,30 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | ブランチ保護（`Branch.Protected`） | 幹は、PR のマージ以外では変更を入れない |
 
 - 閉じたブランチに出来事を積むと、決まりに従わない（`Branch.not_closedLast_record_of_closed`）。
-- 幹の履歴は子の PR のマージだけなので、今の成果物は、最初の成果物に PR を順にマージしたものである（`Branch.artifact_eq_mergeAll`・`Repository.artifact_eq_mergeAll`）。
+- いつもの PR は、入れ先のその時点の成果物から作られている（`Repository.Based`）。
 
-見積もりを超えない PR だけを積み重ねれば、どの時点でもリポジトリの費用は、直前の PR の既定路線を超えない（`Repository.cost_le_default`、[開発者](../Developer/developer.md)）。
+## PR の承認と実行
+
+ブランチへ入れるのも、ブランチを閉じるのも、PR の承認による（[PR](../PullRequest/pull-request.md)）。PR は、出し元のブランチを入れ先へ取り込むか、破棄するかを提案し、承認されたら、提案どおりに実行する（`Repository.execute`）。
+
+| 提案 | 入れ先 | 出し元 |
+| --- | --- | --- |
+| 取り込み | 中身をマージする | 上への取り込みを積む。短命のブランチなら閉じる |
+| 破棄 | 変わらない | 閉じる |
+
+- 短命のブランチ（短命の統合・作業）は、上へ取り込まれたら閉じる。長命のブランチは閉じない（`Branch.closed_integrated_iff`）。
+- 分かれ元へ入れるときは PR を伴う。アップデートは、PR を伴わない。
+
+PR の一生は、提案と承認から求める。
+
+| 一生 | 求め方 |
+| --- | --- |
+| 開いている（`Repository.OpenPullRequest`） | 作られ、まだ承認されていない |
+| 取り込まれた（`Repository.Integrated`） | 取り込みを提案し、承認された |
+| 破棄された（`Repository.Discarded`） | 破棄を提案し、承認された |
+
+- 承認された PR は、取り込まれたか、破棄されたかのどちらか（`Repository.integrated_or_discarded`）。
+- 実行すれば、その PR は承認されていて、もう開いていない（`Repository.approved_execute`）。
+- いつもの PR がマージされた（`Repository.Merged`）とは、取り込まれたことである。
+
+見積もりを超えない PR だけを積み重ねれば、main のどの時点でもリポジトリの費用は、直前の PR の既定路線を超えない（`Repository.cost_le_default`、[開発者](../Developer/developer.md)）。
