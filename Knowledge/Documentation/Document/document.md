@@ -5,7 +5,7 @@ description: 書き手と読者の間にある、実際に書かれたもの。�
 tags: [documentation, document, section]
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 
 # 文書
@@ -38,6 +38,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 | --- | --- |
 | どの[働き](./Genre/genre.md)の節か | 見出しと同じ名前の働きが種類の中にあれば、見出しがその働きを示す（`Section.Indicates`） |
 | どう書かれているか | 本文の[文体](./Style/style.md)（`Section.style`） |
+| 見出しで使っている語 | 見出しの文字列から読み取る（`Section.headingWords`）。本文で使っている語は、文体の言葉遣いから取り出す（`Diction.words`） |
 | 何を述べているか | 本文か下の節が事柄を述べているか（`Section.States`）。読み手によらず、文章そのものについて決まる |
 
 ## 文書が満たすこと
