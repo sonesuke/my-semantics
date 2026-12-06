@@ -55,6 +55,7 @@ open Classical in
 noncomputable def PullRequest.deviations (c : Developer) (p : PullRequest) : List Justification :=
   p.body.scope.justifications ++
     p.body.verification.uncovered ++
-    (if p.OverEstimate c then [p.body.implementationJustification] else [])
+    (if p.OverEstimate c then [p.body.implementationJustification] else []) ++
+    p.body.branchDeviations.map (·.2)
 
 end Knowledge.Development

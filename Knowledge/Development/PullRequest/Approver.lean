@@ -57,6 +57,9 @@ def PullRequest.Approver.Question.unverifiedReason : Topic := ⟨"なぜ確か�
 /-- なぜ見積もりを超えてよいのか。開発者たちが読むルールと実装の費用が、見積もりを超えたときの理由。 -/
 def PullRequest.Approver.Question.overrunReason : Topic := ⟨"なぜ見積もりを超えてよいのか"⟩
 
+/-- なぜブランチの決まりから外れてよいのか。ブランチの逸脱（`PullRequest.BranchDeviation`）ごとの理由。 -/
+def PullRequest.Approver.Question.branchDeviationReason : Topic := ⟨"なぜブランチの決まりから外れてよいのか"⟩
+
 /-! ## PRの部分
 
 承認者が読まなければならない、PRの部分。 -/
@@ -78,6 +81,7 @@ inductive PullRequest.Approver.Part where
   | rescopeReason (j : Justification)     -- 範囲を変えた理由
   | unverifiedReason (j : Justification)  -- 確かめない理由一つ
   | overrunReason (j : Justification)     -- 見積もりを超えた理由
+  | branchDeviationReason (d : PullRequest.BranchDeviation) (j : Justification)  -- ブランチの逸脱の理由
 
 /-- 部分の話題。その部分を述べる事柄が答える、承認者の問い。 -/
 def PullRequest.Approver.Part.topic : PullRequest.Approver.Part → Topic
@@ -95,6 +99,7 @@ def PullRequest.Approver.Part.topic : PullRequest.Approver.Part → Topic
   | .rescopeReason _ => PullRequest.Approver.Question.rescopeReason
   | .unverifiedReason _ => PullRequest.Approver.Question.unverifiedReason
   | .overrunReason _ => PullRequest.Approver.Question.overrunReason
+  | .branchDeviationReason _ _ => PullRequest.Approver.Question.branchDeviationReason
 
 open Classical in
 /-- 承認者が読まなければならない部分。引き受けなかった部分・足した部分・確かめない部分がなくても、ないことを伝える。
@@ -106,7 +111,8 @@ noncomputable def PullRequest.Approver.parts (c : Developer) (p : PullRequest) :
     .verificationScope, .verified, .unverified] ++
     p.body.scope.justifications.map .rescopeReason ++
     p.body.verification.uncovered.map .unverifiedReason ++
-    (if p.OverEstimate c then [.overrunReason p.body.implementationJustification] else [])
+    (if p.OverEstimate c then [.overrunReason p.body.implementationJustification] else []) ++
+    p.body.branchDeviations.map fun x => .branchDeviationReason x.1 x.2
 
 /-! ## 承認者 -/
 
