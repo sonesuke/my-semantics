@@ -9,7 +9,7 @@ sources:
   - resource: ./Genre.lean
   - resource: ./Writer.lean
   - resource: ./Theorems.lean
-  - resource: ../Developer/Deviation.lean
+  - resource: ../Deviation/Model.lean
   - resource: ./Parent.lean
   - resource: ./Discard.lean
   - resource: ../Repository/Model.lean
@@ -43,7 +43,7 @@ PR は、出し元を入れ先へ取り込むか、破棄するかを提案す�
 
 ## 本文
 
-本文（`PullRequest.Body`）は、範囲・検証・見積もり・実装の理由・ブランチの逸脱・写しの逸脱・区域の外に触れた理由を持つ。本文は Issue・作った時点の成果物・変更後のファイル・CI 結果に依存する型なので、その変更の検証しか持てない（[検証](../Verification/verification.md)）。見積もりは既定路線の費用で、既定路線の実装はないので提案者が見積もる。
+本文（`PullRequest.Body`）は、範囲・検証・見積もり・実装の理由・ブランチの逸脱・写しの逸脱・区域の外に触れた理由を持つ。本文は Issue・作った時点の成果物・変更後のファイル・CI 結果に依存する型なので、その変更の検証しか持てない（[検証](../Verification/verification.md)）。見積もりは既定路線（[既定路線と逸脱](../Deviation/deviation.md)）の費用で、既定路線の実装はないので提案者が見積もる。
 
 ## 届けることと解決すること
 
