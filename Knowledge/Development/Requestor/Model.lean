@@ -55,7 +55,7 @@ def Repository.Ready (s : Repository) (i : Issue) : Prop :=
 取りこぼしの行き先を持つので、子の PR を集めたブランチは、振り返りなしには上へ入らない。 -/
 def Repository.Retrospected (s : Repository) : Prop :=
   ∀ b ∈ s.branches, b.role = .shortIntegration → .integrate ∈ b.history →
-    ∃ pp : ParentPullRequest, s.Integrated (.parent pp) ∧ pp.branch.name = b.name
+    ∃ pp : ParentPullRequest, s.Integrated (.parent pp) ∧ pp.source = b.name
 
 /-- 流れている。済んでいない Issue が残っていれば、取りかかれる Issue か、開いている PR がある。仕事が止まっていない。 -/
 def Repository.Flowing (s : Repository) : Prop :=

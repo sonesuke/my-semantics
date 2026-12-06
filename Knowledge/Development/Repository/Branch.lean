@@ -1,5 +1,5 @@
 import Knowledge.Development.Artifact.Model
-import Knowledge.Development.PullRequest.Model
+import Knowledge.Development.PullRequest.Parent
 
 /-! # ブランチのモデル
 
@@ -28,15 +28,21 @@ structure Branch.Origin where
   point : Nat      -- 分かれた時点（分かれ元の履歴の、先頭からの出来事の数）
 
 /-- 子の PR が入れる中身。いつもの PR はファイルの変更を、親の PR は子のブランチの今の成果物を入れる。
-親の PR はブランチを持つので、ブランチの出来事には、ブランチの名前と成果物として入れる。 -/
+どちらも、承認された PR を持つので、入れた先のブランチの履歴から、応えた Issue が分かる。
+親の PR はブランチを名前で指すので、成果物は、承認を実行するときにリポジトリから引いて添える（`Repository.incoming?`）。 -/
 inductive Branch.Incoming where
-  | change (p : PullRequest.Approved)             -- いつもの PR。承認されたファイルの変更
-  | branch (name : String) (result : Artifact)    -- 親の PR。子のブランチと、その今の成果物
+  | change (p : PullRequest.Approved)                           -- いつもの PR。承認されたファイルの変更
+  | parent (p : ParentPullRequest.Approved) (result : Artifact)  -- 親の PR。承認された親の PR と、出し元のブランチの今の成果物
 
 /-- 入れた後の成果物。 -/
 def Branch.Incoming.result : Branch.Incoming → Artifact
   | .change p => p.1.result
-  | .branch _ r => r
+  | .parent _ r => r
+
+/-- 入れた中身が応えた Issue。いつもの PR なら leaf の Issue、親の PR なら親 Issue。 -/
+def Branch.Incoming.issue : Branch.Incoming → Issue
+  | .change p => p.1.issue
+  | .parent p _ => p.1.issue
 
 /-- ブランチの出来事。履歴は、これを古い順に並べたもの。 -/
 inductive Branch.Event where

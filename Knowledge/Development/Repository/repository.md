@@ -58,7 +58,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 上への取り込み（`integrate`） | PR で、分かれ元へ入れた | 変わらない |
 | 閉じる（`close`） | ブランチを閉じる | 変わらない |
 
-子の PR が入れる中身（`Branch.Incoming`）は、いつもの PR なら承認されたファイルの変更、親の PR なら子のブランチの今の成果物である。
+子の PR が入れる中身（`Branch.Incoming`）は、いつもの PR なら承認されたファイルの変更、親の PR なら子のブランチの今の成果物である。どちらも承認された PR を持つので、入れた先のブランチの履歴から、応えた Issue（`Branch.Incoming.issue`）が分かる。
 
 今の成果物も、閉じたかどうかも、状態としては持たず、履歴から求める。
 
@@ -75,7 +75,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ### 決まり
 
-ブランチは、次の決まりに従う（`Branch.WellFormed`）。リポジトリは、幹が main 一つで、どのブランチも決まりに従い、分かれ元から分かれていることを求める（`Repository.WellFormed`）。
+ブランチは、次の決まりに従う（`Branch.WellFormed`）。リポジトリは、幹が main 一つで、どのブランチも決まりに従い、分かれ元から分かれていることを求める（`Repository.WellFormed`）。PR の側の決まり（`Repository.Based`・`Repository.Sourced`）も、ここに含める。
 
 | 決まり | 中身 |
 | --- | --- |
@@ -85,6 +85,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 - 閉じたブランチに出来事を積むと、決まりに従わない（`Branch.not_closedLast_record_of_closed`）。
 - いつもの PR は、入れ先のその時点の成果物から作られている（`Repository.Based`）。
+- 親の PR は、出し元のブランチを名前で指し、名前で引いたブランチに合っている（`Repository.Sourced`、[PR](../PullRequest/pull-request.md)）。
 
 ## ブランチの逸脱
 
@@ -103,7 +104,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## PR の承認と実行
 
-ブランチへ入れるのも、ブランチを閉じるのも、PR の承認による（[PR](../PullRequest/pull-request.md)）。PR は、出し元のブランチを入れ先へ取り込むか、破棄するかを提案し、承認されたら、提案どおりに実行する（`Repository.execute`）。
+ブランチへ入れるのも、ブランチを閉じるのも、PR の承認による（[PR](../PullRequest/pull-request.md)）。PR は、出し元のブランチを入れ先へ取り込むか、破棄するかを提案し、承認されたら、提案どおりに実行する（`Repository.execute`）。入れ先に入れる中身（`Repository.incoming?`）は、親の PR なら、出し元を名前で引いて、その今の成果物を添える。
 
 | 提案 | 入れ先 | 出し元 |
 | --- | --- | --- |
