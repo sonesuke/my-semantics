@@ -7,6 +7,7 @@ sources:
   - resource: ./Model.lean
   - resource: ./Document.lean
   - resource: ./Writer.lean
+  - resource: ./Theorems.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 
@@ -94,6 +95,16 @@ leaf の Issue の書き手は Requestor である（[Requestor](../Requestor/re
 - 前提の節は、種類では省いてよいが、前提とする要件があれば、Issue を表すことで述べなければならなくなる（`Issue.Leaf.Describes.prerequisites_mem`）。
 - PR の内容は、逸脱が開発者で決まるので、開発者を引数に取る。Issue の部分は書き手（Requestor）に依存しないので、引数に取らない。
 - 内容が親 Issue を表すことは、まだ定めていない。PR の側でも、親の PR と破棄の PR は内容が PR を表すことを持たないので、揃えるなら一緒に扱う。
+
+### 読者が目的を果たせる
+
+leaf の Issue を表す内容を理解したモデルは、leaf の Issue の読者の目的を果たせる（`Issue.Leaf.Describes.fulfilled`）。いつもの PR で、PR を表す内容を理解したモデルが承認者の目的を果たせる（`PullRequest.Describes.fulfilled`）のと同じ論証である。
+
+- 読者が必要とする話題は、どれも、読まなければならない部分の話題である（`Issue.Leaf.parts_cover`）。内容は部分ごとに述べる事柄を持つので、それを理解すれば、必要な話題を網羅する。
+- 実装する人には、何を作れば終わりかの基準（要件一つずつと範囲の外）が、承認者には、PR を承認するかの判断の基準が、どちらも「どうなれば満たしたと言えるのか」への答えとして届く。
+- 読者の役割が Issue の読者（`Issue.reader`）で、Issue が leaf なら、読み終えたモデルが内容を理解していれば、受け入れの条件の「目的を果たせる」が成り立つ（`Issue.Leaf.Describes.fulfills`）。
+- 定理は、詰め終わった（`Issue.Refined`）ことを仮定しない。問いに答える事柄が届くことは、詰め終わっていなくても言える。詰め終わっていれば、届いた基準で、要件が満たされたかを一つずつ判断できる。
+- 親 Issue の読者が目的を果たせることは、内容が親 Issue を表すことと一緒に、まだ定めていない。
 
 ## 詰めていく
 
