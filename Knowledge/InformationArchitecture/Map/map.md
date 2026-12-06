@@ -5,6 +5,10 @@ description: ディレクトリとファイルの名前の木。何も開かず�
 tags: [information-architecture, map, structure]
 sources:
   - resource: ./Model.lean
+  - resource: ./Shape.lean
+  - resource: ./Search.lean
+  - resource: ./Zone.lean
+  - resource: ./Uses.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 
@@ -20,7 +24,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 人も機械も、同じ名前で探す区域を絞れる（ツリー表示、`grep -r`、グロブ、エージェントの探索）。ファイルの中のブロックは、汎用の道具では区域として指せないので、区域として指せる最小の単位はファイルである。だから、地図の葉はファイルで、ファイルの中はブロックの木が受け持つ。地図とブロックの木は、ファイルでつながる。
 
-## 地図の形
+## 地図の形（Shape.lean）
 
 | 節 | 持つもの |
 | --- | --- |
@@ -35,7 +39,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 どの節も、その下のファイルの集まり（区域、`Map.files`）を指す。ファイルなら自分一つ、ディレクトリなら下の節の区域を並べたもの（`Map.files_dir`）。下の節の区域は、上の節の区域に含まれる（`Map.files_subset_of_mem`）。節とその下のすべての節は、`Map.nodes` で並べる。
 
-## 節の並びとしての区域
+## 節の並びとしての区域（Zone.lean）
 
 区域は、一つの節に限らない。地図の節をいくつか並べたもの（`Map.Zone`）も、区域として渡せる。触れてよい場所を渡すのに使う（[成果物](../../Development/Artifact/artifact.md)）。
 
@@ -48,7 +52,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - 区域が別の区域に含まれる（`Map.Zone.Sub`）なら、小さい区域の外で一致する二つの地図は、大きい区域の外でも一致する（`Map.Zone.SameOutside.mono`）。
 - 地図全体を指す区域（`Map.Zone.whole`、根の節一つ）は、どの道も含む。区域のファイルは地図のすべてのファイルで（`Map.Zone.files_whole`）、どの二つの地図も区域の外で一致する（`Map.Zone.sameOutside_whole`）。
 
-## 探す費用
+## 探す費用（Search.lean）
 
 地図が効くのは、探すときである。地図を見て、探しているものがありそうな枝を選び、その一本だけを下る。兄弟は名前を見るだけで、中は探さない。[ブロックの木](../Block/block.md)の読む費用（`Block.cost`）は通読の費用で、中身のないディレクトリを載せると下を全部読むことになり、地図の価値が式に出てこない。そこで、地図には探す費用を別に置く。
 
@@ -69,7 +73,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 名前が一段下を要約している（`Map.Summarizes`）とは、ディレクトリなら名前が下の節の名前を、ファイルなら名前がファイルを、短く言っている（`Block.Condenses`）こと。ブロックの見出しの要約（`Block.Summarizes`）と同じく、一段下だけを相手にし、読む人によらない。
 
-## よく地図になっている節
+## よく地図になっている節（Model.lean）
 
 名前が下を言っていないディレクトリは、探す人（人も機械も）に、区域を絞らせない。絞れなければ、探す費用は全体を探す費用に近づく。よく地図になっていることには、内部の側と外部の側がある。
 
@@ -85,7 +89,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
   - 選んだ節がよく地図になっていなければ、絞れず、その段の区域をすべて探す（`Map.Searcher.searchCost_of_not_wellMapped`）。
 - 節とその下のどの節もよく地図になっていることは、`Map.Everywhere Map.WellMapped` で表す。
 
-## 外部の振る舞い
+## 外部の振る舞い（Uses.lean）
 
 節の外部の振る舞いは、兄弟で説明できる。兄弟について使ってよいのは、その節の表までで、兄弟の内部には手を入れない。
 
@@ -104,7 +108,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - 外部の振る舞いを兄弟で説明できれば、節を理解する費用は、区域を絞る費用と、区域の中を探す費用と、使う先のファイルの中を探す費用の和を超えない（`Map.Searcher.understandCost_of_usesSeen`）。
 - 使う先が区域の外にあり、各段に見た節の表でもなければ、名前で絞れず、地図全体を探す（`Map.Searcher.findCost_of_not_seen`）。
 
-## 見落とさないこと
+## 見落とさないこと（Model.lean）
 
 名前の言うこと（`Map.Says`）に当たるものが、すべてその区域にあること（絞っても見落とさないこと、`Map.Exhaustive`）は、事実をどこに置くかの問題で、SSoT の側（[成果物](../../Development/Artifact/artifact.md)）で扱う。ここでは定めず、仮定として置く。
 
