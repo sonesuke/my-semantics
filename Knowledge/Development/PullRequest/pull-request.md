@@ -124,7 +124,7 @@ PR の文書の種類（`PullRequest.genre`）は、[文書の種類](../../Docu
 
 ## 親の PR（Parent.lean）
 
-PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応えるいつもの PR（`PullRequest`）か、親の Issue に応える親の PR（`ParentPullRequest`）のどちらか。親の PR は、親 Issue のブランチ（[リポジトリ](../Repository/repository.md)）を main に入れる。
+PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応えるいつもの PR（`PullRequest`）か、親の Issue に応える親の PR（`ParentPullRequest`）のどちらか。親の PR は、子の PR を集めたブランチ（[リポジトリ](../Repository/repository.md)）を main に入れる。応える Issue は、ブランチではなく親の PR が持つ。ブランチは Issue に依存しないため。
 
 | | いつもの PR | 親の PR |
 | --- | --- | --- |
@@ -137,7 +137,8 @@ PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応え�
 
 | 持つもの | 意味 |
 | --- | --- |
-| ブランチ（`branch`） | 親 Issue のブランチ |
+| 応える Issue（`issue`） | 親 Issue |
+| ブランチ（`branch`） | 子の PR を集めたブランチ |
 | 子が親を覆う（`covered`） | 親の要件一つずつが、どれかの子の要件一つ |
 | 子と承認された PR の表（`answers`） | どの子にも、ブランチにマージされて解決した PR がある |
 | 取り込んだ要件を外さない（`keeps`） | ブランチの後の PR が、先に取り込んだ要件を外さない |

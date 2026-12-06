@@ -1,43 +1,86 @@
 ---
 type: concept
 title: リポジトリ
-description: 最初の成果物と、承認された PR の履歴。大きな親 Issue は、子の PR を集めるブランチを持つ。今の成果物も、Issue と PR の状態も、履歴から求める。
-tags: [development, repository]
+description: ブランチの集まり。main も幹というブランチで、どのブランチも役割・分かれ元・出来事の履歴を持ち、Issue に依存しない。今の成果物も、Issue と PR の状態も、履歴から求める。
+tags: [development, repository, branch]
 sources:
   - resource: ./Model.lean
   - resource: ../Developer/Deviation.lean
   - resource: ../PullRequest/Parent.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 
 # リポジトリ
 
-リポジトリ（`Repository`）は、最初の成果物と、承認された PR の履歴（古い順）を持つ。作られたすべての Issue と PR も、記録として持つ。
+リポジトリ（`Repository`）は、幹（main）と、幹でないブランチを持つ。作られたすべての Issue と PR も、記録として持つ。
 
-今の成果物も、Issue と PR の状態も、フィールドとしては持たず、履歴から求める。状態を別に持つと、履歴と食い違い得るためである。
+今の成果物も、Issue と PR の状態も、フィールドとしては持たず、main の履歴から求める。状態を別に持つと、履歴と食い違い得るためである。
 
 | 求めるもの | 求め方 |
 | --- | --- |
-| 今の成果物（`Repository.artifact`） | 最初の成果物に、履歴の PR を順に当てる |
-| 一貫している（`Repository.Consistent`） | 履歴のどの PR も、その時点の成果物に適用できる |
-| PR がマージされた（`Repository.Merged`） | 履歴に含まれる |
-| Issue が解決された（`Repository.Resolved`） | その Issue に応えて範囲を届けた PR が、履歴にある |
+| 今の成果物（`Repository.artifact`） | main の今の成果物 |
+| 一貫している（`Repository.Consistent`） | main の履歴が一貫している |
+| PR がマージされた（`Repository.Merged`） | main のマージの履歴に含まれる |
+| Issue が解決された（`Repository.Resolved`） | その Issue に応えて範囲を届けた PR が、main のマージの履歴にある |
 
 マージの条件に正しさは求めない。逸脱があれば PR が理由を示し、受け入れるかは承認で判断する。
 
-## 親 Issue のブランチ
+## ブランチ
 
-大きな親 Issue は、自分のブランチ（`Branch`）を持ち、子の PR をそこに集める。最後に、親の PR で main に入れる（[PR](../PullRequest/pull-request.md)）。
+ブランチ（`Branch`）は、名前・役割・分かれ元・分かれた時点の成果物・出来事の履歴を持つ。Issue には依存しない。ブランチは、Issue のためだけでなく、develop のように Issue と関係なく生きることもあるためである。どの Issue のためのブランチかは、ブランチではなく、その Issue に応える PR が持つ（[PR](../PullRequest/pull-request.md)）。
 
-| ブランチが持つもの | 意味 |
+### 役割
+
+役割（`Branch.Role`）は、次の四つ。途中では変わらない。変えたいときは、ブランチを切り直す。
+
+| 役割 | 意味 |
 | --- | --- |
-| 親 Issue（`Branch.issue`） | このブランチで進める親 Issue |
-| 分かれた時点の成果物（`Branch.start`） | main から分かれたときの成果物 |
-| 子の PR の履歴（`Branch.merged`） | ブランチにマージした子の PR（古い順） |
+| 幹（`trunk`） | main。分かれ元を持たない |
+| 長命の統合（`longIntegration`） | develop のように、子の PR を受け続け、閉じなくてよい |
+| 短命の統合（`shortIntegration`） | 子の PR を集め、上へ取り込んで閉じる |
+| 作業（`work`） | 実装の変更を積み、PR で上へ取り込んで閉じる |
 
-- ブランチの今の成果物（`Branch.artifact`）は、分かれた時点の成果物に、子の PR を順に当てたもの。子の PR は、これを作った時点の成果物とする。
-- 済んだ・Blocked は、どのブランチの成果物に対してかで決まる。子の Issue はブランチの成果物で、親の Issue は main の成果物で決まる。
-- ブランチを切る目安は、途中の状態を main に入れたくないとき、子の範囲が変わりそうなとき。ブランチは長く生きるので、main との差を取り込み直す手間がかかる。
-- ブランチを持つと、親の PR の承認で必ず振り返ることになる。子をすべて直接 main に入れると、振り返りは、誰かが思い出さないと起きない。
+- 短命の統合ブランチを切る目安は、途中の状態を上に入れたくないとき、子の範囲が変わりそうなとき。長く生きるほど、分かれ元との差を取り込み直す（アップデートする）手間がかかる。
+- 短命の統合ブランチを持つと、上へ取り込む PR の承認で必ず振り返ることになる。子をすべて直接 main に入れると、振り返りは、誰かが思い出さないと起きない。
+
+### 分かれ元
+
+分かれ元（`Branch.Origin`）は、どのブランチの、どの時点（分かれ元の履歴の、先頭からの出来事の数）から分かれたか。幹だけは持たない（`Branch.Rooted`）。分かれた時点の成果物は、分かれ元のその時点の成果物（`Branch.artifactAt`）である（`Repository.Forked`）。幹では、分かれた時点の成果物が、最初の成果物になる。
+
+### 出来事の履歴
+
+履歴は、出来事（`Branch.Event`）を古い順に並べたもの。
+
+| 出来事 | 意味 | 成果物 |
+| --- | --- | --- |
+| 子の PR のマージ（`merge`） | 子の PR を、このブランチに入れる | PR の結果になる |
+| アップデート（`update`） | 分かれ元の、ある時点までを取り込む。PR を伴わない | 衝突の解消を含めた結果になる |
+| 上への取り込み（`integrate`） | PR で、分かれ元へ入れた | 変わらない |
+| 閉じる（`close`） | ブランチを閉じる | 変わらない |
+
+今の成果物も、閉じたかどうかも、状態としては持たず、履歴から求める。
+
+| 求めるもの | 求め方 |
+| --- | --- |
+| 今の成果物（`Branch.artifact`） | 分かれた時点の成果物に、出来事を順に当てる |
+| ある時点の成果物（`Branch.artifactAt`） | 先頭からその数の出来事を当てる |
+| 子の PR のマージの履歴（`Branch.merged`） | 履歴のうち、子の PR のマージ |
+| 閉じた（`Branch.Closed`） | 履歴に、閉じる出来事がある |
+| 一貫している（`Branch.Consistent`） | どの子の PR も、その時点の成果物に適用できる |
+
+- 子の Issue が済んだか・Blocked かは、どのブランチの成果物に対してかで決まる。
+
+### 決まり
+
+ブランチは、次の決まりに従う（`Branch.WellFormed`）。リポジトリは、幹が main 一つで、どのブランチも決まりに従い、分かれ元から分かれていることを求める（`Repository.WellFormed`）。
+
+| 決まり | 中身 |
+| --- | --- |
+| 分かれ元（`Branch.Rooted`） | 分かれ元を持たないのは、幹だけ |
+| 閉じた後（`Branch.ClosedLast`） | 閉じる出来事があれば、それが最後の出来事。閉じた後は、何も積まない |
+| ブランチ保護（`Branch.Protected`） | 幹は、PR のマージ以外では変更を入れない |
+
+- 閉じたブランチに出来事を積むと、決まりに従わない（`Branch.not_closedLast_record_of_closed`）。
+- 幹の履歴は子の PR のマージだけなので、今の成果物は、最初の成果物に PR を順にマージしたものである（`Branch.artifact_eq_mergeAll`・`Repository.artifact_eq_mergeAll`）。
 
 見積もりを超えない PR だけを積み重ねれば、どの時点でもリポジトリの費用は、直前の PR の既定路線を超えない（`Repository.cost_le_default`、[開発者](../Developer/developer.md)）。
