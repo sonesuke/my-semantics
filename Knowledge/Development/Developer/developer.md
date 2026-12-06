@@ -20,7 +20,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 | --- | --- |
 | ルールを覚える費用（`Developer.rule`） | ルールを頭の中のモデルに加える費用 |
 | ルールを覚えた後のモデル（`Developer.learned`） | それらのルールを覚えた後の、[頭の中のモデル](../../Documentation/Reader/MentalModel/mental-model.md) |
-| ソースを読む費用（`Developer.source`） | その頭の中のモデルで、ソース（コードとコメント）を読む費用 |
+| 見出しを読む費用（`Developer.heading`） | その頭の中のモデルで、ソースのブロックの見出し（名前と型と docstring）を読む費用 |
+| 中身を読む費用（`Developer.body`） | その頭の中のモデルで、ソースのブロックの中身（本文のコードとコメント）を読む費用 |
+
+ソースを読む費用（`Developer.source`）は、ソースの[ブロックの木](../../Documentation/Block/block.md)を読む費用（`Developer.blockCost`）の和である。見出しは必ず読み、見出しで止まれないときだけ中身と下のブロックも読む。よく構造化された読ませないブロックを読む費用は、見出しを読む費用に等しい（`Developer.blockCost_of_wellStructured`）。
 
 費用の単位は何でもよいが、すべて同じ基準で測る。ルールを知っているかでソースの読みやすさが変わることを、読む前の頭の中のモデルで読む費用が変わる、という形で表す。
 

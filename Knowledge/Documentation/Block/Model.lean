@@ -26,6 +26,10 @@ namespace Block
 
 variable {H C : Type}
 
+/-- ブロックと、その下のすべてのブロックを、上から順に並べたもの。 -/
+def flatten : Block H C → List (Block H C)
+  | ⟨h, c, i, bs⟩ => ⟨h, c, i, bs⟩ :: (bs.attach.map fun ⟨b, _⟩ => flatten b).flatten
+
 /-! ## 読む費用
 
 構造の良さは、新しい量としてではなく、読む費用の差として表す。 -/

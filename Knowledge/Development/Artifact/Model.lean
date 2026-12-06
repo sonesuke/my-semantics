@@ -16,12 +16,50 @@ opaque Implementation : Type
 /-- コメント。コードに添えて書く文章。振る舞いは実現しないが、ルールに適合し、読まれる。 -/
 opaque Comment : Type
 
-/-- ソース。コードと、それに添えるコメントからなる。
-振る舞いを実現するのはコードだけだが、ルールに適合し、読む費用がかかるのはコードとコメントの両方なので、
-二つを一つにまとめ、実装をその一部にする。 -/
+/-- 宣言の形。`def`・`theorem` など。 -/
+opaque Source.Form : Type
+
+/-- 宣言の形が表す、読ませるか。ソースでは、宣言の形が、中身を読ませるかを表す。形から読み取れないこともある。 -/
+opaque Source.Form.intent : Source.Form → Option Documentation.Block.Intent
+
+/-- ソースのブロックの見出し。名前と型と docstring。名前と型はコードでもあり、機械も読む。
+docstring は中身の要約が役目なので、コードの言っていることを言い直してよく、そうあり続ける理由も持つ。 -/
+structure Source.Heading where
+  form : Source.Form             -- 宣言の形（`def`・`theorem` など）
+  signature : Implementation     -- 名前と型
+  docstring : Option Comment     -- docstring
+
+/-- ソースのブロックの中身。本文のコードと、本文の中のコメント。本文の中のコメントは、中身を読む人のためのもの。 -/
+structure Source.Body where
+  code : Implementation          -- 本文のコード
+  comments : List Comment        -- 本文の中のコメント（`--`）
+
+/-- ソースのブロック。見出しが名前と型と docstring で、中身が本文のコードと本文の中のコメント。 -/
+abbrev Source.Block : Type := Documentation.Block Source.Heading Source.Body
+
+/-- 宣言の形どおりに、読ませるかを持つ。 -/
+def Source.Block.Formed (b : Source.Block) : Prop :=
+  b.intent = b.heading.form.intent
+
+/-- ソース。同じ一つの文章を、人と機械の両方が読むもの。人には宣言のブロックの木として、機械には実行するコードとして読まれる。
+人向けの説明と機械向けのコードを別々に書けば写しになるが、一つの文章を両方に読ませることで、それを避けている。
+だから、コードの本文も人が読める形で書く必要があり、ブロックの木であることがソースにもそのまま当てはまる。
+どのブロックも、宣言の形どおりに読ませるかを持つ。 -/
 structure Source where
-  code : Implementation     -- コード
-  comments : List Comment   -- コメント
+  blocks : List Source.Block                                      -- 宣言のブロックの並び
+  formed : ∀ b ∈ blocks, Documentation.Block.Everywhere Source.Block.Formed b   -- どのブロックも、形どおりに読ませるかを持つ
+
+/-- ソースのすべてのブロック。上から順に並べる。 -/
+def Source.allBlocks (s : Source) : List Source.Block :=
+  s.blocks.flatMap Documentation.Block.flatten
+
+/-- ソースのコード。機械が実行するもの。どのブロックの、見出しの名前と型と、本文のコード。 -/
+def Source.code (s : Source) : List Implementation :=
+  s.allBlocks.flatMap fun b => [b.heading.signature, b.content.code]
+
+/-- ソースのコメント。どのブロックの、docstring と、本文の中のコメント。 -/
+def Source.comments (s : Source) : List Comment :=
+  s.allBlocks.flatMap fun b => b.heading.docstring.toList ++ b.content.comments
 
 /-- 人が書く設定 -/
 opaque Config : Type
@@ -56,7 +94,7 @@ structure Artifact where
 
 /-- 実装全体。ソースのコードの並び。振る舞いは、これが実現する。 -/
 def Artifact.code (a : Artifact) : List Implementation :=
-  a.sources.map Source.code
+  a.sources.flatMap Source.code
 
 /-! ## 置き場所と事実 -/
 
@@ -162,9 +200,11 @@ theorem Artifact.SingleSource.synced_of_no_justified {a : Artifact} (h : a.Singl
 新しい量は作らず、その程度は読む費用の差として表れる（`Block.cost_of_wellStructured`）。誰が読むかによらず成果物を見れば決まるので、
 成果物の性質として置く。 -/
 
-/-- よく構造化されている。どのドキュメントの、どの節の木のどのブロックも、よく構造化されている（`Block.WellStructured`）。 -/
+/-- よく構造化されている。どのドキュメントの、どの節の木のどのブロックも、どのソースの、どの宣言の木のどのブロックも、
+よく構造化されている（`Block.WellStructured`）。ドキュメントもソースも人が読むもの（ブロックの木）なので、同じ性質を問う。 -/
 def Artifact.WellStructured (a : Artifact) : Prop :=
-  ∀ d ∈ a.documents, ∀ s ∈ d.sections, Block.Everywhere Block.WellStructured s
+  (∀ d ∈ a.documents, ∀ s ∈ d.sections, Block.Everywhere Block.WellStructured s) ∧
+    ∀ s ∈ a.sources, ∀ b ∈ s.blocks, Block.Everywhere Block.WellStructured b
 
 /-! ## 変更 -/
 

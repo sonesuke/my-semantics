@@ -17,7 +17,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 | 取り込まれた要件（`Artifact.requirements`） | 成果物が満たすべき条件（[要件](../Requirement/requirement.md)） | 成果物で成り立つ |
 | 振る舞い（`Behavior`） | 成果物が何をするか | 実装全体（`Artifact.code`）が振る舞いを実現する |
 | ドキュメント（`Artifact.documents`） | [文書](../../Documentation/Document/document.md)（`Document`） | |
-| ソース（`Artifact.sources`） | コード（`Implementation`）とコメント（`Comment`） | |
+| ソース（`Artifact.sources`） | 宣言のブロックの木。コード（`Implementation`）とコメント（`Comment`）からなる | |
 | それ以外（`Artifact.others`、`Other`） | 人が書く設定（`Config`）と、画像など（`Media`） | |
 | 設計ルール（`Rule`） | ソースが従う決まり。要件でも振る舞いでもない | ソース一つずつがルールに適合する |
 
@@ -25,7 +25,16 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 ## ソース
 
-ソース（`Source`）は、コード（`Source.code`、実装 `Implementation`）と、それに添えるコメント（`Source.comments`）からなる。成果物は、ソースの並び（`Artifact.sources`）を持つ。
+ソース（`Source`）は、同じ一つの文章を、人と機械の両方が読むもの。人には宣言の[ブロックの木](../../Documentation/Block/block.md)（`Source.blocks`）として、機械には実行するコードとして読まれる。人向けの説明と機械向けのコードを別々に書けば写しになるが、一つの文章を両方に読ませることで、それを避けている。だから、コードの本文も人が読める形で書く必要があり、よく構造化されていることがコードにもそのまま当てはまる。成果物は、ソースの並び（`Artifact.sources`）を持つ。ソースは[文書](../../Documentation/Document/document.md)の一種ではないが、文書と同じく人が読むもの（ブロックの木）の一種である。
+
+| ブロックの部分 | ソースでは |
+| --- | --- |
+| 見出し（`Source.Heading`） | 宣言の形（`Source.Form`、`def`・`theorem` など）と、名前と型（コード）と、docstring（コメント） |
+| 中身（`Source.Body`） | 本文のコードと、本文の中のコメント（`--`） |
+| 読ませるか | 宣言の形が表す（`Source.Form.intent`）。どのブロックも、形どおりに読ませるかを持つ（`Source.Block.Formed`） |
+
+- docstring と本文の中のコメントは違う。docstring は見出しの一部で、中身の要約が役目なので、コードの言っていることを言い直してよく、そうあり続ける理由も持つ。本文の中のコメントは中身の一部で、中身を読む人のためのもの。
+- ソースのコード（`Source.code`）は、どのブロックの、名前と型と本文のコード。ソースのコメント（`Source.comments`）は、どのブロックの、docstring と本文の中のコメント。
 
 コードとコメントは、扱いが分かれる。
 
@@ -74,10 +83,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 ## よく構造化されていること
 
-よく構造化されていること（`Artifact.WellStructured`）は、どのドキュメントの、どの節の木のどのブロックも、よく構造化されている（`Block.WellStructured`、[ブロックの木](../../Documentation/Block/block.md)）ことである。
+よく構造化されていること（`Artifact.WellStructured`）は、どのドキュメントの節の木と、どのソースの宣言の木の、どのブロックも、よく構造化されている（`Block.WellStructured`、[ブロックの木](../../Documentation/Block/block.md)）ことである。ドキュメントもソースも人が読むもの（ブロックの木）なので、同じ性質を問う。
 
 - 成果物が満たすべき性質だが、SSoT と違い、外れるのに理由が要るルールではなく、程度の問題である。
-- 新しい量は作らず、その程度は読む費用の差として表れる。よく構造化された読ませないブロックを読む費用は、見出しを読む費用に等しい（`Block.cost_of_wellStructured`）。
+- 新しい量は作らず、その程度は読む費用の差として表れる。よく構造化された読ませないブロックを読む費用は、見出しを読む費用に等しい（`Block.cost_of_wellStructured`。ソースでは `Developer.blockCost_of_wellStructured`、[開発者](../Developer/developer.md)）。
 - 誰が読むかによらず、成果物を見れば決まるので、成果物の性質として置く。
 
 ## 変更要件
