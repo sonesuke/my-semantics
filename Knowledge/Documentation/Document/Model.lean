@@ -1,9 +1,10 @@
 import Knowledge.Documentation.Writer.Content.Model
 import Knowledge.Documentation.Document.Genre.Model
+import Knowledge.Documentation.Block.Model
 
 /-! # 文書のモデル
 
-文書に実際にあるのは、どの種類の文書かと、節（見出しと本文）だけ。
+文書に実際にあるのは、どの種類の文書かと、節（見出しと本文と下の節）だけ。
 どの働きの節か、どう書かれているか、何を述べているかは、節から読み取る。 -/
 
 namespace Knowledge.Documentation
@@ -13,15 +14,14 @@ namespace Knowledge.Documentation
 /-- 本文。見出しの下に実際に書かれたもの。地の文、箇条書き、表などからなる。 -/
 opaque Body : Type
 
-/-- 節。実際に書かれた見出しと本文。どの働きの節かは、見出しから読み取る（`Section.Indicates`）。 -/
-structure Section where
-  heading : String  -- 見出し
-  body : Body       -- 本文
+/-- 節。見出しが文字列で、中身が本文のブロック（`Block`）。実際に書かれた見出しと本文と、下の節の並びを持つ。
+どの働きの節かは、見出しから読み取る（`Section.Indicates`）。種類と、事柄を述べることは、ブロックの木の側でなく、文書の側に置く。 -/
+abbrev Section : Type := Block String Body
 
 /-- 文体。本文がどう書かれているか。 -/
 noncomputable opaque Section.style : Section → Style
 
-/-- `s.States p` は「節 `s` の本文が、事柄 `p` を述べている」。言い換えで条件や留保が落ちれば述べていない。
+/-- `s.States p` は「節 `s` が、本文か下の節で、事柄 `p` を述べている」。言い換えで条件や留保が落ちれば述べていない。
 読み手によらず、文章そのものについて決まる（読み手が理解するかは `MentalModel.Understands`）。 -/
 opaque Section.States : Section → Point → Prop
 
