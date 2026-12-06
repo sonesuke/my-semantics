@@ -87,6 +87,30 @@ theorem cost_of_not_stops (hc : H → Nat) (cc : C → Nat) {b : Block H C} (h :
     cost hc cc b = hc b.heading + (cc b.content + (b.children.map (cost hc cc)).sum) := by
   rw [cost_eq, ite_eq_right_iff.mpr (fun hn => absurd hn h)]
 
+private theorem sum_map_le {α : Type} {l : List α} {f g : α → Nat} (h : ∀ x ∈ l, f x ≤ g x) :
+    (l.map f).sum ≤ (l.map g).sum := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    simp only [List.map_cons, List.sum_cons]
+    exact Nat.add_le_add (h x (by simp)) (ih fun y hy => h y (by simp [hy]))
+
+open Classical in
+/-- 見出しと中身を読む費用がどれも大きくなければ、ブロックを読む費用も大きくない。止まれるかは費用によらないため。 -/
+theorem cost_mono {hc hc' : H → Nat} {cc cc' : C → Nat} (hh : ∀ h, hc h ≤ hc' h) (hcc : ∀ c, cc c ≤ cc' c) :
+    ∀ b : Block H C, cost hc cc b ≤ cost hc' cc' b
+  | ⟨h, c, i, bs⟩ => by
+    have ih : ∀ b ∈ bs, cost hc cc b ≤ cost hc' cc' b := fun b hb => by
+      have := List.sizeOf_lt_of_mem hb
+      exact cost_mono hh hcc b
+    rw [cost_eq, cost_eq]
+    by_cases hs : Stops (⟨h, c, i, bs⟩ : Block H C)
+    · simp only [hs, if_true, Nat.add_zero]; exact hh h
+    · simp only [hs, if_false]
+      exact Nat.add_le_add (hh h) (Nat.add_le_add (hcc c) (sum_map_le ih))
+termination_by b => sizeOf b
+decreasing_by simp_wf; omega
+
 /-! ## よく構造化されたブロック
 
 よく構造化されていることは、ルールではなく程度の問題で、外れても理由は要らない。その程度は、読む費用の差として表れる。 -/
