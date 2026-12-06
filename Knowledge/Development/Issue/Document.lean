@@ -1,9 +1,10 @@
 import Knowledge.Development.Issue.Model
-import Knowledge.Documentation.Theorems
+import Knowledge.Development.PullRequest.Approver
 
-/-! # 親 Issue の文書
+/-! # Issue の文書
 
-親 Issue の本文を、読者の役割と文書の種類として定める。文書の知識（Documentation）を、開発の親 Issue に当てはめる。
+Issue の本文を、読者の役割と文書の種類として定める。文書の知識（Documentation）を、開発の Issue に当てはめる。
+leaf の Issue は、PR が応える作業の単位で、実装する人と PR の承認者が読む。
 親は、要件の分け方と段取りを持つ。段取りは子の前提から導けるが、読者が導き直さなくても分かるように示す。
 ただし、状態（済んだか・Blocked か）は書かない。状態はリポジトリから導けるので、書くと二か所に書くことになり、どちらかが古くなる。 -/
 
@@ -11,7 +12,44 @@ namespace Knowledge.Development
 
 open Knowledge.Documentation
 
-/-! ## 読者の問い
+/-! ## leaf の Issue の読者の問い
+
+leaf の Issue の読者は、実装する人（PR の書き手。開発者 `Developer`）と、PR の承認者。
+要件一つずつは、PR の承認者の問い（`PullRequest.Approver.Question.requested`）と同じ問いなので、新しい話題を作らず、それを使う。
+PR の範囲の表の行は、この問いへの答え（`Issue.atoms`）になる。 -/
+
+/-- 要するに、何を求めているのか（変更要件の一文の要約） -/
+def Issue.Leaf.Reader.Question.summary : Topic := ⟨"要するに、何を求めているのか"⟩
+
+/-- どうなれば満たしたと言えるのか。実装する人には終わりの基準、承認者には判断の基準になる。 -/
+def Issue.Leaf.Reader.Question.done : Topic := ⟨"どうなれば満たしたと言えるのか"⟩
+
+/-- どの設計ルールに従い、どれを変えるのか（変更要件の設計ルールの変え方 `Artifact.ChangeRequest.rules`） -/
+def Issue.Leaf.Reader.Question.rules : Topic := ⟨"どの設計ルールに従い、どれを変えるのか"⟩
+
+/-- なぜ求めるのか（変更要件の理由 `Artifact.ChangeRequest.justification`）。実装する人が範囲を変えるかを判断する拠り所であり、
+承認者が要求の価値を判断する拠り所でもある。 -/
+def Issue.Leaf.Reader.Question.why : Topic := ⟨"なぜ求めるのか"⟩
+
+/-- 実装する人の目的。何を作れば終わりかを知り、PR を作る。 -/
+def Issue.Leaf.Reader.implementerPurpose : Purpose where
+  needs t := t = Issue.Leaf.Reader.Question.summary ∨ t = Issue.Leaf.Reader.Question.done ∨
+    t = Issue.Leaf.Reader.Question.rules ∨ t = Issue.Leaf.Reader.Question.why
+
+/-- 承認者の目的。PR が応える Issue の要件一つずつと、満たしたかの判断の基準と、要求の価値を知る。 -/
+def Issue.Leaf.Reader.approverPurpose : Purpose where
+  needs t := t = PullRequest.Approver.Question.requested ∨ t = Issue.Leaf.Reader.Question.done ∨
+    t = Issue.Leaf.Reader.Question.why
+
+/-- leaf の Issue の読者の役割。実装する人と、PR の承認者の目的を持つ。 -/
+def Issue.leafReader : Role :=
+  ⟨[Issue.Leaf.Reader.implementerPurpose, Issue.Leaf.Reader.approverPurpose], by simp⟩
+
+/-- 検算。要件一つずつ（PR の承認者の問い）は、leaf の Issue の読者が必要とする。 -/
+example : ∃ g ∈ Issue.leafReader.purposes, g.needs PullRequest.Approver.Question.requested :=
+  ⟨Issue.Leaf.Reader.approverPurpose, by simp [Issue.leafReader], Or.inl rfl⟩
+
+/-! ## 親 Issue の読者の問い
 
 親 Issue の読者は、次に取りかかる子を選ぶ人と、進み具合を見る人、親の PR の承認者。
 「今、どの子を始められるか」も読者の問いだが、それは状態なので、文書は答えない。読者は、子の順番（構造）と、
