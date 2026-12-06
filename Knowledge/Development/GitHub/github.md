@@ -10,25 +10,25 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 # このモデルと GitHub
 
-このモデルと GitHub は、二つの[コンテキスト](../../DomainModeling/domain-modeling.md)である（`Context.model`・`Context.gitHub`）。このモデルが上のコンテキストで、GitHub はそれを実現する下のコンテキスト。同じ「ブランチ」でも、このモデルでは役割・分かれ元・出来事の履歴を持ち、GitHub では ref を指す。
+このモデルと GitHub は、二つの[コンテキスト](../../DomainModeling/domain-modeling.md)である。このモデルが上のコンテキストで、GitHub はそれを実現する下のコンテキスト。二つの間は縦の境界で、宣言のブロックの見出しをこのモデルの言葉で、本文を GitHub の言葉で書く（`Source.Block.Realizes`）。
 
-二つの間は縦の境界で、宣言のブロックの見出し（名前と docstring）をこのモデルの言葉で、本文を GitHub の言葉で書く（ソースのブロックでは `Source.Block.Realizes`）。GitHub の側は、実現に要るところだけを置く。
+## Lean で読むもの
 
-| GitHub の言葉 | 中身 |
-| --- | --- |
-| Issue（`GitHub.Issue`） | 番号、閉じているか、sub-issue、blocked by の相手 |
-| リポジトリ（`GitHub.Repo`） | 既定のブランチ、ref の名前、Issue |
-| マージ（`GitHub.Merge`） | マージ先のブランチと、本文の `Closes` が指す Issue |
+`Model.lean` に、次の順で置いている。
 
-## 縦の境界
+- 二つのコンテキストと縦の境界：`Context.model`・`Context.gitHub`・`Source.Block.Realizes`
+- GitHub の言葉：`GitHub.Issue`・`GitHub.Repo`・`GitHub.Merge`・`GitHub.Repo.Closed`・`GitHub.Repo.closedBy`
+- このモデルの言葉を GitHub で実現したもの：`GitHub.Resolved`・`GitHub.ChildDone`・`GitHub.Blocked`・`GitHub.Branch`・`GitHub.Repo.closedBy_eq_nil`
+
+## 言葉の対応
 
 | このモデルの言葉（見出し） | GitHub の言葉（本文） |
 | --- | --- |
-| 解決された（`GitHub.Resolved`） | Issue が閉じている |
-| 子が済んだ（`GitHub.ChildDone`） | 親の Issue の sub-issue が閉じている |
-| Blocked（`GitHub.Blocked`） | blocked by の相手に、閉じていない Issue がある |
-| ブランチ（`GitHub.Branch`） | ref の名前。役割・分かれ元・出来事の履歴は、GitHub の側にはない |
+| 解決された（[リポジトリ](../Repository/repository.md)） | Issue が閉じている |
+| 子が済んだ（[Issue](../Issue/issue.md)） | 親の Issue の sub-issue が閉じている |
+| Blocked（[Issue](../Issue/issue.md)） | blocked by の相手に、閉じていない Issue がある |
+| ブランチ（[リポジトリ](../Repository/repository.md)） | ref の名前。役割・分かれ元・出来事の履歴は、GitHub の側にはない |
 
 ## 実現しきれていないところ
 
-`Closes` は、既定のブランチへのマージでだけ効く（`GitHub.Repo.closedBy`）。子の PR を親のブランチへ入れても、`Closes` では子の Issue は閉じない（`GitHub.Repo.closedBy_eq_nil`）。このモデルでは子は済んだ（`Issue.DoneAt`）ので、GitHub では子の Issue を手で閉じて、子が済んだことを実現する。
+子の PR を親のブランチへ入れても、`Closes` では子の Issue は閉じない（`GitHub.Repo.closedBy_eq_nil`）。このモデルでは子は済んだ（`Issue.DoneAt`）ので、GitHub では子の Issue を手で閉じて、子が済んだことを実現する。
