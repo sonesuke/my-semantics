@@ -15,6 +15,7 @@ structure Repository where
   issues : List Issue                        -- 作られたすべてのIssue
   pullRequests : List AnyPullRequest         -- 作られたすべてのPR
   approvals : List AnyPullRequest.Approved   -- 承認の記録（古い順）
+  parentBranches : List (Issue × String)     -- 親 Issue と親のブランチの対応（親の PR より前から持つ）
 
 /-- 名前でブランチを引く。幹も含める。 -/
 def Repository.branch? (s : Repository) (name : String) : Option Branch :=
@@ -78,13 +79,32 @@ theorem ParentPullRequest.requirements_hold {pp : ParentPullRequest} {b : Branch
 def Repository.Sourced (s : Repository) (pp : ParentPullRequest) : Prop :=
   ∃ sb, s.branch? pp.source = some sb ∧ pp.Fits sb
 
+/-! ### 親のブランチ
+
+親 Issue は、親のブランチ（短命の統合ブランチ）を一つ持ち、子の PR をそこに集め、親の PR で上へ入れる。
+ブランチは Issue に依存しないので、対応はブランチの側には持たせない。親の PR は最後に作るので、それより前の子の PR の入れ先を決められない。
+そのため、対応は、リポジトリが親の PR より前から持つ。 -/
+
+/-- 親のブランチ。リポジトリが、親 Issue `i` と、名前 `name` のブランチを対応させている。 -/
+def Repository.ParentBranch (s : Repository) (i : Issue) (name : String) : Prop :=
+  (i, name) ∈ s.parentBranches
+
+/-- 親 Issue と親のブランチが、一つずつ対応している。親 Issue 一つにブランチは一つ、ブランチ一つに親 Issue は一つ。
+対応する Issue は子を持ち、ブランチはリポジトリにある短命の統合ブランチである。 -/
+def Repository.Paired (s : Repository) : Prop :=
+  (∀ i n n', s.ParentBranch i n → s.ParentBranch i n' → n = n') ∧
+    (∀ i i' n, s.ParentBranch i n → s.ParentBranch i' n → i = i') ∧
+    ∀ i n, s.ParentBranch i n → i.children ≠ [] ∧ ∃ b, s.branch? n = some b ∧ b.role = .shortIntegration
+
 /-- 決まりに従う。幹は main 一つで、どのブランチも決まりに従い、分かれ元から分かれている。
-いつもの PR は、入れ先のその時点の成果物から作られている。親の PR は、名前で引いた出し元のブランチに合っている。 -/
+いつもの PR は、入れ先のその時点の成果物から作られている。親の PR は、名前で引いた出し元のブランチに合っている。
+親 Issue と親のブランチは一つずつ対応し、親の PR は、応える親 Issue に対応するブランチを出し元とする。 -/
 def Repository.WellFormed (s : Repository) : Prop :=
   s.main.role = .trunk ∧ s.main.WellFormed ∧
     (∀ b ∈ s.branches, b.role ≠ .trunk ∧ b.WellFormed ∧ s.Forked b) ∧
     (∀ p, .leaf p ∈ s.pullRequests → s.Based p) ∧
-    ∀ pp, .parent pp ∈ s.pullRequests → s.Sourced pp
+    (∀ pp, .parent pp ∈ s.pullRequests → s.Sourced pp) ∧
+    s.Paired ∧ ∀ pp, .parent pp ∈ s.pullRequests → s.ParentBranch pp.issue pp.source
 
 /-! ## ブランチの逸脱
 
@@ -98,6 +118,21 @@ def Repository.Carries (s : Repository) (p : AnyPullRequest) : PullRequest.Branc
       ∃ src n r, .update src n r ∈ sb.history ∧ sb.origin.map (·.branch) ≠ some src
   | .closesLongLived => p.proposal = .discard ∧ ∃ sb, s.branch? p.source = some sb ∧ sb.role.shortLived = false
   | .intoWork => p.proposal = .integrate ∧ ∃ tb, s.branch? p.target = some tb ∧ tb.role = .work
+  | .offParent => ∃ P ∈ s.issues, ∃ c ∈ P.children, p.issue? = some c ∧ ¬s.ParentBranch P p.target
+
+/-- 親のブランチを持たない親 Issue の子に応える PR は、親のブランチへ入れない逸脱を運ぶ。その理由は、子の PR が負う。 -/
+theorem Repository.carries_offParent_of_unpaired {s : Repository} {P c : Issue} {p : AnyPullRequest}
+    (hP : P ∈ s.issues) (hc : c ∈ P.children) (hi : p.issue? = some c) (hn : ∀ n, ¬s.ParentBranch P n) :
+    s.Carries p .offParent :=
+  ⟨P, hP, c, hc, hi, hn _⟩
+
+/-- 子の Issue に応える PR は、親のブランチへ入れれば、親のブランチへ入れない逸脱を運ばない。
+ブランチ一つに親 Issue は一つなので、その子のどの親についても、入れ先が親のブランチであるため。 -/
+theorem Repository.not_carries_offParent {s : Repository} {p : AnyPullRequest}
+    (h : ∀ P ∈ s.issues, ∀ c ∈ P.children, p.issue? = some c → s.ParentBranch P p.target) :
+    ¬s.Carries p .offParent := by
+  rintro ⟨P, hP, c, hc, hi, hn⟩
+  exact hn (h P hP c hc hi)
 
 /-- 理由を持つ。PR が運ぶブランチの逸脱には、どれも、その PR が理由を持つ。 -/
 def Repository.Justified (s : Repository) (p : AnyPullRequest) : Prop :=

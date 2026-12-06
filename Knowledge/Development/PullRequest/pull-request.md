@@ -151,7 +151,7 @@ PR は、選言として表す（`AnyPullRequest`）。leaf の Issue に応え�
 | 持つもの | 意味 |
 | --- | --- |
 | 応える Issue（`issue`） | 親 Issue |
-| 出し元（`source`） | 子の PR を集めたブランチの名前 |
+| 出し元（`source`） | 子の PR を集めたブランチの名前。応える親 Issue に対応する親のブランチ（[リポジトリ](../Repository/repository.md)） |
 | 入れ先（`target`） | 入れ先のブランチ |
 | 子が親を覆う（`covered`） | 親の要件一つずつが、どれかの子の要件一つ |
 | 取りこぼしの行き先（`leftovers`） | 振り返りで見つかった取りこぼしを引き受ける Issue |

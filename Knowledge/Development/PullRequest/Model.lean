@@ -37,6 +37,7 @@ inductive PullRequest.BranchDeviation where
   | foreignUpdate    -- 分かれ元以外から取り込む（そのブランチを上へ入れる PR が負う）
   | closesLongLived  -- 閉じない役割のブランチを閉じる
   | intoWork         -- 作業ブランチが子の PR を受ける
+  | offParent        -- 子の Issue に応える PR を、親のブランチへ入れない（親のブランチを持たない親 Issue も含む）
   deriving DecidableEq
 
 /-! ## 写しの逸脱 -/

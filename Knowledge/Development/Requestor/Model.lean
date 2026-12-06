@@ -51,11 +51,11 @@ theorem Repository.rehomed_of_not_rescoped (s : Repository) {p : PullRequest} (h
 def Repository.Ready (s : Repository) (i : Issue) : Prop :=
   s.OpenIssue i ∧ i.StartableAt s.artifact ∧ ¬∃ p, s.OpenPullRequest p ∧ p.issue? = some i
 
-/-- 振り返った。上へ取り込まれた短命の統合ブランチには、どれも親の PR がある。親の PR は、子と承認された PR の表と、
-取りこぼしの行き先を持つので、子の PR を集めたブランチは、振り返りなしには上へ入らない。 -/
+/-- 振り返った。上へ取り込まれた短命の統合ブランチは、どれも親のブランチで、それに対応する親 Issue に応える親の PR で
+上へ入った。親の PR は、子と承認された PR の表と、取りこぼしの行き先を持つので、子の PR を集めたブランチは、振り返りなしには上へ入らない。 -/
 def Repository.Retrospected (s : Repository) : Prop :=
   ∀ b ∈ s.branches, b.role = .shortIntegration → .integrate ∈ b.history →
-    ∃ pp : ParentPullRequest, s.Integrated (.parent pp) ∧ pp.source = b.name
+    ∃ pp : ParentPullRequest, s.Integrated (.parent pp) ∧ pp.source = b.name ∧ s.ParentBranch pp.issue b.name
 
 /-- 流れている。済んでいない Issue が残っていれば、取りかかれる Issue か、開いている PR がある。仕事が止まっていない。 -/
 def Repository.Flowing (s : Repository) : Prop :=
