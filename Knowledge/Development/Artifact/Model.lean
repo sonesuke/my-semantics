@@ -47,7 +47,7 @@ docstring は中身の要約が役目なので、コードの言っているこ�
 structure Source.Heading where
   form : Source.Form             -- 宣言の形（主張・定義など）
   signature : Implementation     -- 名前と型
-  docstring : Option Comment     -- docstring
+  docstring : Option Comment
 
 /-- ソースのブロックの中身。本文のコードと、本文の中のコメント。本文の中のコメントは、中身を読む人のためのもの。 -/
 structure Source.Body where
