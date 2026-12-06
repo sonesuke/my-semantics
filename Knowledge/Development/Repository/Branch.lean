@@ -108,6 +108,28 @@ def Branch.Consistent (b : Branch) : Prop :=
 def Branch.record (b : Branch) (e : Branch.Event) : Branch :=
   { b with history := b.history ++ [e] }
 
+/-! ## 衝突の解消
+
+アップデートで衝突を解くと、取り込んだブランチに、どの子の PR にもない中身が入る。この解消は、取り込んだブランチの変更で、
+git の性質どおり、そのブランチの PR が承認する。 -/
+
+/-- 衝突の解消。アップデートの結果の並び（古い順）。 -/
+def Branch.resolutions (b : Branch) : List Artifact :=
+  b.history.filterMap fun
+    | .update _ r => some r
+    | _ => none
+
+/-- 解消が健全。どのアップデートの結果も、それより先にマージしたいつもの PR の要件を外さず、正しい。 -/
+def Branch.ResolutionsSound (b : Branch) : Prop :=
+  ∀ hs n r es, b.history = hs ++ .update n r :: es →
+    (∀ p ∈ hs.filterMap Branch.Event.change?, ∀ q ∈ p.1.result.requirements, q ∈ r.requirements) ∧ r.Correct
+
+/-- アップデートのないブランチには、解消がない。解消が健全かは、問うまでもない。 -/
+theorem Branch.resolutionsSound_of_no_update {b : Branch} (h : ∀ n r, .update n r ∉ b.history) :
+    b.ResolutionsSound := by
+  intro hs n r es he
+  exact absurd (by simp [he]) (h n r)
+
 /-- 最後にいつもの PR をマージしたなら、その PR の結果が、その時点の成果物である。 -/
 theorem Artifact.replay_append_change (a : Artifact) (es : List Branch.Event) (p : PullRequest.Approved) :
     a.replay (es ++ [.merge (.change p)]) = p.1.result := by

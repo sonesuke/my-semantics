@@ -4,8 +4,10 @@ import Knowledge.Development.PullRequest.Discard
 /-! # 親の PR
 
 大きな親 Issue は、子の PR をブランチに集める。親の PR は、そのブランチを分かれ元に入れる PR で、
-いつもの PR（leaf の Issue に応える `PullRequest`）とは形が違う。実装の変更・見積もり・検証は子の PR で承認済みなので持たず、
-子の Issue ごとに承認された PR を持つ。この並びの型が、親の要件が満たされたことの証明になる。 -/
+いつもの PR（leaf の Issue に応える `PullRequest`）とは形が違う。中身を承認するのは、それが生まれたブランチの PR で、一度だけ。
+子の実装の変更・見積もり・検証は子の PR で承認済みなので持たず、子の Issue ごとに承認された PR を持つ。
+このブランチで生まれた中身は、アップデートでの衝突の解消だけなので、親の PR は、解消を承認する。
+子と承認された PR の表と、子の要件を外さない解消が、親の要件が満たされたことの証明になる。 -/
 
 namespace Knowledge.Development
 
@@ -16,7 +18,8 @@ open Knowledge.Documentation
 /-- 親の PR。親 Issue に応えて、子の PR を集めたブランチを、入れ先（分かれ元）に入れる。応える Issue は、ブランチではなく親の PR が持つ。
 ブランチは Issue に依存しないため。
 子と承認された PR の表（`answers`）は、どの子にも、ブランチにマージされて解決した PR があることを求める。
-ブランチが取り込んだ要件を外さず、最後の成果物が正しければ、表があること自体が、親の要件が満たされたことの証明になる。 -/
+子の中身は子の PR で承認済みなので、親の PR は、それを外していないか（`keeps`）だけを見る。ブランチで生まれた中身である
+衝突の解消（`resolved`）は、親の PR が承認する。表と解消があり、最後の成果物が正しければ、親の要件が満たされたことの証明になる。 -/
 structure ParentPullRequest where
   issue : Issue                                      -- 応える親 Issue
   branch : Branch                                    -- 子の PR を集めたブランチ（出し元）
@@ -26,6 +29,7 @@ structure ParentPullRequest where
     ∃ p ∈ branch.merged, p.1.issue = c ∧ p.1.Resolves
   keeps : ∀ p ∈ branch.merged, ∀ r ∈ p.1.result.requirements,   -- ブランチは、取り込んだ要件を外さない
     r ∈ branch.artifact.requirements
+  resolved : branch.ResolutionsSound                 -- 衝突の解消は、先に入った PR の要件を外さず、成果物を正しく保つ
   correct : branch.artifact.Correct                  -- ブランチの成果物は正しい
   leftovers : List Issue                             -- 取りこぼしの行き先（振り返りで見つかったものを引き受ける Issue）
 
@@ -98,13 +102,17 @@ def AnyPullRequest.Approved.incoming? : AnyPullRequest.Approved → Option Branc
 
 /-! ## 親の PR の承認者の問い
 
-親の PR の承認者は、正しさを判断し直さない。子が親を覆うかと、取りこぼしの行き先だけを判断する。 -/
+親の PR の承認者は、子の PR が承認した中身の正しさを判断し直さない。子が親を覆うかと、衝突の解消の妥当さと、
+取りこぼしの行き先を判断する。 -/
 
 /-- 子の Issue に、それぞれ承認された PR があるか（`answers`） -/
 def ParentPullRequest.Approver.Question.answers : Topic := ⟨"子の Issue に、それぞれ承認された PR があるか"⟩
 
 /-- 子の Issue が、親の要件を覆っているか（`covered`） -/
 def ParentPullRequest.Approver.Question.covered : Topic := ⟨"子の Issue が、親の要件を覆っているか"⟩
+
+/-- 衝突の解消は、子の要件を外さず、成果物を正しく保つか（`resolved`）。解消はこのブランチで生まれた中身なので、ここで承認する。 -/
+def ParentPullRequest.Approver.Question.resolutions : Topic := ⟨"衝突の解消は、子の要件を外さず、成果物を正しく保つか"⟩
 
 /-- 取りこぼしは何で、どこへ行くか（`leftovers`） -/
 def ParentPullRequest.Approver.Question.leftovers : Topic := ⟨"取りこぼしは何で、どこへ行くか"⟩
@@ -116,6 +124,7 @@ def ParentPullRequest.Approver.Question.lessons : Topic := ⟨"振り返って�
 def ParentPullRequest.Approver.purpose : Purpose where
   needs t := t = PullRequest.Approver.Question.summary ∨ t = PullRequest.Approver.Question.approval ∨
     t = ParentPullRequest.Approver.Question.answers ∨ t = ParentPullRequest.Approver.Question.covered ∨
+    t = ParentPullRequest.Approver.Question.resolutions ∨
     t = ParentPullRequest.Approver.Question.leftovers ∨ t = ParentPullRequest.Approver.Question.lessons
 
 /-- 親の PR の承認者。外れ方の理由の問いを持たないので、PR ごとに変わらない。 -/
@@ -141,6 +150,14 @@ def ParentPullRequest.Move.scope : Move where
     t = ParentPullRequest.Approver.Question.leftovers
   style s := s.diction.Concrete ∧ s.format.Tabular ∧ PullRequest.AnnotatesNumbers s.diction
 
+/-- 衝突の解消。アップデートで解いた衝突ごとに、どの子の要件にかかわり、どう解いたかを表で示す。
+アップデートがなければ解消もないので、省いてよい。 -/
+def ParentPullRequest.Move.resolution : Move where
+  name := "衝突の解消"
+  answers t := t = ParentPullRequest.Approver.Question.resolutions
+  style s := s.diction.Concrete ∧ s.format.Tabular ∧ PullRequest.AnnotatesNumbers s.diction
+  optional := true
+
 /-- 振り返り。親 Issue の子を進める中で起きたことと、学びを、一つずつ箇条書きで示す。 -/
 def ParentPullRequest.Move.retrospective : Move where
   name := "振り返り"
@@ -148,11 +165,11 @@ def ParentPullRequest.Move.retrospective : Move where
   style s := s.format.Bulleted
 
 /-- 親の PR の文書の種類。いつもの PR より簡単で、変更・検証・逸脱の理由の働きを持たない。
-根拠は検証ではなく、範囲の表にある。番号で参照するなら、箇条書きにするか、表で中身を添える。 -/
+根拠は検証ではなく、範囲の表と、衝突の解消にある。番号で参照するなら、箇条書きにするか、表で中身を添える。 -/
 def ParentPullRequest.genre : Genre where
   moves :=
     [PullRequest.Move.summary, PullRequest.Move.decision, ParentPullRequest.Move.scope,
-      ParentPullRequest.Move.retrospective]
+      ParentPullRequest.Move.resolution, ParentPullRequest.Move.retrospective]
   style ss := Diction.NoRephrasing (ss.map (·.diction)) ∧
     ∀ s ∈ ss, PullRequest.ReferencesByNumber s.diction →
       s.format.Bulleted ∨ (s.format.Tabular ∧ PullRequest.AnnotatesNumbers s.diction)
@@ -165,6 +182,12 @@ def AnyPullRequest.genre : AnyPullRequest → Genre
 
 /-- 検算。親の PR の文書は、要約・判断してほしいこと・範囲・振り返りの順に並ぶ。 -/
 example (ss : List Section) (h : ss.map (·.heading) = ["要約", "判断してほしいこと", "範囲", "振り返り"]) :
+    (⟨ParentPullRequest.genre, ss⟩ : Document).Ordered := by
+  simp only [Document.Ordered, ParentPullRequest.genre, h]; decide
+
+/-- 検算。衝突を解いたなら、衝突の解消の節を、範囲と振り返りの間に置く。 -/
+example (ss : List Section)
+    (h : ss.map (·.heading) = ["要約", "判断してほしいこと", "範囲", "衝突の解消", "振り返り"]) :
     (⟨ParentPullRequest.genre, ss⟩ : Document).Ordered := by
   simp only [Document.Ordered, ParentPullRequest.genre, h]; decide
 
