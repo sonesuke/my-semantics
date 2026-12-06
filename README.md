@@ -4,13 +4,8 @@
 
 ## 構成
 
-- `Knowledge/` — 知識の正本。定義・設計の理由・定理を Lean 4 で記述する (入口は [`Knowledge.lean`](Knowledge.lean))。各フォルダに、その概念の説明を [Open Knowledge Format (OKF) v0.2](https://github.com/open-knowledge-format/open-knowledge-format) で並べて置く (入口は [`Knowledge/index.md`](Knowledge/index.md))
-  - `Discipline/` — 規則の強さの知識 (型・条件・逸脱＋理由・程度の段、理由)
-  - `DomainModeling/` — ドメインモデリングの知識 (コンテキストと境界)
-  - `Development/` — 開発の知識 (成果物・検証・Issue・PR・Repository・費用・GitHub)
-  - `Documentation/` — 文章の知識 (文書・読者)
-  - `InformationArchitecture/` — 情報アーキテクチャの知識 (ブロックの木・地図)
-- `lakefile.toml`・`lean-toolchain` — Lake のプロジェクト設定
+- `Knowledge/` — 知識の正本。定義・設計の理由・定理を Lean 4 で記述する。各フォルダに、その概念の説明を [Open Knowledge Format (OKF) v0.2](https://github.com/open-knowledge-format/open-knowledge-format) で並べて置く。トピックの一覧は [`Knowledge/index.md`](Knowledge/index.md) にある
+- `lakefile.toml`・`lean-toolchain` — Lake のプロジェクト設定。`Knowledge/` の下のすべての `.lean` をビルドする
 
 ## 開発環境
 
