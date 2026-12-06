@@ -12,18 +12,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 頭の中のモデル（`MentalModel`）は、[読者](../reader.md)が節を読み取って、頭の中に作るもの。誤解している状態も含む。中身は置かず、何を知っているか、何を持っているかで捉える。
 
-## モデルについて言えること
+## Lean で読むもの
 
-| 性質 | 意味 |
-| --- | --- |
-| 語を知っている（`MentalModel.Knows`） | 語に対応する概念を持つ。読む前のモデルが知らず、文書の中で導入もされていない語（`Document.unfamiliar`）は、一つごとに語彙の費用がかかる |
-| 事柄を持つ（`MentalModel.Holds`） | 事柄が頭の中にある |
+- `Model.lean`：`MentalModel`・`MentalModel.Knows`
+- モデルについての性質（`MentalModel.Holds`・`MentalModel.Understands`・`Role.Fulfilled`）は、[情報伝達](../../documentation.md)の `Model.lean` に置く。
 
-## モデルが満たすこと
+## ほかとのつながり
 
-| 性質 | 意味 |
-| --- | --- |
-| 理解している（`MentalModel.Understands`） | 書き手の内容のどの事柄も持つ。書き手が伝えたことを、自分のモデルの語彙や信念に対応づけるか、新しく加えられたとき |
-| 目的を果たせる（`Role.Fulfilled`） | [役割](../../Role/role.md)の必要とする話題を網羅している |
-
-詳しくは[情報伝達](../../documentation.md)で説明する。
+読む前のモデルが知らず、文書の中で導入もされていない語は、語彙の費用になる。目的を果たせるかは、[役割](../../Role/role.md)の必要とする話題で決まる。

@@ -10,44 +10,17 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 # 文書
 
-文書（`Document`）は、[書き手](../Writer/writer.md)と[読者](../Reader/reader.md)の間にある、実際に書かれたもの。伝えたい内容は書き手の胸の内にあり、文書には現れない。
+文書（`Document`）は、[書き手](../Writer/writer.md)と[読者](../Reader/reader.md)の間にある、実際に書かれたもの。伝えたい内容は書き手の胸の内にあり、文書には現れない。文書にあるのは、どの[文書の種類](./Genre/genre.md)の文書かと、節（見出しと本文と下の節）だけで、ほかのことは節から読み取る。
 
-## 文書が持つもの
+## Lean で読むもの
 
-| 持つもの | 意味 |
-| --- | --- |
-| 種類（`Document.genre`） | どの[文書の種類](./Genre/genre.md)の文書として出されたか。見れば分かり、読者はそれを手がかりに種類への期待を当てはめる |
-| 節の並び（`Document.sections`） | 実際に書かれた節 |
+`Model.lean` に、次の順で置いている。
 
-## 節が持つもの
+- 節：`Body`・`Section`・`Section.headingWords`・`Section.style`・`Section.States`・`Section.Indicates`
+- 文書：`Document`・`Document.Ordered`・`Document.Styled`・`Document.Placed`・`Document.Conforms`
 
-節（`Section`）は、見出しが文字列で、中身が本文の[ブロック](../../InformationArchitecture/Block/block.md)である。見出しと本文と、下の節の並びだけを持つ。
+## ほかとのつながり
 
-| 持つもの | 意味 |
-| --- | --- |
-| 見出し（`Block.heading`） | 実際に書かれた見出し |
-| 本文（`Block.content`） | 見出しの下に実際に書かれたもの（`Body`）。地の文、箇条書き、表などからなる |
-| 読ませるか（`Block.intent`） | 本文を読ませるか。形から読み取れないこともある |
-| 下の節（`Block.children`） | 中に入れ子になった節の並び |
-
-種類と、事柄を述べること（`Section.States`）は、ブロックの木の側でなく、文書の側に置く。
-
-ほかのことは、節から読み取る。
-
-| 読み取るもの | どう読み取るか |
-| --- | --- |
-| どの[働き](./Genre/genre.md)の節か | 見出しと同じ名前の働きが種類の中にあれば、見出しがその働きを示す（`Section.Indicates`） |
-| どう書かれているか | 本文の[文体](./Style/style.md)（`Section.style`） |
-| 見出しで使っている語 | 見出しの文字列から読み取る（`Section.headingWords`）。本文で使っている語は、文体の言葉遣いから取り出す（`Diction.words`） |
-| 何を述べているか | 本文か下の節が事柄を述べているか（`Section.States`）。読み手によらず、文章そのものについて決まる |
-
-## 文書が満たすこと
-
-種類に従う（`Document.Conforms`）とは、次の4つを満たすこと。どれも文書と種類だけで決まり、読者も見て分かる。種類に従うことはコストを下げる行為で、従っていない文書は、種類を知っている読者に読みにくい（[情報伝達](../documentation.md)）。
-
-| 条件 | 意味 |
-| --- | --- |
-| 並びに従う（`Document.Ordered`） | 節の見出しが種類の働きの並びの順を守り、省いてはいけない働きの見出しをすべて含む |
-| 節をまたいだ文体 | 節の文体の並びが、種類の決まり（`Genre.style`、言い直さない、など）を満たす |
-| 働きにふさわしい文体（`Document.Styled`） | どの節も、見出しが示す働きがあり、その働きにふさわしい文体を取る |
-| 事柄を置く（`Document.Placed`） | どの節が述べる事柄も、見出しが示す働きが、その事柄の話題（`Point.topic`）に答える |
+- 節は、見出しが文字列で、中身が本文の[ブロック](../../InformationArchitecture/Block/block.md)である（`Section`）。見出し・本文・読ませるか・下の節は、ブロックの木の側で定める。種類と、事柄を述べること（`Section.States`）は、ブロックの木の側でなく、文書の側に置く。
+- どう書かれているかは本文の[文体](./Style/style.md)から、どの働きの節かは見出しから読み取る。
+- 種類に従うこと（`Document.Conforms`）は、満たさなければ reject される条件ではなく、コストを下げる行為である（[情報伝達](../documentation.md)）。
