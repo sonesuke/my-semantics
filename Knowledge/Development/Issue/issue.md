@@ -13,119 +13,40 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 # Issue
 
-Issue（`Issue`）は、変更を求めるもの。ファイルの変更は持たない。ファイルの変更は PR が持つ（[PR](../PullRequest/pull-request.md)）。
+Issue（`Issue`）は、変更を求めるもの。ファイルの変更は持たない。ファイルの変更は PR が持つ（[PR](../PullRequest/pull-request.md)）。Issue の書き手は [Requestor](../Requestor/requestor.md)、読者は実装する人（[開発者](../Developer/developer.md)）と PR の承認者である。
 
-このページの前半は、今のモデルが表していること、後半は、良い Issue の形を述べる。後半のうち、要件の構造・詰め終わった Issue・要求の充足の根拠・親子と順番・良い親 Issue はモデルにあり（[成果物](../Artifact/artifact.md)・[検証](../Verification/verification.md)）、それ以外は説明にとどめている。
+このページは、良い Issue の形を述べる。そのうち、要件の構造・詰め終わった Issue・親子と順番・良い親 Issue・本文の形はモデルにあり、それ以外（詰め方・コメント・束ね方・縦の分け方・外れる場合）は説明にとどめている。
 
-## Issue が持つもの
+## Lean で読むもの
 
-| 持つもの | 意味 |
-| --- | --- |
-| 種類（`Issue.kind`） | 要求の Issue なら変更要件、リファクタリングの Issue ならなぜ（下の「要求の Issue とリファクタリングの Issue」） |
-| 前提とする要件（`Issue.prerequisites`） | 作った時点の成果物が、取り込んでいなければならない要件 |
-| 子の Issue（`Issue.children`） | 親の要件の一部を引き受ける Issue（下の「構造化」） |
-| 区域（`Issue.zone`） | Issue を書く人が渡す、触れてよい場所。地図の節（ディレクトリかファイル）の並び（`Map.Zone`、[成果物](../Artifact/artifact.md)） |
-
-変更要件（`Issue.changeRequest`）は、提案する要件と、要件・振る舞い・設計ルールの変え方と、なぜその変更を求めるかの理由（[成果物](../Artifact/artifact.md)）。種類から導く。
-
-Issue が提案する要件（`Issue.requirements`）は、変更要件の提案する要件である。その葉の命題の並びが、Issue の要件一つずつ（`Issue.atoms`）になる。PR で取り込まれるまでは、提案された状態にある（[要件](../Requirement/requirement.md)）。PR が Issue を解決するなら、提案した要件は、変更後の成果物で成り立つ（`PullRequest.Resolves.requirements_hold`）。
-
-Issue の理由は要求の価値を述べ、PR の既定路線を定める。既定路線は、作った時点の成果物に Issue の変更要件をそのまま当て、区域の外は作った時点のままで、区域の中でソースが最小であるものである（[既定路線と逸脱](../Deviation/deviation.md)）。
-
-Issue の区域は、PR が整えてよい変更の周りを渡す。区域の外の汚れ（前からあるデッドコードなど）は、既定路線でも残るので、それに触れない PR も見積もりを超えない。PR が区域の外に触れたら、逸脱として理由を示す（[PR](../PullRequest/pull-request.md)）。「範囲」は PR が引き受ける変更要件（`PullRequest.Scope`）の意味で使うので、触れてよい場所は区域と呼ぶ。
+- `Model.lean`（Issue そのもの）
+  - Issue：`Issue.Kind`・`Issue`・`Issue.changeRequest`・`Issue.Refactoring`・`Issue.requirements`・`Issue.atoms`・`Issue.Refined`・`Issue.requirements_hold_of_atoms`
+  - 親子：`Issue.Leaf`・`Issue.Covered`・`Issue.requirements_hold_of_children`
+  - 順番と状態：`Issue.Precedes`・`Issue.DoneAt`・`Issue.BlockedAt`・`Issue.blockedAt_of_precedes`・`Issue.StartableAt`
+  - 良い親 Issue：`Issue.ProgressingAt`・`Issue.Acyclic`・`Issue.PrerequisitesClosed`・`Issue.progressingAt_of_acyclic`・`Issue.HealthyAt`・`Issue.HealthyAt.exists_startable`
+- `Reader.lean`（読者）：`Issue.leafReader`・`Issue.parentReader`・`Issue.reader` と、読者の問い（`Issue.Leaf.Reader.Question.*`・`Issue.Reader.Question.*`）
+- `Genre.lean`（文書の種類）：`Issue.leafGenre`・`Issue.parentGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`・`Issue.parentDocument_no_progress`
+- `Writer.lean`（書き手）：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`・`Issue.Leaf.Describes.fulfilled`・`Issue.Leaf.Describes.fulfills`
 
 ## 要求の Issue とリファクタリングの Issue
-
-費用を下げる仕事は、二つに分かれる。要求の PR は変更の周り（区域の中）を整え、リファクタリングは変更と関係ない場所まで含めて、区域のソースを組み替える（[リファクタリング](../Refactoring/refactoring.md)）。Issue は、どちらに応えるかで種類（`Issue.Kind`）が分かれる。
 
 | | 要求の Issue（`Issue.Kind.request`） | リファクタリングの Issue（`Issue.Kind.refactoring`） |
 | --- | --- | --- |
 | 持つもの | 変更要件（なぜを含む）と区域 | なぜ（区域の読む費用が高いこと）と区域 |
 | 縛り | 要件が成り立つ | 要件・振る舞い・ルールを変えない（`PullRequest.Keeps`、条件の段） |
-| 終わったか | 要件が成り立つ（`PullRequest.Resolves`、条件） | 縛りを守り、区域のソースの費用が変更前より大きくない（`PullRequest.Refactors`、費用は程度の段） |
+| 終わったか | 要件が成り立つ（`PullRequest.Resolves`、条件） | 縛りを守り、区域のソースの費用が変更前より大きくない（`PullRequest.Refactors`、程度） |
 
-- リファクタリングの Issue は、変更要件を持たない。目指すのは読む費用が下がることで、これは程度である。要件は成果物で成り立つかが決まる条件なので、費用を要件にすると程度に線を引くことになり、[規則の強さ](../../Discipline/discipline.md)と食い違う。また、要件・振る舞い・ルールのどれも変えないので、変更要件の中身がない。
-- リファクタリングの Issue の変更要件（`Issue.changeRequest`）は、何も変えない変更要件（`Artifact.ChangeRequest.keep`）として導く。何も提案せず（`Issue.proposed_of_refactoring`）、なぜだけを持つ。そのため、PR がリファクタリングの Issue を解決すること（`PullRequest.Resolves`）は、変えず、変更後の成果物が正しく、ルールに適合することになる（`PullRequest.resolves_iff_of_refactoring`）。縛りを破れば、理由を書いても解決しない（`PullRequest.not_resolves_of_not_keeps`）。振る舞いを変えたいなら、要求の Issue にする。
-- 終わったか（`PullRequest.Refactors`）は、解決に、区域のソースの費用（`Artifact.zoneSourceCost`）が作った時点より大きくないこと（`PullRequest.ZoneNoWorse`、`NoWorse`）を添えたもの。費用は開発者で決まるので、開発者を取る。程度には線を引かないので、リポジトリが Issue を解決済みとする判断（`Repository.Resolved`）には入れない。
-- ルールの変更は、リファクタリングに含めない。
-- 既定路線は、要求の Issue と同じ形（区域の外は作った時点のままで、区域の中でソースが最小）である。リファクタリングの Issue では、要件・振る舞い・ルールをそのまま、区域の中でソースが最小にしたものになる（[既定路線と逸脱](../Deviation/deviation.md)）。
+- リファクタリングの Issue は、変更要件を持たない。費用を要件にすると程度に線を引くことになり、[規則の強さ](../../Discipline/discipline.md)と食い違うためである。振る舞いを変えたいなら、要求の Issue にする（[リファクタリング](../Refactoring/refactoring.md)）。
+- Issue の理由は要求の価値を述べ、PR の既定路線を定める（[既定路線と逸脱](../Deviation/deviation.md)）。Issue の区域（`Issue.zone`、[成果物](../Artifact/artifact.md)）は、PR が整えてよい変更の周りを渡す。「範囲」は PR が引き受ける変更要件の意味で使うので、触れてよい場所は区域と呼ぶ。
 
-## 読者
+## 本文の書き方
 
-leaf の Issue の読者（`Issue.leafReader`）は、実装する人（PR の書き手。[開発者](../Developer/developer.md)）と、PR の承認者である。読者の役割は、二人の目的を持つ（`Issue.Leaf.Reader.implementerPurpose`・`Issue.Leaf.Reader.approverPurpose`）。親 Issue の読者は、下の「親 Issue の文書」で述べる。
+leaf の Issue の本文は、[情報伝達](../../Documentation/documentation.md)の考え方を当てはめた文書の種類（`Issue.leafGenre`）に従う。節は、なぜこの変更を求めるか・前提・変更要件・範囲の外の順に並べる。
 
-| 読者 | 問い |
-| --- | --- |
-| 実装する人 | 要するに、何を求めているのか（`Issue.Leaf.Reader.Question.summary`） |
-| 実装する人 | どうなれば満たしたと言えるのか（`Issue.Leaf.Reader.Question.done`） |
-| 実装する人 | どの設計ルールに従い、どれを変えるのか（`Issue.Leaf.Reader.Question.rules`） |
-| 実装する人 | なぜ求めるのか（`Issue.Leaf.Reader.Question.why`） |
-| 承認者 | Issueは何を求めているのか（`PullRequest.Approver.Question.requested`） |
-| 承認者 | どうなれば満たしたと言えるのか |
-| 承認者 | なぜ求めるのか |
-
-- 「どうなれば満たしたと言えるのか」は、実装する人には終わりの基準、承認者には判断の基準になる。
-- 「なぜ求めるのか」は、実装する人が範囲を変えるかを判断する拠り所であり、承認者が要求の価値を判断する拠り所でもある。
-- 承認者の「Issueは何を求めているのか」は、要件一つずつを問う。PR の承認者の問いと同じ問いなので、新しい話題を作らず、それを使う（言い直さない）。答えは Issue の要件一つずつ（`Issue.atoms`）で、PR の範囲の表（要件ごとに、引き受けた・引き受けなかった）の行になる（[PR](../PullRequest/pull-request.md)）。
-
-## 本文の形
-
-leaf の Issue の本文は、[情報伝達](../../Documentation/documentation.md)の考え方を leaf の Issue に当てはめ、文書の種類（`Issue.leafGenre`）として定める。節は、なぜこの変更を求めるか・前提・変更要件・範囲の外の順に並べる。前提と範囲の外は、ないこともあるので省いてよい。
-
-| 節 | 中身 | 答える問い |
-| --- | --- | --- |
-| なぜこの変更を求めるか | 困りごと（今どうなっていて、何が問題か） | なぜ求めるのか |
-| なぜこの変更を求めるか | どう解決するか（変更要件を満たせば、困りごとがどう解消するか） | なぜ求めるのか |
-| 前提（省いてよい） | 前提とする要件を提案する Issue の番号と、何が取り込まれていればよいか（`Issue.prerequisites`） | 何が先に取り込まれていなければならないか |
-| 変更要件 | 一文の要約 | 要するに、何を求めているのか |
-| 変更要件 | 要件の並び（一つずつ。`Issue.requirements`） | Issueは何を求めているのか・どうなれば満たしたと言えるのか |
-| 変更要件 | 従う設計ルールと、変える設計ルール | どの設計ルールに従い、どれを変えるのか |
-| 範囲の外（省いてよい） | この Issue では扱わないこと | どうなれば満たしたと言えるのか |
-
-- 要件は、一つずつ、満たされたかを判断できる形で、箇条書きで書く。
-- 要求が満たされたかは、振る舞いに置き換えずに、要求の言葉で書く。要求の中身が振る舞いであってもよい（「〇〇の動きを××にする」）。
-- どの振る舞いで満たすかの案があれば、要件とは分けて、任意のものとして書く。
-- 前提と範囲の外は、変更要件の節の中の段落でなく、節として持つ。見出しで見つけられ、どの働きの節かが見出しから分かるため。前提は、実装する人が始められるかを先に知れるよう、変更要件より前に置く。
-- 前提は、Issue を番号で参照するので箇条書きにする。PR の文書と同じく、番号で参照する節は、番号の中身が見えるように書く（`PullRequest.NumbersShown`）。前提の項目の頭に `#123` と書けば、題が展開されて中身が見える。
-- 「何が先に取り込まれていなければならないか」（`Issue.Leaf.Reader.Question.prerequisites`）は、前提とする要件がある Issue での、実装する人の問いである。前提がなければ問わないので、前提の節は省いてよい。読者の役割は、この分だけ Issue に依存する（`Issue.leafReader i`）。親 Issue の子の順番の、辺の理由にもなる。
-- Issue と PR で同じ語を使い、言い直さない（`Diction.NoRephrasing`）。
-- 種類に従うことは、[規則の強さ](../../Discipline/discipline.md)の程度の段にある。従わなくても受け入れの条件は破らず、読む費用（種類の費用 `Reader.genreCost`）が増える。種類の文体の決まり（言い直さない・番号の中身が見える）も、同じく程度の段にある。
-
-### Issue の文書の場合分け
-
-Issue の読者の役割（`Issue.reader`）と文書の種類（`Issue.genre`）は、leaf の Issue か親 Issue か（`Issue.Leaf`）で場合分けする。PR が、いつもの PR・親の PR・破棄の PR で場合分けする（`AnyPullRequest.genre`）のと並ぶ。
-
-| Issue | 読者の役割 | 文書の種類 |
-| --- | --- | --- |
-| leaf の Issue | `Issue.leafReader`（実装する人と承認者） | `Issue.leafGenre`（上の表） |
-| 親 Issue | `Issue.parentReader` | `Issue.parentGenre`（下の「親 Issue の文書」） |
-### 内容が leaf の Issue を表す
-
-leaf の Issue の書き手は Requestor である（[Requestor](../Requestor/requestor.md)）。書き手は、leaf の Issue の文書の種類に従い、伝えたいことだけを決める（`Issue.leafWriter`）。伝えたいことは、Issue から決まる。いつもの PR の内容が PR を表す（`PullRequest.Describes`）のと同じ形で、内容が leaf の Issue を表す（`Issue.Leaf.Describes`）を定める。
-
-| 読者が読まなければならない部分（`Issue.Leaf.parts`） | 答える問い |
-| --- | --- |
-| 一文の要約 | 要するに、何を求めているのか |
-| なぜ（変更要件の理由） | なぜ求めるのか |
-| 要件一つずつ（`Issue.atoms`） | Issueは何を求めているのか |
-| どうなれば満たしたと言えるか（要件の並びと、範囲の外） | どうなれば満たしたと言えるのか |
-| 従う設計ルールと、変える設計ルール | どの設計ルールに従い、どれを変えるのか |
-| 前提とする要件（あるときだけ） | 何が先に取り込まれていなければならないか |
-
-- 内容が leaf の Issue を表すとは、部分のそれぞれに、それを述べる事柄があり、どの事柄も、いずれかの部分を述べることである。事柄の話題は、それが述べる部分の話題である。
-- 前提の節は、種類では省いてよいが、前提とする要件があれば、Issue を表すことで述べなければならなくなる（`Issue.Leaf.Describes.prerequisites_mem`）。
-- PR の内容は、逸脱が開発者で決まるので、開発者を引数に取る。Issue の部分は書き手（Requestor）に依存しないので、引数に取らない。
-- 内容が親 Issue を表すことは、まだ定めていない。PR の側でも、親の PR と破棄の PR は内容が PR を表すことを持たないので、揃えるなら一緒に扱う。
-
-### 読者が目的を果たせる
-
-leaf の Issue を表す内容を理解したモデルは、leaf の Issue の読者の目的を果たせる（`Issue.Leaf.Describes.fulfilled`）。いつもの PR で、PR を表す内容を理解したモデルが承認者の目的を果たせる（`PullRequest.Describes.fulfilled`）のと同じ論証である。
-
-- 読者が必要とする話題は、どれも、読まなければならない部分の話題である（`Issue.Leaf.parts_cover`）。内容は部分ごとに述べる事柄を持つので、それを理解すれば、必要な話題を網羅する。
-- 実装する人には、何を作れば終わりかの基準（要件一つずつと範囲の外）が、承認者には、PR を承認するかの判断の基準が、どちらも「どうなれば満たしたと言えるのか」への答えとして届く。
-- 読者の役割が Issue の読者（`Issue.reader`）で、Issue が leaf なら、読み終えたモデルが内容を理解していれば、受け入れの条件の「目的を果たせる」が成り立つ（`Issue.Leaf.Describes.fulfills`）。
-- 定理は、詰め終わった（`Issue.Refined`）ことを仮定しない。問いに答える事柄が届くことは、詰め終わっていなくても言える。詰め終わっていれば、届いた基準で、要件が満たされたかを一つずつ判断できる。
-- 親 Issue の読者が目的を果たせることは、内容が親 Issue を表すことと一緒に、まだ定めていない。
+- 要件は、一つずつ、満たされたかを判断できる形で、箇条書きで書く。要求が満たされたかは、振る舞いに置き換えずに、要求の言葉で書く。どの振る舞いで満たすかの案があれば、要件とは分けて、任意のものとして書く。
+- 前提と範囲の外は、変更要件の節の中の段落でなく、節として持つ。前提は、実装する人が始められるかを先に知れるよう、変更要件より前に置く。
+- 承認者の「Issueは何を求めているのか」は、PR の承認者の問いと同じ問い（`PullRequest.Approver.Question.requested`）を使う。答えの要件一つずつは、PR の範囲の表の行になる（[PR](../PullRequest/pull-request.md)）。
+- Issue と PR で同じ語を使い、言い直さない。
 
 ## 詰め方
 
@@ -156,7 +77,7 @@ GitHub の Issue には、コメント欄がある。詰めていくやり取り
 
 ## 要件の構造
 
-要件は、構造を持つ。上の要件を下に分けていくと、どこかで、満たされたかを判断できる要件に行き着く。
+要件は、構造を持つ。上の要件を下に分けていくと、どこかで、満たされたかを判断できる要件に行き着く（[要件](../Requirement/requirement.md)）。
 
 ```
 〇〇を使いやすくする
@@ -170,6 +91,8 @@ GitHub の Issue には、コメント欄がある。詰めていくやり取り
 - 上の要件は、下の要件に分けたもので、下の要件がすべて成り立つときに成り立つ（すべてのかつ）。
 - 「要件一つ」と言うときは、葉の要件のことである。
 - 上の要件が満たされるかは、葉の命題がすべて成り立つかで決まる（`Issue.requirements_hold_of_atoms`）。理由が要るのは、「この分け方が、困りごとを言い表している」という部分だけで、これは承認者が判断する。
+
+理由が要るのは、「この分け方が、困りごとを言い表している」という部分だけで、これは承認者が判断する。
 
 ### 二つの検証
 
@@ -205,60 +128,11 @@ Issue は、親子に分かれることがある。要件の木のある節目�
 ```
 
 - 子 Issue のなぜは、親の要件と、この要件を満たせば親にどう効くか。
-- 子を持たない Issue を、leaf の Issue（`Issue.Leaf`）と呼ぶ。leaf の Issue は、葉の要件をいくつか束ねたもので、作業の単位になり、PR はこれに応える。
-- 親の要件一つずつが、どれも、いずれかの子の要件一つであるとき、子が親の要件を覆う（`Issue.Covered`）。覆っていれば、子の要件がすべて成り立つとき、親の要件もすべて成り立つ（`Issue.requirements_hold_of_children`）。
-
-### 順番と状態
-
-子の Issue には、どの順番でやるかがある。要件の木はすべてのかつで順番を持たないので、順番は木とは別のところ、作った時点の成果物から来る。ある子の PR は、別の子の要件が既に取り込まれた成果物でないと作れないことがある。
-
-| | 何か | 何で決まるか | 種類 |
-| --- | --- | --- | --- |
-| 先に済んでいなければならない（`Issue.Precedes`） | ある Issue が前提とする要件を、別の Issue が提案している | Issue どうしの要件 | 構造 |
-| 済んだ（`Issue.DoneAt`） | 提案する要件が、どれも成果物に取り込まれている | Issue と、今の成果物 | 状態 |
-| Blocked（`Issue.BlockedAt`） | 前提とする要件のどれかが、成果物にまだ取り込まれていない | Issue と、今の成果物 | 状態 |
-| 仕掛り可能（`Issue.StartableAt`） | 済んでおらず、leaf で、詰め終わっていて、Blocked でない | Issue と、今の成果物 | 状態 |
-
-- 順番は、Issue どうしに直接張らず、前提とする要件から導く。
-- 先に済んでいなければならない Issue の要件が、どれもまだ取り込まれていなければ、後の Issue は Blocked（`Issue.blockedAt_of_precedes`）。
-- 済んだ・Blocked・仕掛り可能は、成果物が変わる（PR がマージされる）たびに変わる。本文には書かず、導く。GitHub では、sub-issue の開閉と、blocked by の開いた相手の数がこれに当たる（縦の境界、[このモデルと GitHub](../GitHub/github.md)）。
-- 仕掛り可能な仕事も、並行して進められるかも、書かなくても Blocked から分かる。
-- なぜだけの Issue は、何を作ればよいかが決まっていないので、仕掛り可能ではない。詰めるか、分解する（[Requestor](../Requestor/requestor.md)）。
-
-### 良い親 Issue
-
-親は、要件の分け方と段取りを持つ。良い親 Issue（`Issue.HealthyAt`）は、次を満たす。
-
-| 条件 | 中身 |
-| --- | --- |
-| 分け方 | 子が親の要件を覆う（`Issue.Covered`） |
-| 段取り | 子の順番が、子の前提とする要件から導ける（`Issue.Precedes`） |
-| 進められる | 済んでいない子があれば、その中に Blocked でない子がある（`Issue.ProgressingAt`） |
-
-- 子の順番に循環がなく（`Issue.Acyclic`）、前提が閉じていれば（`Issue.PrerequisitesClosed`：どの子の前提も、成果物にあるか、子のどれかが提案している）、進められる（`Issue.progressingAt_of_acyclic`）。Blocked な子は、まだ済んでいない前の子を持つので、順番をさかのぼると、循環がないかぎり、Blocked でない子に行き着く。
-- 循環があれば、互いに前提にしているので、一つの Issue に束ねるべきだった。前提が閉じていなければ、親の外の Issue を待つ子がいる。
-- 良い親 Issue で、子がどれも詰め終わった leaf なら、済んでいない子があるかぎり、仕掛り可能な子がある（`Issue.HealthyAt.exists_startable`）。
-- 良い親 Issue であることは、一度満たせば終わりではない。子の PR のマージ、範囲を変えた PR（引き受けなかった要件の行き先がなくなる）、Issue の書き換えのたびに確かめ、崩れていれば構造を直す。これは [Requestor](../Requestor/requestor.md) の務めである。
-- 段取りは、本文で分かりやすく示す。ただし、図は構造だけを示し、済んだか・Blocked かは書かない。状態を本文に書くと、二か所に書くことになり、どちらかが古くなる（下の「親 Issue の文書」）。
-- 順番の辺の理由（どの要件が前提か）は、子の本文に「前提」として書く。
-- 親 Issue は、子の PR を親のブランチに集め、親の PR で振り返ってから main に入れる。親のブランチを持たないのは逸脱である（[リポジトリ](../Repository/repository.md)・[PR](../PullRequest/pull-request.md)）。親の PR は、子と承認された PR の表と、子の要件を外さない衝突の解消を持ち、それが親の要件が満たされたことの証明になる。
-
-### 親 Issue の文書
-
-親 Issue の本文は、[情報伝達](../../Documentation/documentation.md)の考え方を親 Issue に当てはめ、読者の役割と文書の種類として定める。
-
-| 読者の問い | 答える働き |
-| --- | --- |
-| なぜこの親 Issue があるのか | なぜこの変更を求めるか |
-| 子の Issue は、それぞれ何を引き受けるか | 変更要件 |
-| この分け方で、なぜが解消すると言えるか | 変更要件 |
-| 何が何を待っているか | 子の順番 |
-| この親 Issue で扱わないことは何か | 範囲の外（省いてよい） |
-
-- 読者（`Issue.parentReader`）は、次に取りかかる子を選ぶ人、進み具合を見る人、親の PR の承認者。
-- 「今、どの子を始められるか」も読者の問いだが、状態なので、文書は答えない。読者は、子の順番（構造）と、リポジトリの状態（GitHub の sub-issue の開閉と blocked by）から導く（`Issue.StartableAt`）。
-- 文書の種類（`Issue.parentGenre`）は、なぜ・変更要件・子の順番・範囲の外の順に並べる。変更要件は、子を番号で参照するので箇条書きにし、合わせると親の要件になることを示す。子の順番は、図（Mermaid など）で構造だけを示す（`Issue.Diagrammed`）。
-- どの節にも、状態（チェックリストの [x] など。`Issue.StatesProgress`）を書かない。種類に従う親 Issue の文書は、どの節にも状態を書かない（`Issue.parentDocument_no_progress`）。
+- 順番は、Issue どうしに直接張らず、前提とする要件から導く。済んだ・Blocked・仕掛り可能は、成果物が変わるたびに変わるので、本文には書かず、導く。GitHub では、sub-issue の開閉と blocked by がこれに当たる（[このモデルと GitHub](../GitHub/github.md)）。
+- 子の順番に循環があれば、互いに前提にしているので、一つの Issue に束ねるべきだった。
+- 良い親 Issue であることは、一度満たせば終わりではない。PR のマージや Issue の書き換えのたびに確かめ、崩れていれば構造を直す。これは [Requestor](../Requestor/requestor.md) の務めである。
+- 親 Issue の本文では、子の順番を図（Mermaid など）で構造だけを示し、済んだか・Blocked かは書かない。状態を本文に書くと、二か所に書くことになり、どちらかが古くなる。
+- 親 Issue は、子の PR を親のブランチに集め、親の PR で振り返ってから main に入れる（[リポジトリ](../Repository/repository.md)・[PR](../PullRequest/pull-request.md)）。
 
 ### 束ね方
 
@@ -300,3 +174,7 @@ leaf の Issue は、読者（PR を作る人と承認する人）にとって�
 
 - こうした Issue の要件は、使う人から見た振る舞いを持たず、「ルールに適合する」「振る舞いを変えない」といった命題になる。実動作での検証は、ビルドや CI になる。
 - なぜの節には、困りごとの代わりに、どの認知コストがどう下がるかを書く。承認者は、それが外れてよい理由として妥当かを判断する。
+
+## まだ定めていないこと
+
+内容が親 Issue を表すことと、親 Issue の読者が目的を果たせることは、まだ定めていない。PR の側でも、親の PR と破棄の PR は内容が PR を表すことを持たないので、揃えるなら一緒に扱う。
