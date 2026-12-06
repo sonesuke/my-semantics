@@ -1,10 +1,12 @@
 import Knowledge.Development.Artifact.Model
+import Knowledge.Development.Verification.Model
+import Knowledge.DomainModeling.Model
 
 /-! # Issueのモデル -/
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Justification)
+open Knowledge.Discipline (Justification Admits)
 
 /-- Issue の種類。要求の Issue は、変更要件を持つ。リファクタリングの Issue は、なぜ（区域の読む費用が高いこと）だけを持ち、
 変更要件を持たない。リファクタリングが目指すのは読む費用が下がることで、これは程度なので、要件（条件）にすると程度に線を引くことになる。
@@ -22,6 +24,7 @@ structure Issue where
   prerequisites : List Requirement        -- 前提とする要件
   children : List Issue                   -- 子の Issue
   zone : InformationArchitecture.Map.Zone           -- 区域（触れてよい場所）
+  formReason : Option Justification := none       -- 良い Issue の形から外れてよい理由（`Issue.FormJustified`）
 
 /-- Issue の変更要件。要求の Issue なら、持っている変更要件。リファクタリングの Issue なら、何も変えない変更要件
 （`Artifact.ChangeRequest.keep`）で、なぜだけを持つ。リファクタリングの縛り（要件・振る舞い・ルールを変えない）は、
@@ -154,5 +157,35 @@ theorem Issue.HealthyAt.exists_startable {i : Issue} {a : Artifact} (h : i.Healt
     (hu : ∃ c ∈ i.children, ¬c.DoneAt a) : ∃ c ∈ i.children, c.StartableAt a := by
   obtain ⟨c, hc, hd, hb⟩ := h.2 hu
   exact ⟨c, hc, hd, hl c hc, hr c hc, hb⟩
+
+/-! ## 良い Issue の形
+
+要求の Issue は、使う人から見た要求の言葉で要件を書き（縦に分ける）、一通りの実動作確認で確かめられる単位に束ねる。
+これが良い Issue の既定の形で、PR が既定路線から外れるのに理由が要るのと同じく、Issue がこの形から外れるにも理由が要る
+（逸脱＋理由の段）。外れてよい理由の代表は、設計ルールの変更や共通の土台のように、開発者たちの読む費用を下げることである。
+リファクタリングの Issue は要件を持たない別の種類なので、この形を問わない。 -/
+
+/-- 要求の言葉で書いている。要件一つずつの語が、どれも上のコンテキスト `upper`（要求の言葉）の語である。
+層で横に分けると、要件が内部の振る舞いの言葉になり、満たしても困りごとがどう解消するかが見えない。 -/
+def Issue.RequestWorded (upper : Knowledge.DomainModeling.Context) (i : Issue) : Prop :=
+  ∀ p ∈ i.atoms, ∀ w ∈ p.words, w ∈ upper.words
+
+/-- 束ねている。一つの実動作の証拠の並びで、要件一つずつがどれも確かめられる。実動作で一緒に確かめる単位が、そのまま
+leaf の Issue の単位になる。PR を作る人には一度に作れ、承認する人には検証の表が短い。 -/
+def Issue.Bundled (i : Issue) : Prop :=
+  ∃ es : List Evidence, ∀ p ∈ i.atoms, Evidence.Exercises es p
+
+/-- 良い Issue の形。要求の言葉で書き、束ねている。 -/
+def Issue.GoodForm (upper : Knowledge.DomainModeling.Context) (i : Issue) : Prop :=
+  i.RequestWorded upper ∧ i.Bundled
+
+/-- 形について理由を持つ。リファクタリングの Issue でなければ、良い Issue の形を満たすか、外れてよい理由を持つ（逸脱の段）。 -/
+def Issue.FormJustified (upper : Knowledge.DomainModeling.Context) (i : Issue) : Prop :=
+  i.Refactoring ∨ Admits (i.GoodForm upper) (i.formReason = some ·)
+
+/-- 良い Issue の形を満たす要求の Issue は、理由なしで形について理由を持つ。 -/
+theorem Issue.formJustified_of_goodForm {upper : Knowledge.DomainModeling.Context} {i : Issue} (h : i.GoodForm upper) :
+    i.FormJustified upper :=
+  .inr (.inl h)
 
 end Knowledge.Development

@@ -16,7 +16,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 `Model.lean` に、次の順で置いている。
 
-- 証拠と確かめた：`Evidence`・`Evidence.Observed`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`
+- 証拠と確かめた：`Evidence`・`Evidence.Observed`・`Evidence.Exercises`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`
 - 検証：`Verification`・`Verification.uncovered`
 - 定理：`Coverage.holds_of_justification_none`・`Coverage.justification_none_of_justifications_nil`・`Verification.realizes_of_uncovered_nil`
 

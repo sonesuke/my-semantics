@@ -14,7 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Proposition`・`Proposition.Formal`・`Requirement`・`Requirement.atoms`
+- `Model.lean`：`Proposition`・`Proposition.Formal`・`Proposition.words`・`Requirement`・`Requirement.atoms`
 - 要件が成果物で成り立つか（`Proposition.Holds`・`Requirement.Holds`）は、成果物について言うので、[成果物](../Artifact/artifact.md)の `Model.lean` に置く。
 
 ## 要件の状態と置き場所
