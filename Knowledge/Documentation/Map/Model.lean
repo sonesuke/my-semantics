@@ -186,10 +186,13 @@ theorem Searcher.searchCost_of_along (s : Searcher F) {m t : Map F} {p : List St
 /-! ## よく地図になっている節
 
 名前が下を言っていないディレクトリは、探す人（人も機械も）に、区域を絞らせない。絞れなければ、探す費用は全体を探す費用に近づく。
+よく地図になっていることには、内部の側（名前が一段下を要約している）と、外部の側（兄弟で説明できる、`Map.UsesSeen`）がある。
 よく地図になっていることは、よく構造化されていること（`Block.WellStructured`）と似た形の、別の性質である。
 ルールではなく程度の問題で、外れても理由は要らない。その程度は、探す費用の差として表れる。 -/
 
-/-- よく地図になっている。名前が一段下を要約している。ルールは少ないほうがよいので、この一つだけにする。
+/-- よく地図になっている（内部の側）。名前が一段下を要約している。節の内部の振る舞いは、構成要素（一段下）で説明できる。
+外部の振る舞いを兄弟で説明できること（`Map.UsesSeen`）は、節どうしの「使う」関係を要るので、地図全体の性質として別に置く。
+ルールは少ないほうがよいので、この二つだけにする。
 節は中身も読ませるかも持たないので、よく構造化されていることの「読ませるかが読み取れる」に当たるものはない。 -/
 def WellMapped (m : Map F) : Prop :=
   m.Summarizes
@@ -239,7 +242,8 @@ theorem Searcher.zoneCost_le_of_select (s : Searcher F) {m t : Map F} {p : List 
 /-! ## 見落とさないこと
 
 名前の言うことに当たるものが、すべてその区域にあること（絞っても見落とさないこと）は、事実をどこに置くかの問題で、SSoT の側で扱う。
-ここでは定めず、仮定として置く。 -/
+ここでは定めず、仮定として置く。外部の振る舞いを兄弟で説明できること（`Map.UsesSeen`）は、事実ではなく、ファイルがどこを使うかを問う。
+見落とさないことが名前で探しているものを見落とさないのに対し、こちらは節を理解するのに要るものを見落とさない。 -/
 
 /-- `Says n q` は「名前 `n` が、探しているもの `q` を言う」（名前を見て、`q` がその区域にありそうだと分かる）。 -/
 opaque Says {Q : Type} : String → Q → Prop
@@ -420,6 +424,173 @@ theorem Zone.SameOutside.symm {z : Zone} {m m' : Map F} (h : z.SameOutside m m')
 theorem Zone.SameOutside.trans {z : Zone} {m₁ m₂ m₃ : Map F} (h₁ : z.SameOutside m₁ m₂)
     (h₂ : z.SameOutside m₂ m₃) : z.SameOutside m₁ m₃ :=
   Eq.trans h₁ h₂
+
+/-! ## 外部の振る舞い
+
+節の内部の振る舞いは、構成要素（一段下）で説明できる。名前が一段下を要約していること（`Map.Summarizes`）は、こちらを問う。
+節の外部の振る舞いは、兄弟（祖先の兄弟を含む）で説明できる。兄弟について使ってよいのは、その節の表までで、兄弟の内部には手を入れない。
+兄弟は、根からその節まで下りる途中で、各段に見る節である。区域を絞るときに名前を見る節と同じなので、外部の振る舞いを説明するのに
+要るものは、区域を絞る途中で、もう名前を見ている。横断的なものを、使う側がみな兄弟になる段まで持ち上げることも、ここから導ける。 -/
+
+/-- 名前の道 `p` をたどる途中で、各段に見る節。各段の下の節の並び（選んだ節と、その兄弟）を、上から順に並べる。
+道がたどれなくなった段より下は見ない。 -/
+def seen : Map F → List String → List (Map F)
+  | dir _ ms, n :: p =>
+    ms ++
+      match h : child? ms n with
+      | some c =>
+        have : sizeOf c < 1 + sizeOf ms := by
+          have := List.sizeOf_lt_of_mem (mem_of_child? h); omega
+        seen c p
+      | none => []
+  | _, _ => []
+
+/-- 区域を絞る費用は、各段に見る節の名前を見る費用の和である。外部の振る舞いを説明する兄弟の名前は、区域を絞る途中で、もう見ている。 -/
+theorem Searcher.narrowCost_eq_namesCost_seen (s : Searcher F) :
+    ∀ (m : Map F) (p : List String), s.narrowCost m p = s.namesCost (m.seen p)
+  | Map.file _ _, [] => by simp [Searcher.narrowCost, seen, Searcher.namesCost]
+  | Map.dir _ _, [] => by simp [Searcher.narrowCost, seen, Searcher.namesCost]
+  | Map.file _ _, _ :: _ => by simp [Searcher.narrowCost, seen, Searcher.namesCost]
+  | Map.dir d ms, n :: p => by
+    rw [Searcher.narrowCost, seen]
+    split
+    · rename_i c hc
+      have := List.sizeOf_lt_of_mem (mem_of_child? hc)
+      rw [s.narrowCost_eq_namesCost_seen c p]
+      simp [Searcher.namesCost, List.map_append, List.sum_append]
+    · simp [Searcher.namesCost]
+termination_by m => sizeOf m
+decreasing_by simp_wf; omega
+
+/-- 名前の道 `p` で選んだ節 `t` から、さらに道 `y` をたどるとき、各段に見る節は、`p` の途中で見る節と、`t` から `y` の途中で見る節である。 -/
+theorem seen_append {m t : Map F} {p : List String} (ht : m.select p = some t) (y : List String) :
+    m.seen (p ++ y) = m.seen p ++ t.seen y := by
+  induction p generalizing m with
+  | nil => simp [select] at ht; subst ht; cases m <;> simp [seen]
+  | cons n p ih =>
+    cases m with
+    | file _ _ => simp [select] at ht
+    | dir d ms =>
+      rw [select] at ht
+      split at ht
+      · rename_i c hc
+        have hct : c.select p = some t := ht
+        simp only [List.cons_append, seen]
+        split
+        · rename_i c' hc'
+          rw [hc] at hc'; cases hc'
+          rw [ih hct, List.append_assoc]
+        · rename_i hn; rw [hc] at hn; cases hn
+      · simp at ht
+
+/-- 節の表。節の外から使ってよいファイル。ファイルなら自分一つ。ディレクトリなら、すぐ下のファイルのうち、表と定めたもの（`fc`）。
+表と定めるファイルは、使う側が決める（このリポジトリでは、フォルダの `Model.lean` と説明の md）。
+ディレクトリの表をすぐ下のファイルに限るのは、表が下の節の内部を見せないようにするため。 -/
+def face (fc : F → Bool) : Map F → List F
+  | file _ f => [f]
+  | dir _ ms => ms.filterMap fun
+    | file _ f => if fc f then some f else none
+    | dir _ _ => none
+
+/-- 節の表は、その節の区域のファイルである。 -/
+theorem mem_files_of_mem_face {fc : F → Bool} {m : Map F} {f : F} (hf : f ∈ m.face fc) : f ∈ m.files := by
+  cases m with
+  | file _ _ => simpa [face, files] using hf
+  | dir n ms =>
+    simp only [face, List.mem_filterMap] at hf
+    obtain ⟨c, hc, hcf⟩ := hf
+    cases c with
+    | file _ g =>
+      have : g = f := by by_cases h : fc g <;> simp_all
+      subst this
+      exact files_subset_of_mem (m := dir n ms) (c := file _ g) hc g (by simp [files])
+    | dir _ _ => simp at hcf
+
+/-- 名前の道をたどる途中で各段に見る節の区域は、もとの節の区域に含まれる。 -/
+theorem files_subset_of_mem_seen {t c : Map F} {y : List String} (hc : c ∈ t.seen y) :
+    ∀ f ∈ c.files, f ∈ t.files := by
+  induction y generalizing t with
+  | nil => cases t <;> simp [seen] at hc
+  | cons n y ih =>
+    cases t with
+    | file _ _ => simp [seen] at hc
+    | dir d ms =>
+      simp only [seen] at hc
+      rcases List.mem_append.mp hc with hc | hc
+      · exact files_subset_of_mem (m := dir d ms) hc
+      · split at hc
+        · rename_i c' hc'
+          intro f hf
+          exact files_subset_of_mem (m := dir d ms) (mem_of_child? hc') f (ih hc f hf)
+        · simp at hc
+
+/-- 名前の道 `p` の途中で各段に見る節の表を、上から順に並べたもの。 -/
+def seenFaces (fc : F → Bool) (m : Map F) (p : List String) : List F :=
+  (m.seen p).flatMap (face fc)
+
+/-- 外部の振る舞いを兄弟で説明できる。どのファイルも、使う先（`uses`）は、根からそのファイルまで下りる途中で各段に見た節の表である。
+自分の区域の中の節も途中で見るので、自分の区域の中を使うことも、ここに入る。ただし、区域の中でも、各段の兄弟の内部には手を入れない。
+ルールは少ないほうがよいので、内部の側（`Map.WellMapped`）と合わせて二つだけにする。 -/
+def UsesSeen (fc : F → Bool) (uses : F → List F) (m : Map F) : Prop :=
+  ∀ x ∈ m.leaves, ∀ g ∈ uses x.2, g ∈ m.seenFaces fc x.1
+
+/-- 外部の振る舞いを兄弟で説明できる地図で、名前の道 `p` で選んだ節 `t` の区域のファイルが使う先は、
+`t` の区域の中か、`p` の途中で各段に見た節の表である。節を理解するのに要るものは、根からその節まで下りる途中で
+各段に見た兄弟と、その節の区域の中にすべてある。 -/
+theorem UsesSeen.mem_of_select {fc : F → Bool} {uses : F → List F} {m t : Map F} {p : List String}
+    (h : m.UsesSeen fc uses) (ht : m.select p = some t) :
+    ∀ f ∈ t.files, ∀ g ∈ uses f, g ∈ t.files ∨ g ∈ m.seenFaces fc p := by
+  intro f hf g hg
+  rw [← leaves_map_snd] at hf
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hf
+  have := h _ (mem_leaves_of_select ht x hx) g hg
+  simp only [seenFaces, seen_append ht, List.flatMap_append, List.mem_append] at this
+  rcases this with hp | hy
+  · exact Or.inr hp
+  · obtain ⟨c, hc, hgc⟩ := List.mem_flatMap.mp hy
+    exact Or.inl (files_subset_of_mem_seen hc g (mem_files_of_mem_face hgc))
+
+open Classical in
+/-- 使う先を見つける費用。選んだ節 `t` の区域の中なら、もう探しているので要らない。各段に見た節の表なら、名前をもう見ているので、
+そのファイルの中を探すだけで済む。どちらでもなければ、名前で絞れず、地図全体を探す。 -/
+noncomputable def Searcher.findCost (s : Searcher F) (fc : F → Bool) (m t : Map F) (p : List String) (g : F) : Nat :=
+  if g ∈ t.files then 0 else if g ∈ m.seenFaces fc p then s.file g else s.zoneCost m
+
+/-- 節を理解する費用。区域を絞り、選んだ節 `t` の区域の中を探し、区域のファイルが使う先を見つける。 -/
+noncomputable def Searcher.understandCost (s : Searcher F) (fc : F → Bool) (uses : F → List F) (m t : Map F)
+    (p : List String) : Nat :=
+  s.narrowCost m p + s.zoneCost t + ((t.files.flatMap uses).map (s.findCost fc m t p)).sum
+
+private theorem sum_map_le {α : Type} {l : List α} {f g : α → Nat} (h : ∀ x ∈ l, f x ≤ g x) :
+    (l.map f).sum ≤ (l.map g).sum := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    simp only [List.map_cons, List.sum_cons]
+    exact Nat.add_le_add (h x (by simp)) (ih fun y hy => h y (by simp [hy]))
+
+/-- 外部の振る舞いを兄弟で説明できる地図では、節を理解する費用は、区域を絞る費用と、選んだ節の区域の中を探す費用と、
+使う先のファイルの中を探す費用の和を超えない。使う先を探すのに、名前をさらに見ることも、地図全体を探すこともない。 -/
+theorem Searcher.understandCost_of_usesSeen (s : Searcher F) {fc : F → Bool} {uses : F → List F} {m t : Map F}
+    {p : List String} (h : m.UsesSeen fc uses) (ht : m.select p = some t) :
+    s.understandCost fc uses m t p ≤ s.narrowCost m p + s.zoneCost t + ((t.files.flatMap uses).map s.file).sum := by
+  apply Nat.add_le_add_left
+  apply sum_map_le
+  intro g hg
+  obtain ⟨f, hf, hgf⟩ := List.mem_flatMap.mp hg
+  unfold Searcher.findCost
+  rcases h.mem_of_select ht f hf g hgf with hin | hface
+  · simp [hin]
+  · by_cases hin : g ∈ t.files
+    · simp [hin]
+    · simp [hin, hface]
+
+open Classical in
+/-- 使う先が、選んだ節の区域の外にあり、各段に見た節の表でもなければ（外部の振る舞いを兄弟で説明できなければ）、
+名前で絞れず、地図全体を探す。 -/
+theorem Searcher.findCost_of_not_seen (s : Searcher F) {fc : F → Bool} {m t : Map F} {p : List String} {g : F}
+    (hin : g ∉ t.files) (hface : g ∉ m.seenFaces fc p) : s.findCost fc m t p g = s.zoneCost m := by
+  simp [Searcher.findCost, hin, hface]
 
 end Map
 

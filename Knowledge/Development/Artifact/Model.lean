@@ -234,11 +234,19 @@ def Artifact.WellStructured (a : Artifact) : Prop :=
 
 よく地図になっていることも、成果物が満たすべき性質で、よく構造化されていることと同じく程度の問題である。外れても理由は要らず、
 その程度は探す費用の差として表れる（`Map.Searcher.searchCost_of_wellMapped`）。誰が探すかによらず成果物を見れば決まるので、
-成果物の性質として置く。ファイルまでは探す費用が、ファイルの中は読む費用が効き、両者はファイルでつながる。 -/
+成果物の性質として置く。ファイルまでは探す費用が、ファイルの中は読む費用が効き、両者はファイルでつながる。
+外部の側（`Map.UsesSeen`）は、置き場所どうしの「使う」関係と、どの置き場所がフォルダの表かを要る。どちらも成果物を見れば決まる。 -/
 
-/-- よく地図になっている。断面の地図のどの節も、よく地図になっている（`Map.WellMapped`）。 -/
+/-- `l.uses` は「置き場所 `l` が、説明に使う置き場所」。Lean の import は、その実現の一つ。 -/
+opaque Place.uses : Place → List Place
+
+/-- 置き場所が、フォルダの表か。フォルダの `Model.lean` と説明の md を、そのフォルダの表とする（`Map.face`）。 -/
+opaque Place.face : Place → Bool
+
+/-- よく地図になっている。断面の地図のどの節も、内部の振る舞いを構成要素で説明でき（`Map.WellMapped`）、
+どの置き場所も、外部の振る舞いを兄弟で説明できる（`Map.UsesSeen`）。 -/
 def Artifact.WellMapped (a : Artifact) : Prop :=
-  Map.Everywhere Map.WellMapped a.map
+  Map.Everywhere Map.WellMapped a.map ∧ a.map.UsesSeen Place.face Place.uses
 
 /-! ## 区域
 
