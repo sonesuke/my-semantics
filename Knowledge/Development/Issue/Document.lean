@@ -1,5 +1,5 @@
 import Knowledge.Development.Issue.Model
-import Knowledge.Development.PullRequest.Genre
+import Knowledge.Development.PullRequest.Model
 
 /-! # Issue の文書
 

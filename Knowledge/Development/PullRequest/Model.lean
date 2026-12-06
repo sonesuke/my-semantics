@@ -9,6 +9,7 @@ PRは、足りない部分を書いていなければ作れない。レビュー
 namespace Knowledge.Development
 
 open Knowledge.Discipline (Justification Admits Accepts)
+open Knowledge.Documentation (Topic Diction Style)
 
 /-! ## CI -/
 
@@ -223,6 +224,31 @@ opaque PullRequest.Approval : PullRequest → Type
 
 /-- 承認されたPR -/
 abbrev PullRequest.Approved := (p : PullRequest) × PullRequest.Approval p
+
+/-! ## Issue の文書と共有する部品
+
+Issue の文書は、PR の文書の部品を借りる。PR の文書の承認者（`Approver.lean`）と種類（`Genre.lean`）を引き込まずに使えるよう、表に置く。 -/
+
+/-- 承認者の問い：Issueは何を求めているのか（Issueの要件一つずつ `Issue.atoms`）。Issue の読者の問いでもある。 -/
+def PullRequest.Approver.Question.requested : Topic := ⟨"Issueは何を求めているのか"⟩
+
+/-- 番号で参照する。PRやIssueを `#123` のように番号で参照する言葉遣い。番号はリンクになる。
+GitHubは、箇条書きの中の `#123` を、文の途中でも題に展開する。地の文と表の中の `#123` と、明示のリンク `[#123](URL)` は展開しない。
+GitHubの上で書くPRの文書に固有の言葉遣いなので、文書の知識（Documentation）の側には置かない。 -/
+opaque PullRequest.ReferencesByNumber : Diction → Prop
+
+/-- 展開を使い分ける。箇条書きの中で、題を見せたい番号だけを `#123` と書いて展開させ、
+文の途中で触れる番号は明示のリンク `[#123](URL)` にして展開させない言葉遣い。文の途中で題が展開されると、文が読めなくなるため。 -/
+opaque PullRequest.ChoosesExpansion : Diction → Prop
+
+/-- 番号に中身を添える。展開されない番号（表・地の文・明示のリンク）の横に、言葉で中身を書く言葉遣い。 -/
+opaque PullRequest.AnnotatesNumbers : Diction → Prop
+
+/-- 番号の中身が見える。番号で参照する節は、箇条書きで展開を使い分けるか、番号に中身を添える。
+展開された題か、添えた言葉で、読者は番号が何を指すかを、リンクをたどらずに知る。 -/
+def PullRequest.NumbersShown (s : Style) : Prop :=
+  PullRequest.ReferencesByNumber s.diction →
+    (s.format.Bulleted ∧ PullRequest.ChoosesExpansion s.diction) ∨ PullRequest.AnnotatesNumbers s.diction
 
 /-! ## 破棄の PR
 
