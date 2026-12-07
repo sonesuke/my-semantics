@@ -23,7 +23,7 @@ PR（`PullRequest`）は、[Issue](../Issue/issue.md) が伝える [Task](../Tas
 
 - `Model.lean`（PR そのもの）
   - 本文の部品：`PullRequest.CI`・`PullRequest.Scope`・`PullRequest.BranchDeviation`・`PullRequest.CopyDeviation`・`PullRequest.Body.OutOfZone`
-  - 本文と PR：`PullRequest.Body`・`PullRequest.Summary`・`PullRequest`・`PullRequest.task`・`PullRequest.result`・`PullRequest.Rescoped`・`PullRequest.OutOfZone`・`PullRequest.Delivers`・`PullRequest.Resolves`・`PullRequest.Keeps`
+  - 本文と PR：`PullRequest.Body`・`PullRequest.Summary`・`PullRequest`・`PullRequest.task`・`PullRequest.result`・`PullRequest.Rescoped`・`PullRequest.OutOfZone`・`PullRequest.Delivers`・`PullRequest.Resolves`・`PullRequest.Resolves.requirements_eq`・`PullRequest.Keeps`
   - 範囲と Issue の要件一つずつ：`PullRequest.scopeAtoms`・`PullRequest.coveredAtoms`・`PullRequest.uncoveredAtoms`・`PullRequest.addedAtoms`・`PullRequest.Proposal`・`PullRequest.Approval`
   - 既定路線と逸脱：`PullRequest.change`・`PullRequest.DefaultMinimalSource`・`PullRequest.EstimateAccurate`・`PullRequest.OverEstimate`・`PullRequest.cost_le_default`・`PullRequest.deviations`
   - Issue の文書と共有する部品：`PullRequest.Approver.Question.requested`・`PullRequest.NumbersShown`

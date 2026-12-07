@@ -566,6 +566,16 @@ def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
     constraints := cr.constraints a.constraints
     ruleBasis := cr.ruleBasis a.ruleBasis }
 
+/-- 変更要件を、仕様に当てたもの。 -/
+def Artifact.ChangeRequest.applySpec (cr : Artifact.ChangeRequest) (s : Artifact.Spec) : Artifact.Spec :=
+  ⟨cr.requirements s.requirements, cr.behaviors s.behaviors, cr.rules s.rules, cr.needs s.needs,
+    cr.derivedFrom s.derivedFrom, cr.constraints s.constraints, cr.ruleBasis s.ruleBasis⟩
+
+/-- 変更要件を当てた成果物の仕様は、変更要件を仕様に当てたもの。 -/
+theorem Artifact.ChangeRequest.spec_apply (cr : Artifact.ChangeRequest) (a : Artifact) (fs : Artifact.Files) :
+    (cr.apply a fs).spec = cr.applySpec a.spec :=
+  rfl
+
 /-- 何も変えない変更要件。何も提案せず、仕様をそのままにする。理由 `j` だけを持つ。 -/
 def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest where
   proposed := []
@@ -578,6 +588,11 @@ def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest whe
   constraints := id
   ruleBasis := id
   justification := j
+
+/-- 何も変えない変更要件は、仕様をそのままにする。 -/
+theorem Artifact.ChangeRequest.applySpec_keep (j : Justification) (s : Artifact.Spec) :
+    (Artifact.ChangeRequest.keep j).applySpec s = s :=
+  rfl
 
 /-- 変更要件を当てた成果物は、提案した要件を、取り込まれた要件として持つ。 -/
 theorem Artifact.ChangeRequest.proposed_mem_apply (cr : Artifact.ChangeRequest) (a : Artifact)
