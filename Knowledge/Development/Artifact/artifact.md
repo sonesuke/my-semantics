@@ -20,8 +20,9 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - それ以外のファイル：`Config`・`Media`・`Other`
 - 成果物：`Behavior`・`Rule`・`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.spec_eq_iff`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
 - 置き場所と事実：`Fact`・`Place.Has`・`Artifact.mem_places`
+- 抽象度：`Fact.level`・`Place.level`・`Artifact.Leveled`・`Artifact.Leveled.not_has_of_level_ne`・`Artifact.Leveled.document_source`
 - 正しさと適合：`Proposition.Holds`・`Requirement.Holds`・`Artifact.Correct`・`Artifact.Conforms`
-- SSoT：`Place.DerivedFrom`・`Artifact.ChecksMatch`・`Place.Cites`・`Artifact.SyncedCopy`・`Artifact.JustifiedCopy`・`Artifact.SingleSource`
+- SSoT：`Place.DerivedFrom`・`Artifact.ChecksMatch`・`Place.Cites`・`Artifact.SyncedCopy`・`Artifact.JustifiedCopy`・`Artifact.SingleSource`・`Artifact.singleSource_iff_of_leveled`
 - よく構造化されていること：`Artifact.WellStructured`・`Artifact.DocumentsGuide`・`Artifact.documents_wellStructured`
 - よく地図になっていること：`Artifact.placeAt`・`Artifact.pathOf`・`Artifact.uses`・`Place.kebab`・`Place.face`・`Artifact.WellMapped`
 - 区域：`Artifact.zonePlaces`・`Artifact.SameOutside`・`Artifact.zoneSources`・`Artifact.outsideSources` など
@@ -48,6 +49,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 - フォルダの表（`Place.face`）は、`index.md`（OKF の仕様が入口と定める）と、フォルダの `Model.lean` と説明の md（このリポジトリの決まり）である。
 - 使う（`Artifact.uses`）は、成果物が持つ参照の道（`Artifact.refs`）を地図で引いて求める。参照には Lean の import と md の `sources` が入り、md のリンクは入らない。
+- 要件や設計ルールを書いたドキュメントと、それを実現するソースは、抽象度が違う。二つがずれても写しのずれではなく、要件が成り立たない（正しさ）か、ルールに従っていない（適合）かの問題になる。SSoT が問題になるのは、ドキュメントがソースの抽象度まで降りて言い直したときである。
 - 説明の md は Lean の正本の読み物で、Lean の定義を言い直さない（`README.md` の「知識の書き方」）。言い直すと、手で書いた写しになり、SSoT に反する。
 
 ## ほかとのつながり
