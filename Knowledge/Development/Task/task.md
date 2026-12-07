@@ -17,8 +17,8 @@ generated: { by: "openai/codex", at: "2026-12-06T00:00:00Z" }
 ## Lean で読むもの
 
 - 作業の単位と計画：`Task`・`Task.Kind`・`Task.Plan`・`Task.changeRequest`・`Task.Refactoring`・`Issue.taskPlan`
-- 作業の形と順番：`Task.Bundled`・`Task.GoodForm`・`Task.FormJustified`・`Task.formJustified_of_goodForm`・`Task.Precedes`
-- 状態：`Task.BlockedAt`・`Task.DoneAt`・`Task.doneAt_iff_of_refactoring`
+- 作業の形と順番：`Task.Bundled`・`Task.GoodForm`・`Task.FormJustified`・`Task.formJustified_of_goodForm`・`Task.Precedes`・`Task.Plan.Precedes`
+- 状態：`Task.BlockedAt`・`Task.DoneAt`・`Task.doneAt_iff_of_refactoring`・`Task.Plan.BlockedAt`・`Task.Plan.blockedAt_of_precedes`・`Task.Plan.blockedAt_of_waitsFor`
 - 計画の健全さ：`Task.Plan.Covered`・`Task.Plan.StartableAt`・`Task.Plan.Acyclic`・`Task.Plan.PrerequisitesClosed`・`Task.Plan.ProgressingAt`・`Task.Plan.progressingAt_of_acyclic`・`Task.Plan.HealthyAt`・`Task.Plan.HealthyAt.exists_startable`
 
 ## 断面の語と作業の語
@@ -35,6 +35,13 @@ generated: { by: "openai/codex", at: "2026-12-06T00:00:00Z" }
 
 - 作業に対する条件は「縛り」と呼び、「制約」とは呼ばない。
 - Task の種類は「変更」と「リファクタリング」と呼ぶ（`Task.Kind`）。
+
+## 先にリファクタリングする
+
+「先にリファクタリングして、それから変更」は、よくある進め方である。でも、リファクタリングは要件を提案しないので、要件の前提だけでは、変更の Task をリファクタリングの後に置けない。そこで、計画は待つリファクタリングを別に持つ（`Task.Plan.waitsFor`）。
+
+- 待つリファクタリングがまだ取り込まれていなければ、Blocked になる（`Task.Plan.blockedAt_of_waitsFor`）。
+- 待つリファクタリングも計画の中で閉じていて、順番に循環がなければ、計画は進められる（`Task.Plan.progressingAt_of_acyclic`）。
 
 ## 作業の分け方
 

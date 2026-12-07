@@ -22,10 +22,13 @@ structure Task where
   formReason : Option Justification := none -- 既定の形から外れてよい理由
 
 /-- Task の計画。子を持つ節では、子の成果をまとめて取り込む仕事を根の Task が表す。
-子を並べた順に着手する必要はなく、着手の順番は前提要件から決まる。 -/
+子を並べた順に着手する必要はなく、着手の順番は前提要件と、待つリファクタリングから決まる。
+リファクタリングは要件を提案しないので、要件の前提だけでは「先にリファクタリングして、それから変更」を表せない。
+そこで、待つリファクタリングの計画を別に持つ。 -/
 structure Task.Plan where
   task : Task               -- この節の作業
   children : List Task.Plan -- 子の作業の計画
+  waitsFor : List Task.Plan := [] -- 先に済んでいるべきリファクタリングの計画
 
 /-- 成果物に当てる変更要件。リファクタリングでは、仕様をそのままにする。 -/
 def Task.changeRequest (t : Task) : Artifact.ChangeRequest :=
@@ -127,35 +130,40 @@ theorem Task.Plan.requirements_hold_of_children (i : Task.Plan) (hc : i.Covered)
 
 順番は Task どうしの要件で決まる構造、済んだ・Blocked は今の成果物に対して決まる状態。 -/
 
-/-- 先に済んでいなければならない。`b` が前提とする要件を、`a` が提案している。 -/
+/-- 先に済んでいなければならない。`b` が前提とする要件を `a` が提案しているか、`a` は `b` が待つリファクタリングである。 -/
 def Task.Plan.Precedes (a b : Task.Plan) : Prop :=
-  a.task.Precedes b.task
+  a.task.Precedes b.task ∨ (a.task.Refactoring ∧ a ∈ b.waitsFor)
 
 /-- 計画の根の Task が済んだ。リファクタリングを済みとする記録は、計画ごとに渡す。 -/
 def Task.Plan.DoneAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop) : Prop :=
   i.task.DoneAt a (refactoringMerged i)
 
-/-- Blocked。前提とする要件のどれかが、成果物にまだ取り込まれていない。 -/
-def Task.Plan.BlockedAt (i : Task.Plan) (a : Artifact) : Prop :=
-  i.task.BlockedAt a
+/-- Blocked。前提とする要件のどれかが成果物にまだ取り込まれていないか、待つリファクタリングのどれかがまだ取り込まれていない。 -/
+def Task.Plan.BlockedAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop) : Prop :=
+  i.task.BlockedAt a ∨ ∃ w ∈ i.waitsFor, w.task.Refactoring ∧ ¬refactoringMerged w
 
-/-- 先に済んでいなければならない Task の要件が、どれもまだ取り込まれていなければ、Blocked。 -/
-theorem Task.Plan.blockedAt_of_precedes {i j : Task.Plan} {a : Artifact} (h : i.Precedes j)
-    (hn : ∀ r ∈ i.requirements, r ∉ a.requirements) : j.BlockedAt a := by
+/-- 前提とする要件を提案する Task の要件が、どれもまだ取り込まれていなければ、Blocked。 -/
+theorem Task.Plan.blockedAt_of_precedes {i j : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop}
+    (h : i.task.Precedes j.task) (hn : ∀ r ∈ i.requirements, r ∉ a.requirements) : j.BlockedAt a merged := by
   obtain ⟨r, hrj, hri⟩ := h
-  exact ⟨r, hrj, hn r hri⟩
+  exact .inl ⟨r, hrj, hn r hri⟩
+
+/-- 待つリファクタリングがまだ取り込まれていなければ、Blocked。 -/
+theorem Task.Plan.blockedAt_of_waitsFor {i j : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop}
+    (hr : i.task.Refactoring) (hw : i ∈ j.waitsFor) (hn : ¬merged i) : j.BlockedAt a merged :=
+  .inr ⟨i, hw, hr, hn⟩
 
 /-- 仕掛り可能。済んでおらず、leaf で、詰め終わっていて、Blocked でない。順番や並行して進められるかは、書かなくてもここから分かる。
 リファクタリングの末端の計画 も、取り込まれるまでは作業の候補になる。 -/
 def Task.Plan.StartableAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop) : Prop :=
-  ¬i.DoneAt a refactoringMerged ∧ i.Leaf ∧ i.task.changeRequest.Refined ∧ ¬i.BlockedAt a
+  ¬i.DoneAt a refactoringMerged ∧ i.Leaf ∧ i.task.changeRequest.Refined ∧ ¬i.BlockedAt a refactoringMerged
 
 /-! ## 健全な計画 -/
 
 /-- 進められる。済んでいない子があれば、その中に Blocked でない子がある。子の順番に循環がなく、前提が閉じていれば、成り立つ（`Task.Plan.progressingAt_of_acyclic`）。 -/
 def Task.Plan.ProgressingAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop) : Prop :=
   (∃ c ∈ i.children, ¬c.DoneAt a refactoringMerged) →
-    ∃ c ∈ i.children, ¬c.DoneAt a refactoringMerged ∧ ¬c.BlockedAt a
+    ∃ c ∈ i.children, ¬c.DoneAt a refactoringMerged ∧ ¬c.BlockedAt a refactoringMerged
 
 /-- 子の順番に循環がない。子どうしの「先に済んでいなければならない」をたどっても、同じ子に戻らない。
 子は有限なので、どの子から順番をさかのぼっても、いつか前のない子に行き着く（整礎）。 -/
@@ -163,22 +171,26 @@ def Task.Plan.Acyclic (i : Task.Plan) : Prop :=
   WellFounded fun a b => a ∈ i.children ∧ b ∈ i.children ∧ a.Precedes b
 
 /-- 前提が閉じている。どの子の前提とする要件も、成果物に取り込まれているか、子のどれかが提案している。
-計画の外の Task を待つ子がいない。 -/
-def Task.Plan.PrerequisitesClosed (i : Task.Plan) (a : Artifact) : Prop :=
-  ∀ c ∈ i.children, ∀ r ∈ c.task.prerequisites, r ∈ a.requirements ∨ ∃ c' ∈ i.children, r ∈ c'.requirements
+どの子が待つリファクタリングも、取り込まれているか、子のどれかである。計画の外の Task を待つ子がいない。 -/
+def Task.Plan.PrerequisitesClosed (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop) : Prop :=
+  (∀ c ∈ i.children, ∀ r ∈ c.task.prerequisites, r ∈ a.requirements ∨ ∃ c' ∈ i.children, r ∈ c'.requirements) ∧
+    ∀ c ∈ i.children, ∀ w ∈ c.waitsFor, w.task.Refactoring → refactoringMerged w ∨ w ∈ i.children
 
 /-- 子の順番に循環がなく、前提が閉じていれば、進められる。Blocked な子は、まだ済んでいない前の子を持つので、
 順番をさかのぼると、循環がないかぎり、Blocked でない子に行き着く。 -/
 theorem Task.Plan.progressingAt_of_acyclic {i : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop}
-    (hw : i.Acyclic) (hp : i.PrerequisitesClosed a) : i.ProgressingAt a merged := by
+    (hw : i.Acyclic) (hp : i.PrerequisitesClosed a merged) : i.ProgressingAt a merged := by
   rintro ⟨c, hc, hnd⟩
   induction c using hw.induction with
   | _ c ih =>
-    by_cases hb : c.BlockedAt a
-    · obtain ⟨r, hr, hra⟩ := hb
-      rcases hp c hc r hr with hin | ⟨c', hc', hrc'⟩
-      · exact absurd hin hra
-      · exact ih c' ⟨hc', hc, r, hr, hrc'⟩ hc' fun hd => hra (hd.1 r hrc')
+    by_cases hb : c.BlockedAt a merged
+    · rcases hb with ⟨r, hr, hra⟩ | ⟨w, hwc, hwr, hwm⟩
+      · rcases hp.1 c hc r hr with hin | ⟨c', hc', hrc'⟩
+        · exact absurd hin hra
+        · exact ih c' ⟨hc', hc, .inl ⟨r, hr, hrc'⟩⟩ hc' fun hd => hra (hd.1 r hrc')
+      · rcases hp.2 c hc w hwc hwr with hm | hwi
+        · exact absurd hm hwm
+        · exact ih w ⟨hwi, hc, .inr ⟨hwr, hwc⟩⟩ hwi fun hd => hwm ((Task.doneAt_iff_of_refactoring hwr).mp hd)
     · exact ⟨c, hc, hnd, hb⟩
 
 /-- 健全な計画。子が親の要件を覆い、今の成果物で進められる。子の順番は、子の前提とする要件から導ける（`Task.Plan.Precedes`）。

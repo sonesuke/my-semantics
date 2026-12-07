@@ -23,6 +23,9 @@ theorem Issue.taskPlan_children (i : Issue) :
 /-- Issue が表す Task の前提。 -/
 def Issue.prerequisites (i : Issue) : List Requirement := i.task.prerequisites
 
+/-- Issue が表す計画が待つリファクタリングの Issue。GitHub では、前提とする要件を提案する Issue と並んで、blocked by の相手になる。 -/
+def Issue.waitsFor (i : Issue) : List Issue := i.taskPlan.waitsFor.map Issue.mk
+
 /-- Issue が表す Task で触れてよい区域。 -/
 def Issue.zone (i : Issue) : InformationArchitecture.Map.Zone := i.task.zone
 
@@ -72,7 +75,8 @@ def Issue.DoneAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop)
   i.taskPlan.DoneAt a (fun p => refactoringMerged ⟨p⟩)
 
 /-- Issue が表す Task は前提が足りず、取りかかれない。 -/
-def Issue.BlockedAt (i : Issue) (a : Artifact) : Prop := i.task.BlockedAt a
+def Issue.BlockedAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop) : Prop :=
+  i.taskPlan.BlockedAt a (fun p => refactoringMerged ⟨p⟩)
 
 /-- Issue が表す計画は、今の成果物で仕掛り可能である。 -/
 def Issue.StartableAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop) : Prop :=
