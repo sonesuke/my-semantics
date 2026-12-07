@@ -72,7 +72,7 @@ theorem PullRequest.defaultMinimalSource_iff_of_sub {c : Developer} {r p p' : Pu
   rw [hb, ha] at hk
   have ho : Artifact.SameOutside r.issue.zone r.base r.result := Classical.not_not.mp hz
   rw [hb, ha] at ho
-  exact PullRequest.defaultMinimalSource_iff_of_sameOutside hi hk.1 hk.2.1 hk.2.2 (Map.Zone.SameOutside.mono hsub ho) b
+  exact PullRequest.defaultMinimalSource_iff_of_sameOutside hi hk.1 hk.2.1 hk.2.2.1 (Map.Zone.SameOutside.mono hsub ho) b
 
 /-- リファクタリングが土台になる。リファクタリングの PR が解決し、変更の Issue の区域の外のソースの費用を下げたとする（`hout`）。
 変更の PR の、リファクタリングがなかった場合の既定路線 `b` の区域の中の組み替えが、リファクタリングの後の断面にも載せ替えられるなら
@@ -97,7 +97,7 @@ theorem PullRequest.default_cost_le_of_refactoring {c : Developer} {r p p' : Pul
   obtain ⟨hq', hv', hu', hm'⟩ := hd'
   rw [hi, hk.1] at hq'
   rw [hi, hk.2.1] at hv'
-  rw [hi, hk.2.2] at hu'
+  rw [hi, hk.2.2.1] at hu'
   have hbu : b'.rules = b.rules := hu'.trans hu.symm
   -- 載せ替えたものは、リファクタリングの後の既定路線と比べる相手の一つ
   have hle : Source.cost c b'.rules b'.sources ≤ Source.cost c x.rules x.sources :=
