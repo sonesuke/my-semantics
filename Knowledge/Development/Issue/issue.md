@@ -114,7 +114,7 @@ Issue は、一度書いたら終わりの文書ではない。本文は、な�
 ```
 
 - 子 Issue のなぜは、親の要件と、この要件を満たせば親にどう効くか。
-- 順番は、Task が前提とする要件から導く。済んだ・Blocked・仕掛り可能は、今の成果物とマージの記録から導く。GitHub では、sub-issue の開閉と blocked by がこれに当たる（[このモデルと GitHub](../GitHub/github.md)）。
+- 順番は、Task が前提とする要件と、計画が待つリファクタリング（`Issue.waitsFor`、[Task](../Task/task.md) の「先にリファクタリングする」）から導く。済んだ・Blocked・仕掛り可能は、今の成果物とマージの記録から導く。GitHub では、sub-issue の開閉と blocked by がこれに当たる（[このモデルと GitHub](../GitHub/github.md)）。
 - 子の順番に循環があれば、互いに前提にしているので、一つの Issue に束ねるべきだった。
 - 良い親 Issue であることは、一度満たせば終わりではない。PR のマージや Issue の書き換えのたびに確かめ、崩れていれば構造を直す。これは [Requestor](../Requestor/requestor.md) の務めである。
 - 親 Issue の本文では、子の順番を図（Mermaid など）で構造だけを示し、済んだか・Blocked かは書かない。状態を本文に書くと、二か所に書くことになり、どちらかが古くなる。
