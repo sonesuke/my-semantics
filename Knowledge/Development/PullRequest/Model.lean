@@ -145,6 +145,8 @@ def PullRequest.Resolves (p : PullRequest) : Prop :=
     p.result.rules = p.issue.changeRequest.rules p.base.rules ∧
     p.result.needs = p.issue.changeRequest.needs p.base.needs ∧
     p.result.derivedFrom = p.issue.changeRequest.derivedFrom p.base.derivedFrom ∧
+    p.result.constraints = p.issue.changeRequest.constraints p.base.constraints ∧
+    p.result.ruleBasis = p.issue.changeRequest.ruleBasis p.base.ruleBasis ∧
     p.result.Correct ∧ p.result.Conforms
 
 /-- 変えない（リファクタリングの縛り）。変更後の成果物の仕様が、作った時点の成果物と同じ。条件の段に置き、
@@ -176,7 +178,7 @@ theorem PullRequest.Resolves.requirements_hold {p : PullRequest} (h : p.Resolves
   have hm : r ∈ p.result.requirements := by
     rw [h.1]
     exact p.issue.changeRequest.proposed_mem p.base.requirements r hr
-  exact h.2.2.2.2.2.1.1 r hm
+  exact h.2.2.2.2.2.2.2.1.1 r hm
 
 /-! ## 範囲と、Issue の要件一つずつ
 

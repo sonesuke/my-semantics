@@ -1,6 +1,7 @@
 import Knowledge.Discipline.Model
 import Knowledge.Development.Requirement.Model
 import Knowledge.Development.Need.Model
+import Knowledge.Development.Constraint.Model
 import Knowledge.Documentation.Model
 import Knowledge.InformationArchitecture.Model
 import Knowledge.DomainModeling.Model
@@ -114,6 +115,11 @@ structure Behavior where
 structure Rule where
   ConformedBy : Source → Prop  -- ソース一つがルールに適合する
 
+/-- 設計ルールの出どころ。設計ルールは、要件か制約から決まる。 -/
+inductive Rule.Basis where
+  | requirement (r : Requirement)  -- 要件
+  | constraint (c : Constraint)    -- 制約
+
 /-- 置き場所。断面のファイル（地図の葉）で、事実を置ける所。ドキュメント・ソース・それ以外のどれかである。 -/
 inductive Place where
   | document (d : Document)  -- ドキュメント
@@ -133,6 +139,8 @@ structure Artifact where
   rules : List Rule                -- 設計ルール
   needs : List Need                -- 要求
   derivedFrom : Requirement → List Need  -- 要件を導いた要求
+  constraints : List Constraint    -- 制約
+  ruleBasis : Rule → List Rule.Basis  -- 設計ルールを決めた要件と制約
 
 /-- 仕様。成果物のうち、ファイルでないもの。どうあるべきかを言い、どう作ったか（ファイル）とは分ける。
 変更の Task は仕様を変え、リファクタリングは仕様を変えない（`PullRequest.Keeps`）。何が作業を変更にするかを
@@ -144,23 +152,38 @@ structure Artifact.Spec where
   rules : List Rule                -- 設計ルール
   needs : List Need                -- 要求
   derivedFrom : Requirement → List Need  -- 要件を導いた要求
+  constraints : List Constraint    -- 制約
+  ruleBasis : Rule → List Rule.Basis  -- 設計ルールを決めた要件と制約
 
 /-- 成果物の仕様。 -/
 def Artifact.spec (a : Artifact) : Artifact.Spec :=
-  ⟨a.requirements, a.behaviors, a.rules, a.needs, a.derivedFrom⟩
+  ⟨a.requirements, a.behaviors, a.rules, a.needs, a.derivedFrom, a.constraints, a.ruleBasis⟩
 
-/-- 仕様が同じなら、要件・振る舞い・設計ルール・要求・要件を導いた要求はどれも同じ。 -/
+/-- 仕様が同じなら、仕様のどの部分も同じ。 -/
 theorem Artifact.spec_eq_iff {a b : Artifact} :
     a.spec = b.spec ↔ a.requirements = b.requirements ∧ a.behaviors = b.behaviors ∧ a.rules = b.rules ∧
-      a.needs = b.needs ∧ a.derivedFrom = b.derivedFrom := by
+      a.needs = b.needs ∧ a.derivedFrom = b.derivedFrom ∧ a.constraints = b.constraints ∧
+      a.ruleBasis = b.ruleBasis := by
   simp [Artifact.spec]
 
-/-! ## 要求と要件 -/
+/-! ## 仕様のつながり
+
+基礎は要求と制約。要件は要求から導かれ、設計ルールは要件と制約から決まる。 -/
 
 /-- 要件が要求から導かれている。どの要件も、断面にある要求を一つ以上指す（条件の段）。
 要件の理由（誰の何のためか）が、過去の Issue を読まずに断面で分かる。 -/
 def Artifact.Derived : Artifact → Prop :=
   Accepts fun a => ∀ r ∈ a.requirements, ∃ n ∈ a.derivedFrom r, n ∈ a.needs
+
+/-- 出どころが断面にある。要件なら取り込まれた要件に、制約なら断面の制約にある。 -/
+def Rule.Basis.In (a : Artifact) : Rule.Basis → Prop
+  | .requirement r => r ∈ a.requirements
+  | .constraint c => c ∈ a.constraints
+
+/-- 設計ルールが、要件と制約から決まっている。どの設計ルールも、断面にある要件か制約を一つ以上指す（条件の段）。
+設計ルールの理由が、決めたときの Issue や PR を探さずに、断面のつながりで分かる。 -/
+def Artifact.RulesGrounded : Artifact → Prop :=
+  Accepts fun a => ∀ u ∈ a.rules, ∃ b ∈ a.ruleBasis u, b.In a
 
 /-- 断面の要求の語。 -/
 def Artifact.needWords (a : Artifact) : List Documentation.Word :=
@@ -444,7 +467,7 @@ structure Artifact.Diff where
   before : Artifact  -- 変更前
   after : Artifact   -- 変更後
 
-/-- 変更要件。仕様（要件・振る舞い・設計ルール・要求と、要件を導いた要求）をどう変えるか。ファイル（ドキュメント・ソース・それ以外）の変更は持たない。
+/-- 変更要件。仕様をどう変えるか。ファイル（ドキュメント・ソース・それ以外）の変更は持たない。
 変更前の状態を持たず変え方として持つのは、どの時点の成果物にも当てられるようにするため。
 理由は差の正当化ではなく、要求の価値を述べる。
 提案する要件は、変え方とは別に要件として持つ。変え方は、どの時点の要件の並びに当てても、提案する要件を加える。 -/
@@ -456,6 +479,8 @@ structure Artifact.ChangeRequest where
   rules : List Rule → List Rule                       -- 設計ルールの変え方
   needs : List Need → List Need                       -- 要求の変え方
   derivedFrom : (Requirement → List Need) → Requirement → List Need  -- 要件を導いた要求の変え方
+  constraints : List Constraint → List Constraint     -- 制約の変え方
+  ruleBasis : (Rule → List Rule.Basis) → Rule → List Rule.Basis  -- 設計ルールの出どころの変え方
   justification : Justification                       -- なぜこの変更を求めるか
 
 /-- 変更要件が提案する要件の葉。満たされたかは、葉の命題一つずつで判断できる。 -/
@@ -488,7 +513,9 @@ def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
     refs := fs.refs
     rules := cr.rules a.rules
     needs := cr.needs a.needs
-    derivedFrom := cr.derivedFrom a.derivedFrom }
+    derivedFrom := cr.derivedFrom a.derivedFrom
+    constraints := cr.constraints a.constraints
+    ruleBasis := cr.ruleBasis a.ruleBasis }
 
 /-- 何も変えない変更要件。何も提案せず、仕様をそのままにする。理由 `j` だけを持つ。 -/
 def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest where
@@ -499,6 +526,8 @@ def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest whe
   rules := id
   needs := id
   derivedFrom := id
+  constraints := id
+  ruleBasis := id
   justification := j
 
 /-- 変更要件を当てた成果物は、提案した要件を、取り込まれた要件として持つ。 -/
