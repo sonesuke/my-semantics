@@ -21,6 +21,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - 成果物：`Behavior`・`Rule`・`Rule.Basis`・`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.spec_eq_iff`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
 - 置き場所と事実：`Fact`・`Place.Has`・`Artifact.mem_places`
 - 抽象度：`Fact.level`・`Place.level`・`Artifact.Leveled`・`Artifact.Leveled.not_has_of_level_ne`・`Artifact.Leveled.document_source`
+- 断面を読む：`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.SpecDocumented.not_in_sources`
 - 正しさと適合：`Proposition.Holds`・`Requirement.Holds`・`Artifact.Correct`・`Artifact.Conforms`
 - SSoT：`Place.DerivedFrom`・`Artifact.ChecksMatch`・`Place.Cites`・`Artifact.SyncedCopy`・`Artifact.JustifiedCopy`・`Artifact.SingleSource`・`Artifact.singleSource_iff_of_leveled`
 - よく構造化されていること：`Artifact.WellStructured`・`Artifact.DocumentsGuide`・`Artifact.documents_wellStructured`
@@ -35,6 +36,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 正しい（`Artifact.Correct`） | 条件 | 要件が成り立ち、振る舞いが実現される |
 | 適合する（`Artifact.Conforms`） | 条件 | ソースが設計ルールに従う |
 | SSoT に従う（`Artifact.SingleSource`） | 逸脱＋理由 | 同じ事実が、ずれ得る二か所にない |
+| 仕様がドキュメントで読める（`Artifact.SpecDocumented`） | 条件 | 要求・要件・制約・設計ルールが、どれもドキュメントにある |
+| ドキュメントは今の断面だけを書く（`Artifact.DocumentsCurrent`） | 条件 | ドキュメントが、経緯や決定の記録を持たない |
 | よく構造化されている（`Artifact.WellStructured`、[ブロックの木](../../InformationArchitecture/Block/block.md)） | 程度 | ファイルの中で、見出しで止まれる |
 | よく地図になっている（`Artifact.WellMapped`、[地図](../../InformationArchitecture/Map/map.md)） | 程度 | ファイルの並びで、名前で絞れ、兄弟の表だけを使う |
 

@@ -60,6 +60,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## ほかとのつながり
 
+- リポジトリの記録（Issue・PR・承認）は、断面の移り変わりを持つ。断面のドキュメントは今の断面だけを書き、経緯や決定の記録を持たない（`Artifact.DocumentsCurrent`、[成果物](../Artifact/artifact.md)）。今の仕様は、記録をさかのぼらずに、断面のドキュメントで読める（`Artifact.SpecDocumented`）。
 - どの Issue のためのブランチかは、ブランチではなく、その Issue に応える PR が持つ（[PR](../PullRequest/pull-request.md)）。ブランチは、develop のように Issue と関係なく生きることもあるためである。
 - 決まりと一貫していることは条件の段（`Accepts`）、ブランチの逸脱は逸脱＋理由の段（`Admits`）にある（[規則の強さ](../../Discipline/discipline.md)）。ブランチの逸脱の理由は、それを運ぶ PR の逸脱になる（[PR](../PullRequest/pull-request.md) の「既定路線と逸脱」）。
 - 見積もりを超えない PR だけを積み重ねれば、リポジトリの費用は直前の PR の既定路線を超えない（[既定路線と逸脱](../Deviation/deviation.md)）。
