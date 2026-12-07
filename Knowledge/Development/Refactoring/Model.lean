@@ -52,14 +52,13 @@ theorem PullRequest.keeps_of_refactoring {r : PullRequest} (hr : r.issue.Refacto
     r.Keeps :=
   ((r.resolves_iff_of_refactoring hr).mp hres).1
 
-/-- 区域の外で一致し、要件・振る舞い・ルールが同じ二つの断面から始めれば、同じ Issue の既定路線は同じである。 -/
+/-- 区域の外で一致し、仕様が同じ二つの断面から始めれば、同じ Issue の既定路線は同じである。 -/
 theorem PullRequest.defaultMinimalSource_iff_of_sameOutside {c : Developer} {p p' : PullRequest}
-    (hi : p'.issue = p.issue) (hq : p'.base.requirements = p.base.requirements)
-    (hv : p'.base.behaviors = p.base.behaviors) (hu : p'.base.rules = p.base.rules)
+    (hi : p'.issue = p.issue) (hs : p'.base.spec = p.base.spec)
     (ho : Artifact.SameOutside p.issue.zone p.base p'.base) (b : Artifact) :
     p.DefaultMinimalSource c b ↔ p'.DefaultMinimalSource c b :=
   Change.defaultMinimalSource_iff_of_sameOutside (ch := p.change) (ch' := p'.change)
-    (by simp [PullRequest.change, hi]) (by simp [PullRequest.change, hi]) hq hv hu ho b
+    (by simp [PullRequest.change, hi]) (by simp [PullRequest.change, hi]) hs ho b
 
 /-- リファクタリングの区域が変更の Issue の区域に含まれ、リファクタリングの PR が自分の区域の外に触れずに解決すれば、
 その上での変更の PR の既定路線は、リファクタリングがなかった場合と変わらない。リファクタリングが変えたのは、変更の Issue の区域の中だけで、
@@ -68,15 +67,15 @@ theorem PullRequest.defaultMinimalSource_iff_of_sub {c : Developer} {r p p' : Pu
     (hr : r.issue.Refactoring) (hres : r.Resolves) (hz : ¬r.OutOfZone) (hsub : r.issue.zone.Sub p.issue.zone)
     (hb : r.base = p.base) (ha : r.result = p'.base) (hi : p'.issue = p.issue) (b : Artifact) :
     p.DefaultMinimalSource c b ↔ p'.DefaultMinimalSource c b := by
-  have hk := Artifact.spec_eq_iff.mp (PullRequest.keeps_of_refactoring hr hres)
+  have hk : r.result.spec = r.base.spec := PullRequest.keeps_of_refactoring hr hres
   rw [hb, ha] at hk
   have ho : Artifact.SameOutside r.issue.zone r.base r.result := Classical.not_not.mp hz
   rw [hb, ha] at ho
-  exact PullRequest.defaultMinimalSource_iff_of_sameOutside hi hk.1 hk.2.1 hk.2.2.1 (Map.Zone.SameOutside.mono hsub ho) b
+  exact PullRequest.defaultMinimalSource_iff_of_sameOutside hi hk (Map.Zone.SameOutside.mono hsub ho) b
 
 /-- リファクタリングが土台になる。リファクタリングの PR が解決し、変更の Issue の区域の外のソースの費用を下げたとする（`hout`）。
 変更の PR の、リファクタリングがなかった場合の既定路線 `b` の区域の中の組み替えが、リファクタリングの後の断面にも載せ替えられるなら
-（`hcarry`：区域の外がリファクタリングの後のままで、要件・振る舞い・ルールが `b` と同じで正しくルールに適合し、区域の中の費用が `b` より大きくないものがある）、
+（`hcarry`：区域の外がリファクタリングの後のままで、仕様が `b` と同じで正しくルールに適合し、区域の中の費用が `b` より大きくないものがある）、
 リファクタリングの後の既定路線の費用は、`b` より大きくならない（程度）。
 載せ替えられることを仮定に置くのは、正しさが区域の中と外のコードの協調で決まり、区域の外を組み替えると、区域の中の組み替えがそのまま正しいとは限らないため。 -/
 theorem PullRequest.default_cost_le_of_refactoring {c : Developer} {r p p' : PullRequest}
@@ -84,25 +83,24 @@ theorem PullRequest.default_cost_le_of_refactoring {c : Developer} {r p p' : Pul
     (hi : p'.issue = p.issue) {b : Artifact} (hd : p.DefaultMinimalSource c b)
     (hout : Source.cost c b.rules (p'.base.outsideSources p.issue.zone) ≤
       Source.cost c b.rules (p.base.outsideSources p.issue.zone))
-    (hcarry : ∃ x : Artifact, x.requirements = b.requirements ∧ x.behaviors = b.behaviors ∧ x.rules = b.rules ∧
+    (hcarry : ∃ x : Artifact, x.spec = b.spec ∧
       x.Correct ∧ x.Conforms ∧ Artifact.SameOutside p.issue.zone p'.base x ∧
       Source.cost c b.rules (x.zoneSources p.issue.zone) ≤ Source.cost c b.rules (b.zoneSources p.issue.zone)) :
     ∀ b', p'.DefaultMinimalSource c b' → NoWorse (Artifact.ruleSourceCost c) b' b := by
   intro b' hd'
   simp only [PullRequest.DefaultMinimalSource, Change.DefaultMinimalSource, PullRequest.change] at hd hd'
-  obtain ⟨x, hxq, hxv, hxu, hxc, hxf, hxo, hxz⟩ := hcarry
-  have hk := Artifact.spec_eq_iff.mp (PullRequest.keeps_of_refactoring hr hres)
+  obtain ⟨x, hxs, hxc, hxf, hxo, hxz⟩ := hcarry
+  have hxu : x.rules = b.rules := congrArg Artifact.Spec.rules hxs
+  have hk : r.result.spec = r.base.spec := PullRequest.keeps_of_refactoring hr hres
   rw [hb, ha] at hk
-  obtain ⟨hq, hv, hu, hm⟩ := hd
-  obtain ⟨hq', hv', hu', hm'⟩ := hd'
-  rw [hi, hk.1] at hq'
-  rw [hi, hk.2.1] at hv'
-  rw [hi, hk.2.2.1] at hu'
-  have hbu : b'.rules = b.rules := hu'.trans hu.symm
+  obtain ⟨hs, hm⟩ := hd
+  obtain ⟨hs', hm'⟩ := hd'
+  rw [hi, hk] at hs'
+  have hbs : b'.spec = b.spec := hs'.trans hs.symm
+  have hbu : b'.rules = b.rules := congrArg Artifact.Spec.rules hbs
   -- 載せ替えたものは、リファクタリングの後の既定路線と比べる相手の一つ
   have hle : Source.cost c b'.rules b'.sources ≤ Source.cost c x.rules x.sources :=
-    hm'.2.2.2 x (hxq.trans (hq.trans hq'.symm)) (hxv.trans (hv.trans hv'.symm)) (hxu.trans hbu.symm) hxc hxf
-      (by rw [hi]; exact hxo)
+    hm'.2.2.2 x (hxs.trans hbs.symm) hxc hxf (by rw [hi]; exact hxo)
   -- 載せ替えたものの費用は、区域の中と外に分けて、`b` より大きくない
   have hx : Source.cost c x.rules x.sources ≤ Source.cost c b.rules b.sources := by
     rw [hxu, Artifact.sourceCost_split c b.rules x p.issue.zone, Artifact.sourceCost_split c b.rules b p.issue.zone,
