@@ -1,7 +1,7 @@
 ---
 type: concept
 title: Task
-description: 一つの PR が受け持つ作業の単位。要求が何をなぜ求めるかを定め、Task は前提と区域を持つ。構造化 Issue は Task の計画を伝える。
+description: 一つの PR が受け持つ作業の単位。仕様を変える変更と、変えないリファクタリングに分かれる。変更要件が何をなぜ変えるかを定め、Task は前提と区域を持つ。構造化 Issue は Task の計画を伝える。
 tags: [development, task, dependency]
 sources:
   - resource: ./Model.lean
@@ -10,9 +10,9 @@ generated: { by: "openai/codex", at: "2026-12-06T00:00:00Z" }
 
 # Task
 
-なぜ注文を取り消せるようにしたいかは、要求に書く。取り消しの作業をいつ始められるかは、その Task の前提を見る。「注文を登録できること」がまだ取り込まれていなければ、取り消しの作業は待つ。送料の見積もりがその前提を持たなければ、先に始めてもよい。
+なぜ注文を取り消せるようにしたいかは、変更要件のなぜに書く。取り消しの作業をいつ始められるかは、その Task の前提を見る。「注文を登録できること」がまだ取り込まれていなければ、取り消しの作業は待つ。送料の見積もりがその前提を持たなければ、先に始めてもよい。
 
-[構造化 Issue](../Issue/issue.md) を読むときは、まず親と子の要件で、困りごとをどう分けたかを見る。次に Task の前提で、どの作業から始められるかを見る。親の [PR](../PullRequest/pull-request.md) では、子の成果を集めた上で、親の要求を満たしたかを確かめる。
+[構造化 Issue](../Issue/issue.md) を読むときは、まず親と子の要件で、困りごとをどう分けたかを見る。次に Task の前提で、どの作業から始められるかを見る。親の [PR](../PullRequest/pull-request.md) では、子の成果を集めた上で、親の要件を満たしたかを確かめる。
 
 ## Lean で読むもの
 
@@ -20,6 +20,21 @@ generated: { by: "openai/codex", at: "2026-12-06T00:00:00Z" }
 - 作業の形と順番：`Task.Bundled`・`Task.GoodForm`・`Task.FormJustified`・`Task.formJustified_of_goodForm`・`Task.Precedes`
 - 状態：`Task.BlockedAt`・`Task.DoneAt`・`Task.doneAt_iff_of_refactoring`
 - 計画の健全さ：`Task.Plan.Covered`・`Task.Plan.StartableAt`・`Task.Plan.Acyclic`・`Task.Plan.PrerequisitesClosed`・`Task.Plan.ProgressingAt`・`Task.Plan.progressingAt_of_acyclic`・`Task.Plan.HealthyAt`・`Task.Plan.HealthyAt.exists_startable`
+
+## 断面の語と作業の語
+
+作業が変更かリファクタリングかは、仕様（`Artifact.Spec`）を変えるかで決まる。何が仕様に入るかが決まっていないと、同じ作業の種類が定まらない。たとえば語の名前を変える作業は、語の決まりが設計ルールとして仕様に入るなら変更で、入らないならリファクタリングである。
+
+そのため、断面に残るものと、作業とともに履歴に溶けるものは、別の語で呼ぶ。
+
+| | 断面に残るもの | 作業とともに履歴に溶けるもの |
+| --- | --- | --- |
+| 守る条件 | 設計ルール | 縛り（リファクタリングは仕様を変えない） |
+| 求めるもの | 要件 | 変更要件（なぜを含む） |
+| 始める条件・触る場所 | — | 前提・区域 |
+
+- 作業に対する条件は「縛り」と呼び、「制約」とは呼ばない。
+- Task の種類は「変更」と「リファクタリング」と呼ぶ（`Task.Kind`）。
 
 ## 作業の分け方
 

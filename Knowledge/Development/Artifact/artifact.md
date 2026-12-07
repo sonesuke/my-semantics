@@ -18,7 +18,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 - ソース：`Implementation`・`Comment`・`Source.Form`・`Source.Form.intent`・`Source.Heading`・`Source.Body`・`Source.Block`・`Source.Block.Formed`・`Source`・`Source.code`・`Source.comments` など
 - それ以外のファイル：`Config`・`Media`・`Other`
-- 成果物：`Behavior`・`Rule`・`Place`・`Artifact`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
+- 成果物：`Behavior`・`Rule`・`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.spec_eq_iff`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
 - 置き場所と事実：`Fact`・`Place.Has`・`Artifact.mem_places`
 - 正しさと適合：`Proposition.Holds`・`Requirement.Holds`・`Artifact.Correct`・`Artifact.Conforms`
 - SSoT：`Place.DerivedFrom`・`Artifact.ChecksMatch`・`Place.Cites`・`Artifact.SyncedCopy`・`Artifact.JustifiedCopy`・`Artifact.SingleSource`
@@ -54,5 +54,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 - 費用（区域のソースの費用、ルールとソースの費用、区域の中でソースが最小）は、[開発者](../Developer/developer.md)が持つ。
 - 区域は、Issue が触れてよい場所を渡すのに使う（`Issue.zone`、[Issue](../Issue/issue.md)）。
+- 変更の Task は仕様（`Artifact.Spec`）を変え、リファクタリングは仕様を変えない（[Task](../Task/task.md)）。
 - 変更要件は、Issue と PR の範囲が持つ（[Issue](../Issue/issue.md)・[PR](../PullRequest/pull-request.md)）。何も変えない変更要件は、リファクタリングの Issue の変更要件になる。
 - 理由つきの写しを入れることは、PR の逸脱になる（[PR](../PullRequest/pull-request.md) の「既定路線と逸脱」）。
