@@ -197,6 +197,36 @@ theorem Artifact.mem_places (a : Artifact) (l : Place) :
   · rintro (⟨d, ⟨l', hl, he⟩, rfl⟩ | ⟨s, ⟨l', hl, he⟩, rfl⟩ | ⟨o, ⟨l', hl, he⟩, rfl⟩) <;>
       cases l' <;> simp_all [Place.source?]
 
+/-! ## 抽象度
+
+要件・設計ルールのようなどうあるべきかと、ソースのようなどう作ったかは、抽象度が違う。抽象度の高いものは、低いものをいくつも包み込む
+（一つの要件を満たす実装は何通りもある）ので、抽象度の違うものが同じ事実になることはない。そこで、事実はどれか一つの抽象度に属するとし、
+抽象度を事実の関数で持つ。 -/
+
+/-- 事実の抽象度。大きいほど抽象的。 -/
+opaque Fact.level : Fact → Nat
+
+/-- 置き場所の抽象度。 -/
+opaque Place.level : Place → Nat
+
+/-- 抽象度が揃っている。断面のどの置き場所も、自分の抽象度の事実だけを持つ。
+ドキュメントがソースを言い直すと、ドキュメントにソースの抽象度の事実が入り、揃わなくなる。 -/
+def Artifact.Leveled (a : Artifact) : Prop :=
+  ∀ l ∈ a.places, ∀ f, l.Has f → f.level = l.level
+
+/-- 抽象度が揃った断面では、抽象度の違う二つの置き場所は、同じ事実を持たない。 -/
+theorem Artifact.Leveled.not_has_of_level_ne {a : Artifact} (h : a.Leveled) {l m : Place}
+    (hl : l ∈ a.places) (hm : m ∈ a.places) (hne : l.level ≠ m.level) (f : Fact) (hf : l.Has f) : ¬m.Has f :=
+  fun hg => hne ((h l hl f hf).symm.trans (h m hm f hg))
+
+/-- 抽象度が揃った断面で、ドキュメントの抽象度がソースより高ければ、二つは同じ事実を持たない。
+ずれが起きても写しのずれではなく、正しさ（`Artifact.Correct`）や適合（`Artifact.Conforms`）の問題になる。 -/
+theorem Artifact.Leveled.document_source {a : Artifact} (h : a.Leveled) {d : Document} {s : Source}
+    (hd : d ∈ a.documents) (hs : s ∈ a.sources) (hlt : (Place.source s).level < (Place.document d).level)
+    (f : Fact) (hf : (Place.document d).Has f) : ¬(Place.source s).Has f :=
+  h.not_has_of_level_ne ((a.mem_places _).mpr (.inl ⟨d, hd, rfl⟩))
+    ((a.mem_places _).mpr (.inr (.inl ⟨s, hs, rfl⟩))) (Nat.ne_of_gt hlt) f hf
+
 /-! ## 正しさと適合 -/
 
 /-- `p.Holds a` は「葉の命題 `p` が、成果物 `a` で成り立つ」。成果物が要件を持つので、成果物の後に置く。 -/
@@ -248,6 +278,18 @@ def Artifact.SingleSource (a : Artifact) : Prop :=
   ∀ (i j : Fin a.places.length) (f : Fact), a.places[i].Has f → a.places[j].Has f →
     Admits (i = j ∨ a.SyncedCopy a.places[i] a.places[j] ∨ a.SyncedCopy a.places[j] a.places[i])
       fun r => a.places[j].Cites a.places[i] r ∨ a.places[i].Cites a.places[j] r
+
+/-- 抽象度が揃った断面では、SSoT は同じ抽象度の置き場所どうしだけで問えばよい。抽象度の違う置き場所は、同じ事実を持たないため。 -/
+theorem Artifact.singleSource_iff_of_leveled {a : Artifact} (h : a.Leveled) :
+    a.SingleSource ↔ ∀ (i j : Fin a.places.length) (f : Fact), a.places[i].level = a.places[j].level →
+      a.places[i].Has f → a.places[j].Has f →
+      Admits (i = j ∨ a.SyncedCopy a.places[i] a.places[j] ∨ a.SyncedCopy a.places[j] a.places[i])
+        fun r => a.places[j].Cites a.places[i] r ∨ a.places[i].Cites a.places[j] r := by
+  constructor
+  · intro hs i j f _ hi hj
+    exact hs i j f hi hj
+  · intro hs i j f hi hj
+    exact hs i j f ((h _ (List.getElem_mem _) f hi).symm.trans (h _ (List.getElem_mem _) f hj)) hi hj
 
 /-- 逸脱がなければ（理由つきの写しがなければ）、SSoT に従う断面では、同じ事実を持つ二つの置き場所は、
 同じものか、一方が他方のずれない写しである。 -/
