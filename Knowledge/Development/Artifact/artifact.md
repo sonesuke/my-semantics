@@ -27,7 +27,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - よく構造化されていること：`Artifact.WellStructured`・`Artifact.DocumentsGuide`・`Artifact.documents_wellStructured`
 - よく地図になっていること：`Artifact.placeAt`・`Artifact.pathOf`・`Artifact.uses`・`Place.kebab`・`Place.face`・`Artifact.WellMapped`
 - 区域：`Artifact.zonePlaces`・`Artifact.SameOutside`・`Artifact.zoneSources`・`Artifact.outsideSources` など
-- 変更：`Artifact.Files`・`Artifact.Diff`・`Artifact.ChangeRequest`・`Artifact.ChangeRequest.atoms`・`Artifact.ChangeRequest.Refined`・`Artifact.ChangeRequest.RequestWorded`・`Artifact.ChangeRequest.requestWorded_iff_of_speaksNeeds`・`Artifact.ChangeRequest.apply`・`Artifact.ChangeRequest.keep`
+- 変更：`Artifact.Files`・`Artifact.Diff`・`Artifact.ChangeRequest`・`Artifact.ChangeRequest.atoms`・`Artifact.ChangeRequest.Refined`・`Artifact.ChangeRequest.RequestWorded`・`Artifact.ChangeRequest.requestWorded_iff_of_speaksNeeds`・`Artifact.ChangeRequest.apply`・`Artifact.ChangeRequest.applySpec`・`Artifact.ChangeRequest.spec_apply`・`Artifact.ChangeRequest.keep`・`Artifact.ChangeRequest.applySpec_keep`
 
 ## 成果物について問える性質の比べ方
 

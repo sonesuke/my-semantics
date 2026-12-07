@@ -138,16 +138,15 @@ Issue の変更要件どおりかは問わない（それは解決する `PullRe
 def PullRequest.Delivers (p : PullRequest) : Prop :=
   p.result.Correct ∧ p.result.Conforms
 
-/-- 解決する。Issueの変更要件を実現する。 -/
+/-- 解決する。Issueの変更要件を実現する。変更後の仕様が、作った時点の仕様に Issue の変更要件を当てたものになり、
+変更後の成果物が正しく、ルールに適合する。仕様の一致で書くので、仕様が増えても、解決を使う証明は変わらない。 -/
 def PullRequest.Resolves (p : PullRequest) : Prop :=
-  p.result.requirements = p.issue.changeRequest.requirements p.base.requirements ∧
-    p.result.behaviors = p.issue.changeRequest.behaviors p.base.behaviors ∧
-    p.result.rules = p.issue.changeRequest.rules p.base.rules ∧
-    p.result.needs = p.issue.changeRequest.needs p.base.needs ∧
-    p.result.derivedFrom = p.issue.changeRequest.derivedFrom p.base.derivedFrom ∧
-    p.result.constraints = p.issue.changeRequest.constraints p.base.constraints ∧
-    p.result.ruleBasis = p.issue.changeRequest.ruleBasis p.base.ruleBasis ∧
-    p.result.Correct ∧ p.result.Conforms
+  p.result.spec = p.issue.changeRequest.applySpec p.base.spec ∧ p.result.Correct ∧ p.result.Conforms
+
+/-- 解決するなら、変更後の要件は、作った時点の要件に Issue の変更要件の変え方を当てたもの。 -/
+theorem PullRequest.Resolves.requirements_eq {p : PullRequest} (h : p.Resolves) :
+    p.result.requirements = p.issue.changeRequest.requirements p.base.requirements :=
+  congrArg Artifact.Spec.requirements h.1
 
 /-- 変えない（リファクタリングの縛り）。変更後の成果物の仕様が、作った時点の成果物と同じ。条件の段に置き、
 破れば受け入れない。仕様を変えたいなら、変更の Issue にする。 -/
@@ -159,13 +158,15 @@ Issue の変更要件が何も変えない変更要件なので、Issue の変�
 theorem PullRequest.resolves_iff_of_refactoring (p : PullRequest) (h : p.issue.Refactoring) :
     p.Resolves ↔ p.Keeps ∧ p.result.Correct ∧ p.result.Conforms := by
   obtain ⟨j, hj⟩ := Issue.changeRequest_of_refactoring h
-  simp [PullRequest.Resolves, PullRequest.Keeps, Accepts, Artifact.spec_eq_iff, hj, Artifact.ChangeRequest.keep, and_assoc]
+  have hk : p.issue.changeRequest.applySpec p.base.spec = p.base.spec := by
+    rw [hj, Artifact.ChangeRequest.applySpec_keep]
+  simp only [PullRequest.Resolves, PullRequest.Keeps, Accepts, hk]
 
 /-- 範囲を変えていなければ、届けることと解決することは一致する。 -/
 theorem PullRequest.delivers_iff_resolves (p : PullRequest) (h : ¬p.Rescoped) :
     p.Delivers ↔ p.Resolves := by
   have hs : p.changeRequest = p.issue.changeRequest := Classical.not_not.mp h
-  simp [PullRequest.Delivers, PullRequest.Resolves, PullRequest.result, Artifact.ChangeRequest.apply, hs]
+  simp [PullRequest.Delivers, PullRequest.Resolves, PullRequest.result, Artifact.ChangeRequest.spec_apply, hs]
 
 /-- 届けるなら、引き受けた変更要件の提案する要件は、変更後の成果物で成り立つ。 -/
 theorem PullRequest.Delivers.proposed_holds {p : PullRequest} (h : p.Delivers)
@@ -176,9 +177,9 @@ theorem PullRequest.Delivers.proposed_holds {p : PullRequest} (h : p.Delivers)
 theorem PullRequest.Resolves.requirements_hold {p : PullRequest} (h : p.Resolves)
     {r : Requirement} (hr : r ∈ p.issue.requirements) : r.Holds p.result := by
   have hm : r ∈ p.result.requirements := by
-    rw [h.1]
+    rw [h.requirements_eq]
     exact p.issue.changeRequest.proposed_mem p.base.requirements r hr
-  exact h.2.2.2.2.2.2.2.1.1 r hm
+  exact h.2.1.1 r hm
 
 /-! ## 範囲と、Issue の要件一つずつ
 
