@@ -22,13 +22,10 @@ structure Change where
   estimate : Nat                      -- 既定路線の費用の見積もり
   overrun : Justification             -- 費用が見積もりを超えてよい理由
 
-/-- 既定路線。作った時点の成果物に変更要件をそのまま当て、区域の外は作った時点のままで、
+/-- 既定路線。作った時点の成果物の仕様に変更要件をそのまま当て、区域の外は作った時点のままで、
 区域の中でソースが最小である成果物 `b`。区域の外の汚れ（前からあるデッドコードなど）は、既定路線でも残る。 -/
 def Change.DefaultMinimalSource (c : Developer) (ch : Change) (b : Artifact) : Prop :=
-  b.requirements = ch.request.requirements ch.base.requirements ∧
-    b.behaviors = ch.request.behaviors ch.base.behaviors ∧
-    b.rules = ch.request.rules ch.base.rules ∧
-    b.MinimalSource c ch.zone ch.base
+  b.spec = ch.request.applySpec ch.base.spec ∧ b.MinimalSource c ch.zone ch.base
 
 /-- 見積もりが正確。既定路線の成果物があり、その費用が見積もりと一致する。承認では、これを判断する。 -/
 def Change.EstimateAccurate (c : Developer) (ch : Change) : Prop :=
@@ -52,12 +49,12 @@ theorem Change.cost_le_default (c : Developer) (ch : Change)
   intro b hb
   show ch.result.ruleSourceCost c ≤ b.ruleSourceCost c
   obtain ⟨b', hb', heq⟩ := hacc
-  obtain ⟨hr, hbe, hru, hm⟩ := hb
-  obtain ⟨hr', hbe', hru', hm'⟩ := hb'
-  have hrules : b'.rules = b.rules := hru'.trans hru.symm
+  obtain ⟨hs, hm⟩ := hb
+  obtain ⟨hs', hm'⟩ := hb'
+  have hrules : b'.rules = b.rules := congrArg Artifact.Spec.rules (hs'.trans hs.symm)
   have hsrc : Source.cost c b'.rules b'.sources ≤
       Source.cost c b.rules b.sources :=
-    hm'.2.2.2 b (hr.trans hr'.symm) (hbe.trans hbe'.symm) (hru.trans hru'.symm) hm.1 hm.2.1 hm.2.2.1
+    hm'.2.2.2 b (hs.trans hs'.symm) hm.1 hm.2.1 hm.2.2.1
   have hle : b'.ruleSourceCost c ≤ b.ruleSourceCost c := by
     simp only [Artifact.ruleSourceCost]
     rw [hrules] at hsrc ⊢
@@ -70,18 +67,17 @@ theorem Change.cost_le_default (c : Developer) (ch : Change)
 区域の外の費用を下げられるのは、区域の外まで区域に入れた変更（リファクタリング）だけである。 -/
 theorem Change.outsideSources_eq_of_default {c : Developer} {ch : Change} {b : Artifact}
     (h : ch.DefaultMinimalSource c b) : b.outsideSources ch.zone = ch.base.outsideSources ch.zone :=
-  (Artifact.SameOutside.outsideSources_eq h.2.2.2.2.2.1).symm
+  (Artifact.SameOutside.outsideSources_eq h.2.2.2.1).symm
 
-/-- 作った時点の成果物の要件・振る舞い・ルールが同じで、区域の外で一致する二つの変更は、変更要件と区域が同じなら、既定路線が同じである。 -/
+/-- 作った時点の成果物の仕様が同じで、区域の外で一致する二つの変更は、変更要件と区域が同じなら、既定路線が同じである。 -/
 theorem Change.defaultMinimalSource_iff_of_sameOutside {c : Developer} {ch ch' : Change}
     (hr : ch'.request = ch.request) (hz : ch'.zone = ch.zone)
-    (hq : ch'.base.requirements = ch.base.requirements)
-    (hv : ch'.base.behaviors = ch.base.behaviors) (hu : ch'.base.rules = ch.base.rules)
+    (hs : ch'.base.spec = ch.base.spec)
     (ho : Artifact.SameOutside ch.zone ch.base ch'.base) (b : Artifact) :
     ch.DefaultMinimalSource c b ↔ ch'.DefaultMinimalSource c b := by
   have ho' : Artifact.SameOutside ch.zone ch'.base ch.base := Map.Zone.SameOutside.symm ho
-  have hs : ∀ x, Artifact.SameOutside ch.zone ch.base x ↔ Artifact.SameOutside ch.zone ch'.base x :=
+  have hx : ∀ x, Artifact.SameOutside ch.zone ch.base x ↔ Artifact.SameOutside ch.zone ch'.base x :=
     fun x => ⟨fun h => Map.Zone.SameOutside.trans ho' h, fun h => Map.Zone.SameOutside.trans ho h⟩
-  simp only [Change.DefaultMinimalSource, Artifact.MinimalSource, hr, hz, hq, hv, hu, hs]
+  simp only [Change.DefaultMinimalSource, Artifact.MinimalSource, hr, hz, hs, hx]
 
 end Knowledge.Development
