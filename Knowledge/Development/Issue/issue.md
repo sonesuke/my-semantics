@@ -27,15 +27,15 @@ Issue は、[Task](../Task/task.md) の計画を伝える文書である。要�
 - `Genre.lean`（文書の種類）：`Issue.leafGenre`・`Issue.parentGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`・`Issue.parentDocument_no_progress`
 - `Writer.lean`（書き手）：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`・`Issue.Leaf.Describes.formReason_mem`・`Issue.Leaf.Describes.fulfilled`・`Issue.Leaf.Describes.fulfills`
 
-## 要求の Issue とリファクタリングの Issue
+## 変更の Issue とリファクタリングの Issue
 
-| | 要求の Issue（`Task.Kind.request`） | リファクタリングの Issue（`Task.Kind.refactoring`） |
+| | 変更の Issue（`Task.Kind.change`） | リファクタリングの Issue（`Task.Kind.refactoring`） |
 | --- | --- | --- |
 | 持つもの | 変更要件（なぜを含む）と区域 | なぜ（区域の読む費用が高いこと）と区域 |
-| 縛り | 要件が成り立つ | 要件・振る舞い・ルールを変えない（`PullRequest.Keeps`、条件の段） |
+| 縛り | 要件が成り立つ | 仕様を変えない（`PullRequest.Keeps`、条件の段） |
 | 終わったか | 要件が成り立つ（`PullRequest.Resolves`、条件） | 縛りを守り、区域のソースの費用が変更前より大きくない（`PullRequest.Refactors`、程度） |
 
-- リファクタリングの Issue は、変更要件を持たない。費用を要件にすると程度に線を引くことになり、[規則の強さ](../../Discipline/discipline.md)と食い違うためである。振る舞いを変えたいなら、要求の Issue にする（[リファクタリング](../Refactoring/refactoring.md)）。
+- リファクタリングの Issue は、変更要件を持たない。費用を要件にすると程度に線を引くことになり、[規則の強さ](../../Discipline/discipline.md)と食い違うためである。振る舞いを変えたいなら、変更の Issue にする（[リファクタリング](../Refactoring/refactoring.md)）。
 - Issue の理由は要求の価値を述べ、PR の既定路線を定める（[既定路線と逸脱](../Deviation/deviation.md)）。Issue の区域（`Issue.zone`、[成果物](../Artifact/artifact.md)）は、PR が整えてよい変更の周りを渡す。「範囲」は PR が引き受ける変更要件の意味で使うので、触れてよい場所は区域と呼ぶ。
 
 ## 本文の書き方
