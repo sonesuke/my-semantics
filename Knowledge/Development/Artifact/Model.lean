@@ -1,5 +1,6 @@
 import Knowledge.Discipline.Model
 import Knowledge.Development.Requirement.Model
+import Knowledge.Development.Need.Model
 import Knowledge.Documentation.Model
 import Knowledge.InformationArchitecture.Model
 import Knowledge.DomainModeling.Model
@@ -130,6 +131,8 @@ structure Artifact where
   map : Map Place                  -- 断面の地図（葉はドキュメント・ソース・それ以外）
   refs : List String → List (List String)  -- 道 `p` の置き場所が参照する置き場所の道（Lean の import と md の `sources`）
   rules : List Rule                -- 設計ルール
+  needs : List Need                -- 要求
+  derivedFrom : Requirement → List Need  -- 要件を導いた要求
 
 /-- 仕様。成果物のうち、ファイルでないもの。どうあるべきかを言い、どう作ったか（ファイル）とは分ける。
 変更の Task は仕様を変え、リファクタリングは仕様を変えない（`PullRequest.Keeps`）。何が作業を変更にするかを
@@ -139,15 +142,33 @@ structure Artifact.Spec where
   requirements : List Requirement  -- 取り込まれた要件
   behaviors : List Behavior        -- 振る舞い
   rules : List Rule                -- 設計ルール
+  needs : List Need                -- 要求
+  derivedFrom : Requirement → List Need  -- 要件を導いた要求
 
 /-- 成果物の仕様。 -/
 def Artifact.spec (a : Artifact) : Artifact.Spec :=
-  ⟨a.requirements, a.behaviors, a.rules⟩
+  ⟨a.requirements, a.behaviors, a.rules, a.needs, a.derivedFrom⟩
 
-/-- 仕様が同じなら、要件・振る舞い・設計ルールはどれも同じ。 -/
+/-- 仕様が同じなら、要件・振る舞い・設計ルール・要求・要件を導いた要求はどれも同じ。 -/
 theorem Artifact.spec_eq_iff {a b : Artifact} :
-    a.spec = b.spec ↔ a.requirements = b.requirements ∧ a.behaviors = b.behaviors ∧ a.rules = b.rules := by
+    a.spec = b.spec ↔ a.requirements = b.requirements ∧ a.behaviors = b.behaviors ∧ a.rules = b.rules ∧
+      a.needs = b.needs ∧ a.derivedFrom = b.derivedFrom := by
   simp [Artifact.spec]
+
+/-! ## 要求と要件 -/
+
+/-- 要件が要求から導かれている。どの要件も、断面にある要求を一つ以上指す（条件の段）。
+要件の理由（誰の何のためか）が、過去の Issue を読まずに断面で分かる。 -/
+def Artifact.Derived : Artifact → Prop :=
+  Accepts fun a => ∀ r ∈ a.requirements, ∃ n ∈ a.derivedFrom r, n ∈ a.needs
+
+/-- 断面の要求の語。 -/
+def Artifact.needWords (a : Artifact) : List Documentation.Word :=
+  a.needs.flatMap Need.words
+
+/-- 上のコンテキスト `upper` が、断面の要求の語でできている。要件を書く「要求の言葉」の出どころが、要求であること。 -/
+def Artifact.SpeaksNeeds (a : Artifact) (upper : DomainModeling.Context) : Prop :=
+  ∀ w, w ∈ upper.words ↔ w ∈ a.needWords
 
 /-- 断面の置き場所の並び。地図の葉（ファイル）を、地図の順に並べる。 -/
 def Artifact.places (a : Artifact) : List Place :=
@@ -423,7 +444,7 @@ structure Artifact.Diff where
   before : Artifact  -- 変更前
   after : Artifact   -- 変更後
 
-/-- 変更要件。要件・振る舞い・設計ルールをどう変えるか。ファイル（ドキュメント・ソース・それ以外）の変更は持たない。
+/-- 変更要件。仕様（要件・振る舞い・設計ルール・要求と、要件を導いた要求）をどう変えるか。ファイル（ドキュメント・ソース・それ以外）の変更は持たない。
 変更前の状態を持たず変え方として持つのは、どの時点の成果物にも当てられるようにするため。
 理由は差の正当化ではなく、要求の価値を述べる。
 提案する要件は、変え方とは別に要件として持つ。変え方は、どの時点の要件の並びに当てても、提案する要件を加える。 -/
@@ -433,6 +454,8 @@ structure Artifact.ChangeRequest where
   proposed_mem : ∀ rs, ∀ r ∈ proposed, r ∈ requirements rs  -- 変え方は、提案する要件を加える
   behaviors : List Behavior → List Behavior           -- 振る舞いの変え方
   rules : List Rule → List Rule                       -- 設計ルールの変え方
+  needs : List Need → List Need                       -- 要求の変え方
+  derivedFrom : (Requirement → List Need) → Requirement → List Need  -- 要件を導いた要求の変え方
   justification : Justification                       -- なぜこの変更を求めるか
 
 /-- 変更要件が提案する要件の葉。満たされたかは、葉の命題一つずつで判断できる。 -/
@@ -449,6 +472,13 @@ def Artifact.ChangeRequest.RequestWorded (cr : Artifact.ChangeRequest)
     (upper : Knowledge.DomainModeling.Context) : Prop :=
   ∀ p ∈ cr.atoms, ∀ w ∈ p.words, w ∈ upper.words
 
+/-- 上のコンテキストが断面の要求の語でできていれば、要求の言葉で書かれているとは、要件の葉の語がどれも要求の語であること。 -/
+theorem Artifact.ChangeRequest.requestWorded_iff_of_speaksNeeds {a : Artifact} {upper : DomainModeling.Context}
+    (h : a.SpeaksNeeds upper) (cr : Artifact.ChangeRequest) :
+    cr.RequestWorded upper ↔ ∀ p ∈ cr.atoms, ∀ w ∈ p.words, w ∈ a.needWords := by
+  unfold Artifact.ChangeRequest.RequestWorded
+  exact forall₂_congr fun _ _ => forall₂_congr fun w _ => h w
+
 /-- 変更要件を当てた成果物。適用先 `a` に変更要件 `cr` を当て、ファイルを `fs` にしたもの。 -/
 def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
     (fs : Artifact.Files) : Artifact :=
@@ -456,15 +486,19 @@ def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
     behaviors := cr.behaviors a.behaviors
     map := fs.map
     refs := fs.refs
-    rules := cr.rules a.rules }
+    rules := cr.rules a.rules
+    needs := cr.needs a.needs
+    derivedFrom := cr.derivedFrom a.derivedFrom }
 
-/-- 何も変えない変更要件。何も提案せず、要件・振る舞い・設計ルールを、どれもそのままにする。理由 `j` だけを持つ。 -/
+/-- 何も変えない変更要件。何も提案せず、仕様をそのままにする。理由 `j` だけを持つ。 -/
 def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest where
   proposed := []
   requirements := id
   proposed_mem := by simp
   behaviors := id
   rules := id
+  needs := id
+  derivedFrom := id
   justification := j
 
 /-- 変更要件を当てた成果物は、提案した要件を、取り込まれた要件として持つ。 -/
