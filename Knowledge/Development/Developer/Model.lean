@@ -114,7 +114,7 @@ theorem Source.cost_le_of_subset (c : Developer) {rs rs' : List Rule} (h : rs �
 noncomputable def Artifact.ruleSourceCost (c : Developer) (a : Artifact) : Nat :=
   Rule.cost c a.rules + Source.cost c a.rules a.sources
 
-/-- 区域の中でソースが最小。区域 `z` の外が断面 `o` のままで、要求・振る舞い・ルールが同じものの中で、
+/-- 区域の中でソースが最小。区域 `z` の外が断面 `o` のままで、要件・振る舞い・ルールが同じものの中で、
 ソースの費用がどれより大きくない（程度）。区域の外は `o` のまま比べるので、区域の外の汚れは、最小かどうかに関わらない。 -/
 def Artifact.MinimalSource (c : Developer) (a : Artifact) (z : Map.Zone) (o : Artifact) : Prop :=
   a.Correct ∧ a.Conforms ∧ Artifact.SameOutside z o a ∧
@@ -123,7 +123,7 @@ def Artifact.MinimalSource (c : Developer) (a : Artifact) (z : Map.Zone) (o : Ar
       NoWorse (fun x : Artifact => Source.cost c x.rules x.sources) a b
 
 /-- 断面全体を区域にすれば、区域の中でソースが最小であることは、成果物全体でソースが最小であること
-（要求・振る舞い・ルールが同じどの成果物より、ソースの費用が大きくない）になる。 -/
+（要件・振る舞い・ルールが同じどの成果物より、ソースの費用が大きくない）になる。 -/
 theorem Artifact.minimalSource_whole_iff (c : Developer) (o a : Artifact) :
     a.MinimalSource c Map.Zone.whole o ↔
       a.Correct ∧ a.Conforms ∧

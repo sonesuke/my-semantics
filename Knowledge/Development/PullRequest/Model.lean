@@ -145,18 +145,17 @@ def PullRequest.Resolves (p : PullRequest) : Prop :=
     p.result.rules = p.issue.changeRequest.rules p.base.rules ∧
     p.result.Correct ∧ p.result.Conforms
 
-/-- 変えない（リファクタリングの縛り）。変更後の成果物の要件・振る舞い・ルールが、作った時点の成果物と同じ。条件の段に置き、
-破れば受け入れない。振る舞いを変えたいなら、要求の Issue にする。 -/
+/-- 変えない（リファクタリングの縛り）。変更後の成果物の仕様が、作った時点の成果物と同じ。条件の段に置き、
+破れば受け入れない。仕様を変えたいなら、変更の Issue にする。 -/
 def PullRequest.Keeps : PullRequest → Prop :=
-  Accepts fun p => p.result.requirements = p.base.requirements ∧ p.result.behaviors = p.base.behaviors ∧
-    p.result.rules = p.base.rules
+  Accepts fun p => p.result.spec = p.base.spec
 
 /-- リファクタリングの Issue に応える PR が解決するとは、変えず（縛り）、変更後の成果物が正しく、ルールに適合すること。
 Issue の変更要件が何も変えない変更要件なので、Issue の変更要件どおりに実現することが、変えないことになる。 -/
 theorem PullRequest.resolves_iff_of_refactoring (p : PullRequest) (h : p.issue.Refactoring) :
     p.Resolves ↔ p.Keeps ∧ p.result.Correct ∧ p.result.Conforms := by
   obtain ⟨j, hj⟩ := Issue.changeRequest_of_refactoring h
-  simp [PullRequest.Resolves, PullRequest.Keeps, Accepts, hj, Artifact.ChangeRequest.keep, and_assoc]
+  simp [PullRequest.Resolves, PullRequest.Keeps, Accepts, Artifact.spec_eq_iff, hj, Artifact.ChangeRequest.keep, and_assoc]
 
 /-- 範囲を変えていなければ、届けることと解決することは一致する。 -/
 theorem PullRequest.delivers_iff_resolves (p : PullRequest) (h : ¬p.Rescoped) :

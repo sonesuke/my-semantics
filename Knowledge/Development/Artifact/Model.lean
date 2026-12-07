@@ -131,6 +131,24 @@ structure Artifact where
   refs : List String → List (List String)  -- 道 `p` の置き場所が参照する置き場所の道（Lean の import と md の `sources`）
   rules : List Rule                -- 設計ルール
 
+/-- 仕様。成果物のうち、ファイルでないもの。どうあるべきかを言い、どう作ったか（ファイル）とは分ける。
+変更の Task は仕様を変え、リファクタリングは仕様を変えない（`PullRequest.Keeps`）。何が作業を変更にするかを
+仕様の一か所で決めておくと、仕様に加わったものも、リファクタリングは変えないことになる。
+仕様もファイルも断面にあり、変更要件・縛り・前提・区域のような作業の側のものは、作業とともに履歴に溶ける。 -/
+structure Artifact.Spec where
+  requirements : List Requirement  -- 取り込まれた要件
+  behaviors : List Behavior        -- 振る舞い
+  rules : List Rule                -- 設計ルール
+
+/-- 成果物の仕様。 -/
+def Artifact.spec (a : Artifact) : Artifact.Spec :=
+  ⟨a.requirements, a.behaviors, a.rules⟩
+
+/-- 仕様が同じなら、要件・振る舞い・設計ルールはどれも同じ。 -/
+theorem Artifact.spec_eq_iff {a b : Artifact} :
+    a.spec = b.spec ↔ a.requirements = b.requirements ∧ a.behaviors = b.behaviors ∧ a.rules = b.rules := by
+  simp [Artifact.spec]
+
 /-- 断面の置き場所の並び。地図の葉（ファイル）を、地図の順に並べる。 -/
 def Artifact.places (a : Artifact) : List Place :=
   a.map.files

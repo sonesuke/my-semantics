@@ -7,13 +7,13 @@ namespace Knowledge.Development
 
 open Knowledge.Discipline (Justification Admits)
 
-/-- 作業の目的。要求は、なぜと変更要件を持つ `Artifact.ChangeRequest` で表す。
-リファクタリングは、読む費用を下げる作業なので、変更要件を持たず、なぜだけを持つ。 -/
+/-- 作業の種類。仕様（`Artifact.Spec`）を変えるかで分ける。変更は、なぜと変更要件を持つ `Artifact.ChangeRequest` で表す。
+リファクタリングは、仕様を変えずに読む費用を下げる作業なので、変更要件を持たず、なぜだけを持つ。 -/
 inductive Task.Kind where
-  | request (changeRequest : Artifact.ChangeRequest)
+  | change (changeRequest : Artifact.ChangeRequest)
   | refactoring (justification : Justification)
 
-/-- Task。一つの PR が受け持つ作業の単位。何をなぜ求めるかは要求が定め、Task はその作業に要る前提と、
+/-- Task。一つの PR が受け持つ作業の単位。何をなぜ変えるかは変更要件が定め、Task はその作業に要る前提と、
 触れてよい区域を持つ。前提は成果物に取り込まれているべき要件であり、作業どうしの順番はそこから導く。 -/
 structure Task where
   kind : Task.Kind                        -- 作業の目的
@@ -27,10 +27,10 @@ structure Task.Plan where
   task : Task               -- この節の作業
   children : List Task.Plan -- 子の作業の計画
 
-/-- 成果物に当てる変更要件。リファクタリングでは、要件・振る舞い・設計ルールをそのままにする。 -/
+/-- 成果物に当てる変更要件。リファクタリングでは、仕様をそのままにする。 -/
 def Task.changeRequest (t : Task) : Artifact.ChangeRequest :=
   match t.kind with
-  | .request cr => cr
+  | .change cr => cr
   | .refactoring j => Artifact.ChangeRequest.keep j
 
 /-- 読む費用を下げる Task である。 -/
@@ -60,7 +60,7 @@ def Task.Precedes (a b : Task) : Prop :=
 def Task.BlockedAt (t : Task) (a : Artifact) : Prop :=
   ∃ r ∈ t.prerequisites, r ∉ a.requirements
 
-/-- Task が済んだ。要求の Task は、提案する要件がすべて取り込まれた時点で済む。
+/-- Task が済んだ。変更の Task は、提案する要件がすべて取り込まれた時点で済む。
 リファクタリングには提案する要件がないので、成果物の要件だけを見ても済んだかどうかは分からない。
 呼び出す側が、対応する作業を取り込んだ記録を渡す。 -/
 def Task.DoneAt (t : Task) (a : Artifact) (refactoringMerged : Prop) : Prop :=
@@ -78,7 +78,7 @@ theorem Task.doneAt_iff_of_refactoring {t : Task} {a : Artifact} {merged : Prop}
 def Task.GoodForm (t : Task) (upper : DomainModeling.Context) : Prop :=
   t.changeRequest.RequestWorded upper ∧ t.Bundled
 
-/-- 要求の Task が既定の形から外れるなら、理由が要る（逸脱の段）。
+/-- 変更の Task が既定の形から外れるなら、理由が要る（逸脱の段）。
 リファクタリングは提案する要件を持たないので、この形を問わない。 -/
 def Task.FormJustified (t : Task) (upper : DomainModeling.Context) : Prop :=
   t.Refactoring ∨ Admits (t.GoodForm upper) (t.formReason = some ·)
