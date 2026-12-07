@@ -23,6 +23,7 @@ Issue は、[Task](../Task/task.md) の計画を伝える文書である。要�
   - Issue：`Issue`・`Issue.task`・`Issue.changeRequest`・`Issue.Refactoring`・`Issue.requirements`・`Issue.atoms`・`Issue.Refined`
   - 親子：`Issue.taskPlan`・`Issue.taskPlan_children`・`Issue.Leaf`・`Issue.Covered`・`Issue.requirements_hold_of_children`
   - 計画の状態：`Issue.DoneAt`・`Issue.BlockedAt`・`Issue.StartableAt`・`Issue.HealthyAt`
+  - 前提：`Issue.waitsFor`・`Issue.HasPrerequisites`
 - `Reader.lean`（読者）：`Issue.leafReader`・`Issue.parentReader`・`Issue.reader` と、読者の問い（`Issue.Leaf.Reader.Question.*`・`Issue.Reader.Question.*`）
 - `Genre.lean`（文書の種類）：`Issue.leafGenre`・`Issue.parentGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`・`Issue.parentDocument_no_progress`
 - `Writer.lean`（書き手）：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`・`Issue.Leaf.Describes.formReason_mem`・`Issue.Leaf.Describes.fulfilled`・`Issue.Leaf.Describes.fulfills`
@@ -43,7 +44,7 @@ Issue は、[Task](../Task/task.md) の計画を伝える文書である。要�
 leaf の Issue の本文は、[情報伝達](../../Documentation/documentation.md)の考え方を当てはめた文書の種類（`Issue.leafGenre`）に従う。節は、なぜこの変更を求めるか・前提・変更要件・範囲の外の順に並べる。
 
 - 要件は、一つずつ、満たされたかを判断できる形で、箇条書きで書く。要求が満たされたかは、振る舞いに置き換えずに、要求の言葉で書く。どの振る舞いで満たすかの案があれば、要件とは分けて、任意のものとして書く。
-- 前提と範囲の外は、変更要件の節の中の段落でなく、節として持つ。前提は、実装する人が始められるかを先に知れるよう、変更要件より前に置く。
+- 前提と範囲の外は、変更要件の節の中の段落でなく、節として持つ。前提は、実装する人が始められるかを先に知れるよう、変更要件より前に置く。前提の節には、前提とする要件と、待つリファクタリングの Issue の両方を書く（`Issue.Leaf.parts`）。
 - 承認者の「Issueは何を求めているのか」は、PR の承認者の問いと同じ問い（`PullRequest.Approver.Question.requested`）を使う。答えの要件一つずつは、PR の範囲の表の行になる（[PR](../PullRequest/pull-request.md)）。
 - Issue と PR で同じ語を使い、言い直さない。
 

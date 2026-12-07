@@ -30,16 +30,16 @@ def Issue.Leaf.Reader.Question.rules : Topic := ⟨"どの設計ルールに従�
 承認者が要求の価値を判断する拠り所でもある。 -/
 def Issue.Leaf.Reader.Question.why : Topic := ⟨"なぜ求めるのか"⟩
 
-/-- 何が先に取り込まれていなければならないか（前提とする要件 `Issue.prerequisites`）。実装する人が、いつ始められるかを知る拠り所。
+/-- 何が先に取り込まれていなければならないか（前提とする要件 `Issue.prerequisites` と、待つリファクタリング `Issue.waitsFor`）。実装する人が、いつ始められるかを知る拠り所。
 親 Issue の子の順番の、辺の理由にもなる。 -/
 def Issue.Leaf.Reader.Question.prerequisites : Topic := ⟨"何が先に取り込まれていなければならないか"⟩
 
-/-- 実装する人の目的。何を作れば終わりかを知り、PR を作る。前提とする要件があれば、何が先に取り込まれていなければならないかの
+/-- 実装する人の目的。何を作れば終わりかを知り、PR を作る。前提があれば（`Issue.HasPrerequisites`）、何が先に取り込まれていなければならないかの
 問いが加わるので、Issue に依存する（PR の承認者の目的が、逸脱があれば理由の問いが加わるので、PR に依存するのと並ぶ）。 -/
 def Issue.Leaf.Reader.implementerPurpose (i : Issue) : Purpose where
   needs t := t = Issue.Leaf.Reader.Question.summary ∨ t = Issue.Leaf.Reader.Question.done ∨
     t = Issue.Leaf.Reader.Question.rules ∨ t = Issue.Leaf.Reader.Question.why ∨
-    (i.prerequisites ≠ [] ∧ t = Issue.Leaf.Reader.Question.prerequisites)
+    (i.HasPrerequisites ∧ t = Issue.Leaf.Reader.Question.prerequisites)
 
 /-- 承認者の目的。PR が応える Issue の要件一つずつと、満たしたかの判断の基準と、要求の価値を知る。 -/
 def Issue.Leaf.Reader.approverPurpose : Purpose where

@@ -24,7 +24,7 @@ inductive Issue.Leaf.Part where
   | requested (ps : List Proposition)  -- 要件一つずつ
   | done                               -- どうなれば満たしたと言えるか（要件の並びと、範囲の外）
   | rules                              -- 従う設計ルールと、変える設計ルール（変更要件の設計ルールの変え方）
-  | prerequisites (rs : List Requirement)  -- 前提とする要件
+  | prerequisites (rs : List Requirement) (ws : List Issue)  -- 前提とする要件と、待つリファクタリングの Issue
 
 /-- 部分の話題。その部分を述べる事柄が答える、読者の問い。 -/
 def Issue.Leaf.Part.topic : Issue.Leaf.Part → Topic
@@ -33,14 +33,14 @@ def Issue.Leaf.Part.topic : Issue.Leaf.Part → Topic
   | .requested _ => PullRequest.Approver.Question.requested
   | .done => Issue.Leaf.Reader.Question.done
   | .rules => Issue.Leaf.Reader.Question.rules
-  | .prerequisites _ => Issue.Leaf.Reader.Question.prerequisites
+  | .prerequisites _ _ => Issue.Leaf.Reader.Question.prerequisites
 
 open Classical in
-/-- 読者が読まなければならない部分。前提とする要件は、あるときだけ読む（前提の節は省いてよい）。
+/-- 読者が読まなければならない部分。前提（前提とする要件と、待つリファクタリング）は、あるときだけ読む（前提の節は省いてよい）。
 要件一つずつの部分は、PR の範囲の表の行になる並び（`Issue.atoms`）を持つ。Task の形から外れる理由があれば、なぜの節で伝える。 -/
 noncomputable def Issue.Leaf.parts (i : Issue) : List Issue.Leaf.Part :=
   [.summary, .why i.changeRequest.justification, .requested i.atoms, .done, .rules] ++
-    (if i.prerequisites = [] then [] else [.prerequisites i.prerequisites]) ++
+    (if i.HasPrerequisites then [.prerequisites i.prerequisites i.waitsFor] else []) ++
     (i.task.formReason.toList.map Issue.Leaf.Part.formReason)
 
 /-! ## 内容が leaf の Issue を表す -/
@@ -63,12 +63,12 @@ structure Issue.Leaf.Describes (i : Issue) (content : Content) : Prop where
 def Issue.leafWriter (content : Content) : Writer :=
   ⟨content, Issue.leafGenre⟩
 
-/-- 前提とする要件がある leaf の Issue を表す内容は、前提を述べる事柄を持つ。前提の節は種類では省いてよいが、
+/-- 前提（前提とする要件か、待つリファクタリング）がある leaf の Issue を表す内容は、前提を述べる事柄を持つ。前提の節は種類では省いてよいが、
 前提があれば、Issue を表すことで述べなければならなくなる。 -/
 theorem Issue.Leaf.Describes.prerequisites_mem {i : Issue} {content : Content} (h : Issue.Leaf.Describes i content)
-    (hp : i.prerequisites ≠ []) :
+    (hp : i.HasPrerequisites) :
     ∃ q ∈ content.points, q.topic = Issue.Leaf.Reader.Question.prerequisites := by
-  obtain ⟨q, hq, _, ht⟩ := h.complete (.prerequisites i.prerequisites) (by simp [Issue.Leaf.parts, hp])
+  obtain ⟨q, hq, _, ht⟩ := h.complete (.prerequisites i.prerequisites i.waitsFor) (by simp [Issue.Leaf.parts, hp])
   exact ⟨q, hq, ht⟩
 
 /-- Task が形から外れる理由を持てば、その理由を述べる事柄が本文に要る。 -/
@@ -93,7 +93,7 @@ theorem Issue.Leaf.parts_cover {i : Issue} {g : Purpose} (hg : g ∈ (Issue.leaf
     · exact ⟨.done, by simp [Issue.Leaf.parts], rfl⟩
     · exact ⟨.rules, by simp [Issue.Leaf.parts], rfl⟩
     · exact ⟨.why i.changeRequest.justification, by simp [Issue.Leaf.parts], rfl⟩
-    · exact ⟨.prerequisites i.prerequisites, by simp [Issue.Leaf.parts, hp], rfl⟩
+    · exact ⟨.prerequisites i.prerequisites i.waitsFor, by simp [Issue.Leaf.parts, hp], rfl⟩
   · rcases ht with rfl | rfl | rfl
     · exact ⟨.requested i.atoms, by simp [Issue.Leaf.parts], rfl⟩
     · exact ⟨.done, by simp [Issue.Leaf.parts], rfl⟩
