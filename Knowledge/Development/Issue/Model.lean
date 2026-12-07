@@ -26,6 +26,10 @@ def Issue.prerequisites (i : Issue) : List Requirement := i.task.prerequisites
 /-- Issue が表す計画が待つリファクタリングの Issue。GitHub では、前提とする要件を提案する Issue と並んで、blocked by の相手になる。 -/
 def Issue.waitsFor (i : Issue) : List Issue := i.taskPlan.waitsFor.map Issue.mk
 
+/-- 前提がある。前提とする要件か、待つリファクタリングがある。 -/
+def Issue.HasPrerequisites (i : Issue) : Prop :=
+  i.prerequisites ≠ [] ∨ i.waitsFor ≠ []
+
 /-- Issue が表す Task で触れてよい区域。 -/
 def Issue.zone (i : Issue) : InformationArchitecture.Map.Zone := i.task.zone
 
