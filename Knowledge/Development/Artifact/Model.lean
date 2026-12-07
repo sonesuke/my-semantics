@@ -220,8 +220,12 @@ def Artifact.code (a : Artifact) : List Implementation :=
 
 /-! ## 置き場所と事実 -/
 
+opaque Fact.impl : NonemptyType
+
 /-- 事実。断面のどこかに置かれる、一つの知識。 -/
-opaque Fact : Type
+abbrev Fact : Type := Fact.impl.type
+
+instance : Nonempty Fact := Fact.impl.property
 
 /-- `l.Has f` は「置き場所 `l` が、事実 `f` を持つ」。 -/
 opaque Place.Has : Place → Fact → Prop
@@ -270,6 +274,51 @@ theorem Artifact.Leveled.document_source {a : Artifact} (h : a.Leveled) {d : Doc
     (f : Fact) (hf : (Place.document d).Has f) : ¬(Place.source s).Has f :=
   h.not_has_of_level_ne ((a.mem_places _).mpr (.inl ⟨d, hd, rfl⟩))
     ((a.mem_places _).mpr (.inr (.inl ⟨s, hs, rfl⟩))) (Nat.ne_of_gt hlt) f hf
+
+/-! ## 断面を読む
+
+Issue と PR は差分で、何をどう変えたかを持つ。ドキュメントは断面で、今どうなっているかを持つ。
+差分だけが残っていると、今の仕様を知るには差分を全部積み上げ直すしかない。そこで、仕様はドキュメントに正本を持ち、
+ドキュメントは今の断面だけを書く。経緯や決定の記録は、リポジトリの記録（Issue・PR）に任せる。振る舞いはコードが実現するもので、
+要件より抽象度が低いので、ここでは問わない。 -/
+
+/-- 仕様の項目。ドキュメントに正本を持つべきもの。 -/
+inductive Artifact.Spec.Item where
+  | need (n : Need)               -- 要求
+  | requirement (r : Requirement) -- 要件
+  | constraint (c : Constraint)   -- 制約
+  | rule (u : Rule)               -- 設計ルール
+
+/-- 項目が言う事実。 -/
+noncomputable opaque Artifact.Spec.Item.fact : Artifact.Spec.Item → Fact
+
+/-- 断面の仕様の項目（要求・要件・制約・設計ルール）。 -/
+def Artifact.specItems (a : Artifact) : List Artifact.Spec.Item :=
+  a.needs.map .need ++ a.requirements.map .requirement ++ a.constraints.map .constraint ++ a.rules.map .rule
+
+/-- 仕様がドキュメントで読める。仕様のどの項目も、断面のドキュメントのどれかが持つ（条件の段）。
+過去の Issue と PR を読まなくても、今の仕様が分かる。 -/
+def Artifact.SpecDocumented : Artifact → Prop :=
+  Accepts fun a => ∀ x ∈ a.specItems, ∃ d ∈ a.documents, (Place.document d).Has x.fact
+
+/-- `f.Historical` は「事実 `f` が、断面ではなく、断面の移り変わりについての事実である」（経緯や決定の記録）。 -/
+opaque Fact.Historical : Fact → Prop
+
+/-- ドキュメントは今の断面だけを書く。どのドキュメントも、経緯や決定の記録を持たない（条件の段）。
+経緯は、リポジトリの記録（Issue・PR）が持つ。 -/
+def Artifact.DocumentsCurrent : Artifact → Prop :=
+  Accepts fun a => ∀ d ∈ a.documents, ∀ f, (Place.document d).Has f → ¬f.Historical
+
+/-- 抽象度が揃い、仕様がドキュメントで読め、仕様の項目がどのソースより抽象度が高ければ、仕様の項目はどれも、
+ドキュメントに正本があり、ソースには写しがない。ドキュメントとソースのずれは、写しのずれではなく、正しさや適合の問題になる。 -/
+theorem Artifact.SpecDocumented.not_in_sources {a : Artifact} (hl : a.Leveled) (hd : a.SpecDocumented)
+    (habove : ∀ x ∈ a.specItems, ∀ s ∈ a.sources, (Place.source s).level < x.fact.level) :
+    ∀ x ∈ a.specItems, (∃ d ∈ a.documents, (Place.document d).Has x.fact) ∧
+      ∀ s ∈ a.sources, ¬(Place.source s).Has x.fact := by
+  intro x hx
+  refine ⟨hd x hx, fun s hs hf => ?_⟩
+  have he := hl _ ((a.mem_places _).mpr (.inr (.inl ⟨s, hs, rfl⟩))) _ hf
+  exact absurd (habove x hx s hs) (by omega)
 
 /-! ## 正しさと適合 -/
 
