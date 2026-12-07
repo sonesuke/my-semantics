@@ -67,9 +67,9 @@ def Repository.Flowing (s : Repository) : Prop :=
 theorem Repository.not_ready_cases (s : Repository) {i : Issue} (ho : s.OpenIssue i)
     (hd : ¬i.DoneAt s.artifact s.RefactoringMerged) (hl : i.Leaf)
     (hp : ¬∃ p, s.OpenPullRequest p ∧ p.issue? = some i)
-    (hn : ¬s.Ready i) : ¬i.Refined ∨ i.BlockedAt s.artifact := by
+    (hn : ¬s.Ready i) : ¬i.Refined ∨ i.BlockedAt s.artifact s.RefactoringMerged := by
   by_cases hr : i.Refined
-  · by_cases hb : i.BlockedAt s.artifact
+  · by_cases hb : i.BlockedAt s.artifact s.RefactoringMerged
     · exact .inr hb
     · exact absurd ⟨ho, ⟨hd, hl, hr, hb⟩, hp⟩ hn
   · exact .inl hr
