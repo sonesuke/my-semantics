@@ -38,13 +38,13 @@ def PullRequest.Approver.Question.change : Topic := ⟨"実装をどう変えた
 実装の理由が要るかどうかの基準になる。開発者たちの費用を守るため、水増しを確かめられるよう、いつも問う。 -/
 def PullRequest.Approver.Question.estimate : Topic := ⟨"費用はどれくらいと見積もったか"⟩
 
-/-- 動作を保証するために、何を確かめないといけないのか（`verification` の範囲：変更後のすべての要件・振る舞い・ルール） -/
+/-- 動作を保証するために、何を確かめないといけないのか（`verification` と `conformance` の範囲：変更後の要件・振る舞いの組み合わせ・設計ルール） -/
 def PullRequest.Approver.Question.verificationScope : Topic := ⟨"動作を保証するために、何を確かめないといけないのか"⟩
 
-/-- 実際に確かめたのは何か（`verification` の確かめた部分） -/
+/-- 実際に確かめたのは何か（`verification` と `conformance` の確かめた部分） -/
 def PullRequest.Approver.Question.verified : Topic := ⟨"実際に確かめたのは何か"⟩
 
-/-- 何を確かめなかったのか（`verification` の確かめない部分）。確かめない理由は「なぜ確かめなくてよいのか」で問う。 -/
+/-- 何を確かめなかったのか（`verification` と `conformance` の確かめない部分）。確かめない理由は「なぜ確かめなくてよいのか」で問う。 -/
 def PullRequest.Approver.Question.unverified : Topic := ⟨"何を確かめなかったのか"⟩
 
 /-- なぜ範囲を変えてよいのか。引き受けなかったものや足したものがあるときの理由。 -/
@@ -80,7 +80,7 @@ inductive PullRequest.Approver.Part where
   | added (ps : List Proposition)      -- 範囲のうち、Issueになく足した要件
   | change                        -- ファイルの変更（作った時点の成果物から変更後のファイルへの差）
   | estimate                      -- 見積もり
-  | verificationScope             -- 確かめないといけない範囲（変更後のすべての要件・振る舞い・ルール）
+  | verificationScope             -- 確かめないといけない範囲（変更後の要件・振る舞いの組み合わせ・設計ルール）
   | verified                      -- 確かめた部分
   | unverified                    -- 確かめない部分
   | rescopeReason (j : Justification)     -- 範囲を変えた理由
@@ -119,7 +119,7 @@ noncomputable def PullRequest.Approver.parts (c : Developer) (p : PullRequest) :
     .added p.addedAtoms, .change, .estimate,
     .verificationScope, .verified, .unverified] ++
     p.body.scope.justification.toList.map .rescopeReason ++
-    p.body.verification.uncovered.map .unverifiedReason ++
+    (p.body.verification.uncovered ++ p.body.conformance.uncovered).map .unverifiedReason ++
     (if p.OverEstimate c then [.overrunReason p.body.implementationJustification] else []) ++
     p.body.branchDeviations.map (fun x => .branchDeviationReason x.1 x.2) ++
     p.body.copyDeviations.map (fun x => .copyReason x.1 x.2) ++

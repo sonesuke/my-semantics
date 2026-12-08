@@ -41,7 +41,7 @@ PR は、変更の一つである（`PullRequest.change`、[既定路線と逸�
 | 逸脱 | 読む理由 |
 | --- | --- |
 | 範囲を変えた（`PullRequest.Rescoped`） | 範囲を変えた理由 |
-| 確かめない部分がある（[検証](../Verification/verification.md)） | 確かめない理由 |
+| 確かめない部分がある（[検証](../Verification/verification.md)・[適合の検査](../Conformance/conformance.md)） | 確かめない理由 |
 | 見積もりを超えた（`PullRequest.OverEstimate`） | 実装の理由 |
 | ブランチの決まりから外れた（`PullRequest.BranchDeviation`、[リポジトリ](../Repository/repository.md)） | ブランチの逸脱の理由 |
 | 理由つきの写しを入れた（`PullRequest.CopyDeviation`、[成果物](../Artifact/artifact.md)） | 写しを入れた、その時点の理由 |

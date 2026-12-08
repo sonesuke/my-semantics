@@ -6,6 +6,7 @@
 
 - [成果物](./Artifact/artifact.md)
 - [振る舞い](./Behavior/behavior.md)
+- [適合の検査](./Conformance/conformance.md)
 - [制約](./Constraint/constraint.md)
 - [開発者](./Developer/developer.md)
 - [既定路線と逸脱](./Deviation/deviation.md)
