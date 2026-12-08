@@ -284,6 +284,7 @@ Issue と PR は差分で、何をどう変えたかを持つ。ドキュメン�
 
 /-- 仕様の項目。ドキュメントに正本を持つべきもの。 -/
 inductive Artifact.Spec.Item where
+  | actor (x : Actor)             -- アクター
   | need (n : Need)               -- 要求
   | requirement (r : Requirement) -- 要件
   | constraint (c : Constraint)   -- 制約
@@ -292,9 +293,13 @@ inductive Artifact.Spec.Item where
 /-- 項目が言う事実。 -/
 noncomputable opaque Artifact.Spec.Item.fact : Artifact.Spec.Item → Fact
 
-/-- 断面の仕様の項目（要求・要件・制約・設計ルール）。 -/
+/-- 断面のアクター。要求に登場するアクター。アクターは、要求に登場することで断面にあるので、成果物は別に持たない。 -/
+def Artifact.actors (a : Artifact) : List Actor :=
+  a.needs.map (·.actor)
+
+/-- 断面の仕様の項目（アクター・要求・要件・制約・設計ルール）。 -/
 def Artifact.specItems (a : Artifact) : List Artifact.Spec.Item :=
-  a.needs.map .need ++ a.requirements.map .requirement ++ a.constraints.map .constraint ++ a.rules.map .rule
+  a.actors.map .actor ++ a.needs.map .need ++ a.requirements.map .requirement ++ a.constraints.map .constraint ++ a.rules.map .rule
 
 /-- 仕様がドキュメントで読める。仕様のどの項目も、断面のドキュメントのどれかが持つ（条件の段）。
 過去の Issue と PR を読まなくても、今の仕様が分かる。 -/
