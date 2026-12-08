@@ -20,6 +20,10 @@ structure PullRequest.CI where
   results : List Evidence               -- CI結果
   observed : ∀ e ∈ results, e.Observed  -- 観測されたこと
 
+/-- CI が通った。CI が走り終わり、どの検査も通った。実行中や失敗のままでは、通っていない。
+取り込む前に通っていなければならない（`ProjectManager.Norm.ciPassed`）。 -/
+opaque PullRequest.CI.Passed : PullRequest.CI → Prop
+
 /-! ## 範囲 -/
 
 /-- 範囲。このPRが引き受ける変更要件。Issueのとおりであるか、変えた理由を持つ（逸脱の段）。
@@ -395,6 +399,7 @@ structure ParentPullRequest where
   target : String                                    -- 入れ先のブランチ
   covered : issue.Covered                            -- 子が親の要件を覆う
   leftovers : List Issue                             -- 取りこぼしの行き先（振り返りで見つかったものを引き受ける Issue）
+  ci : PullRequest.CI                                -- CI結果（親のブランチを上へ入れる前の検査）
   branchDeviations : List (PullRequest.BranchDeviation × Justification)  -- ブランチの逸脱と、その理由
 
 /-- 親の PR が引き受ける、子の成果をまとめて取り込む作業。 -/
@@ -414,6 +419,12 @@ inductive AnyPullRequest where
   | leaf (p : PullRequest)            -- いつもの PR：ファイルの変更・見積もり・検証を持つ
   | parent (p : ParentPullRequest)    -- 親の PR：子と承認された PR の表と、取りこぼしの行き先を持つ
   | discard (p : DiscardPullRequest)  -- 破棄の PR：破棄の理由を持つ
+
+/-- CI結果。いつもの PR と親の PR は、取り込むので CI結果を持つ。破棄の PR は何も取り込まないので持たない。 -/
+def AnyPullRequest.ci? : AnyPullRequest → Option PullRequest.CI
+  | .leaf p => some p.ci
+  | .parent p => some p.ci
+  | .discard _ => none
 
 /-- 応える Issue。破棄の PR は、Issue に応えない。 -/
 def AnyPullRequest.issue? : AnyPullRequest → Option Issue
