@@ -16,8 +16,9 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-08T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Level`・`Outcome`・`Factor`・`Factor.Case`・`Behavior`・`Behavior.level`
+- `Model.lean`：`Level`・`Outcome`・`Factor`・`Factor.Fits`・`Factor.Case`・`Factor.cases`・`Factor.mem_cases`・`Behavior`・`Behavior.level`
 - 観測と照合は、実装を持つ[成果物](../Artifact/artifact.md)の `Model.lean` に置く：`Implementation.observe`・`Behavior.RealizedBy`
+- 組み合わせ一つずつの照合を確かめるのは、[検証](../Verification/verification.md)である：`Behavior.Matches`
 - ユースケースの振る舞いは、[要求](../Need/need.md)が持つ：`Need.behavior`
 
 ## 因子・水準・期待値の表
