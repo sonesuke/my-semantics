@@ -85,9 +85,13 @@ def ProjectManager.Norm.retrospected : ProjectManager.Norm :=
 def ProjectManager.Norm.conforms : ProjectManager.Norm :=
   ⟨fun s => s.artifact.Conforms, .developer⟩
 
+/-- 取り込まれた PR は、どれも CI が通っていた（承認者が受け持つ）。CI が実行中のまま、または失敗したまま取り込まない。 -/
+def ProjectManager.Norm.ciPassed : ProjectManager.Norm :=
+  ⟨fun s => ∀ p, s.Integrated p → ∀ ci, p.ci? = some ci → ci.Passed, .approver⟩
+
 /-- 少なくとも見張る決まり。 -/
 def ProjectManager.Norm.base : List ProjectManager.Norm :=
-  [.healthy, .rehomed, .retrospected, .conforms]
+  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed]
 
 /-! ## プロジェクトマネージャー -/
 
@@ -114,6 +118,13 @@ theorem ProjectManager.Watches.asks_requestor_of_unhealthy {pm : ProjectManager}
 theorem ProjectManager.Watches.asks_developer_of_not_conforms {pm : ProjectManager} {s : Repository}
     (h : pm.Watches s) (hn : ¬s.artifact.Conforms) : pm.asked s .developer :=
   h ProjectManager.Norm.conforms (pm.base _ (by simp [ProjectManager.Norm.base])) hn
+
+/-- 見張っていれば、CI が通っていない PR が取り込まれたとき、承認者に手当てを求めている。 -/
+theorem ProjectManager.Watches.asks_approver_of_ci_not_passed {pm : ProjectManager} {s : Repository}
+    (h : pm.Watches s) {p : AnyPullRequest} (hi : s.Integrated p) {ci : PullRequest.CI} (hc : p.ci? = some ci)
+    (hn : ¬ci.Passed) : pm.asked s .approver :=
+  h ProjectManager.Norm.ciPassed (pm.base _ (by simp [ProjectManager.Norm.base]))
+    fun hall => hn (hall p hi ci hc)
 
 /-! ## ルールの導入
 
