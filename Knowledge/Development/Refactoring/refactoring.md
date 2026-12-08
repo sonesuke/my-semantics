@@ -19,6 +19,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 - リファクタリングする：`PullRequest.ZoneNoWorse`・`PullRequest.Refactors`・`PullRequest.Refactors.keeps`・`PullRequest.not_resolves_of_not_keeps`
 - 土台：`PullRequest.keeps_of_refactoring`・`PullRequest.defaultMinimalSource_iff_of_sameOutside`・`PullRequest.defaultMinimalSource_iff_of_sub`・`PullRequest.default_cost_le_of_refactoring`
+- エントロピー：`Artifact.rival_iff_of_sameOutside`・`Artifact.leastSourceCost_eq_of_rival_iff`・`PullRequest.Refactors.entropy_le`（リファクタリングは、区域の外に触れなければ、区域のエントロピーを増やさない）
 
 ## 段の比べ方
 
