@@ -168,7 +168,7 @@ theorem Artifact.spec_eq_iff {a b : Artifact} :
 
 /-! ## 仕様のつながり
 
-基礎は要求と制約。要件は要求から導かれ、設計ルールは要件と制約から決まる。 -/
+基礎は要求と制約。要求は、制約を満たす形でユースケースを実現する。要件は要求から導かれ、設計ルールは要件と制約から決まる。 -/
 
 /-- 要件が要求から導かれている。どの要件も、断面にある要求を一つ以上指す（条件の段）。
 要件の理由（誰の何のためか）が、過去の Issue を読まずに断面で分かる。 -/
@@ -184,6 +184,29 @@ def Rule.Basis.In (a : Artifact) : Rule.Basis → Prop
 設計ルールの理由が、決めたときの Issue や PR を探さずに、断面のつながりで分かる。 -/
 def Artifact.RulesGrounded : Artifact → Prop :=
   Accepts fun a => ∀ u ∈ a.rules, ∃ b ∈ a.ruleBasis u, b.In a
+
+/-- `n.UseCaseRealizedIn a` は「成果物 `a` で、要求 `n` のユースケースが実現されている」（アクターが、その行いをできる）。 -/
+opaque Need.UseCaseRealizedIn : Need → Artifact → Prop
+
+/-- `c.SatisfiedBy a` は「成果物 `a` が、制約 `c` を満たす」。 -/
+opaque Constraint.SatisfiedBy : Constraint → Artifact → Prop
+
+/-- 要求が実現されている。断面のすべての制約を満たす形で、ユースケースが実現されている。
+制約は、特定の要求に付かず、断面に独立してあり、どの要求を実現するときにもかかる。
+制約を破ってユースケースを実現しても、要求は実現されていない。 -/
+def Need.Realized (n : Need) (a : Artifact) : Prop :=
+  n.UseCaseRealizedIn a ∧ ∀ c ∈ a.constraints, c.SatisfiedBy a
+
+/-- 断面の制約を一つでも破る成果物では、どの要求も実現されていない。制約が、特定の要求でなく、すべての要求にかかるため。 -/
+theorem Need.not_realized_of_violates {a : Artifact} {c : Constraint} (hc : c ∈ a.constraints)
+    (hv : ¬c.SatisfiedBy a) (n : Need) : ¬n.Realized a :=
+  fun h => hv (h.2 c hc)
+
+/-- 要求が実現されていれば、ほかの要求のユースケースが実現されている成果物では、その要求も実現されている。
+制約を満たすかは、要求によらず成果物で決まるため。 -/
+theorem Need.Realized.of_useCase {a : Artifact} {n m : Need} (h : n.Realized a) (hm : m.UseCaseRealizedIn a) :
+    m.Realized a :=
+  ⟨hm, h.2⟩
 
 /-- 断面の要求の語。 -/
 def Artifact.needWords (a : Artifact) : List Documentation.Word :=
@@ -284,6 +307,7 @@ Issue と PR は差分で、何をどう変えたかを持つ。ドキュメン�
 
 /-- 仕様の項目。ドキュメントに正本を持つべきもの。 -/
 inductive Artifact.Spec.Item where
+  | actor (x : Actor)             -- アクター
   | need (n : Need)               -- 要求
   | requirement (r : Requirement) -- 要件
   | constraint (c : Constraint)   -- 制約
@@ -292,9 +316,13 @@ inductive Artifact.Spec.Item where
 /-- 項目が言う事実。 -/
 noncomputable opaque Artifact.Spec.Item.fact : Artifact.Spec.Item → Fact
 
-/-- 断面の仕様の項目（要求・要件・制約・設計ルール）。 -/
+/-- 断面のアクター。要求に登場するアクター。アクターは、要求に登場することで断面にあるので、成果物は別に持たない。 -/
+def Artifact.actors (a : Artifact) : List Actor :=
+  a.needs.map (·.actor)
+
+/-- 断面の仕様の項目（アクター・要求・要件・制約・設計ルール）。 -/
 def Artifact.specItems (a : Artifact) : List Artifact.Spec.Item :=
-  a.needs.map .need ++ a.requirements.map .requirement ++ a.constraints.map .constraint ++ a.rules.map .rule
+  a.actors.map .actor ++ a.needs.map .need ++ a.requirements.map .requirement ++ a.constraints.map .constraint ++ a.rules.map .rule
 
 /-- 仕様がドキュメントで読める。仕様のどの項目も、断面のドキュメントのどれかが持つ（条件の段）。
 過去の Issue と PR を読まなくても、今の仕様が分かる。 -/
@@ -575,6 +603,11 @@ def Artifact.ChangeRequest.applySpec (cr : Artifact.ChangeRequest) (s : Artifact
 theorem Artifact.ChangeRequest.spec_apply (cr : Artifact.ChangeRequest) (a : Artifact) (fs : Artifact.Files) :
     (cr.apply a fs).spec = cr.applySpec a.spec :=
   rfl
+
+/-- 設計ルールを変える。仕様 `s` に当てると、設計ルールか、その出どころが変わる。
+設計ルールは、要件を実現するときの枠なので、変えるには、変更要件がそれを明示的に求めていなければならない（`PullRequest.RulesRequested`）。 -/
+def Artifact.ChangeRequest.ChangesRules (cr : Artifact.ChangeRequest) (s : Artifact.Spec) : Prop :=
+  cr.rules s.rules ≠ s.rules ∨ cr.ruleBasis s.ruleBasis ≠ s.ruleBasis
 
 /-- 何も変えない変更要件。何も提案せず、仕様をそのままにする。理由 `j` だけを持つ。 -/
 def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest where

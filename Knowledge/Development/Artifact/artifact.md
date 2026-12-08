@@ -5,6 +5,8 @@ description: 開発者が作り保守するもの。リポジトリの断面と�
 tags: [development, artifact]
 sources:
   - resource: ./Model.lean
+  - resource: ./Reader.lean
+  - resource: ./Genre.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ---
 
@@ -14,20 +16,23 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。
+`Model.lean` に、次の順で置いている。仕様のドキュメントの読者は `Reader.lean` に、種類は `Genre.lean` に置く。
 
 - ソース：`Implementation`・`Comment`・`Source.Form`・`Source.Form.intent`・`Source.Heading`・`Source.Body`・`Source.Block`・`Source.Block.Formed`・`Source`・`Source.code`・`Source.comments` など
 - それ以外のファイル：`Config`・`Media`・`Other`
 - 成果物：`Behavior`・`Rule`・`Rule.Basis`・`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.spec_eq_iff`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
 - 置き場所と事実：`Fact`・`Place.Has`・`Artifact.mem_places`
 - 抽象度：`Fact.level`・`Place.level`・`Artifact.Leveled`・`Artifact.Leveled.not_has_of_level_ne`・`Artifact.Leveled.document_source`
-- 断面を読む：`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.SpecDocumented.not_in_sources`
+- 断面を読む：`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.SpecDocumented.not_in_sources`
+- 仕様のドキュメントの読者（`Reader.lean`）：`Artifact.Spec.reader`・`Artifact.Spec.Reader.purpose`・`Artifact.Spec.Item.question` と、読者の問い（`Artifact.Spec.Reader.Question.*`）
+- 仕様のドキュメントの種類（`Genre.lean`）：`Artifact.Spec.Kind`・`Artifact.Spec.Item.kind`・`Artifact.Spec.Kind.genre`・`Artifact.Spec.Item.question_answered`・`Artifact.Spec.Item.StatedIn`・`Artifact.Spec.Item.PlacedIn`・`Artifact.SpecInGenres`・`Artifact.SpecInGenres.specDocumented`・`Artifact.SpecInGenres.derived`、働き（`Artifact.Spec.Move.*`）
+- 仕様のドキュメントの参照（`Genre.lean`）：`Artifact.Spec.Kind.rank`・`Artifact.Spec.Item.ReferredBy`・`Artifact.Spec.Item.RefersTo`・`Artifact.SpecReferencesDown`・`Artifact.SpecReferencesDown.rank_lt`・`Artifact.SpecReferencesDown.mem`・`Artifact.SpecReferencesDown.useCase_not_rule`・`Artifact.SpecReferencesDown.acyclic`・`Artifact.SpecReferencesDown.not_copy`
 - 正しさと適合：`Proposition.Holds`・`Requirement.Holds`・`Artifact.Correct`・`Artifact.Conforms`
 - SSoT：`Place.DerivedFrom`・`Artifact.ChecksMatch`・`Place.Cites`・`Artifact.SyncedCopy`・`Artifact.JustifiedCopy`・`Artifact.SingleSource`・`Artifact.singleSource_iff_of_leveled`
 - よく構造化されていること：`Artifact.WellStructured`・`Artifact.DocumentsGuide`・`Artifact.documents_wellStructured`
 - よく地図になっていること：`Artifact.placeAt`・`Artifact.pathOf`・`Artifact.uses`・`Place.kebab`・`Place.face`・`Artifact.WellMapped`
 - 区域：`Artifact.zonePlaces`・`Artifact.SameOutside`・`Artifact.zoneSources`・`Artifact.outsideSources` など
-- 変更：`Artifact.Files`・`Artifact.Diff`・`Artifact.ChangeRequest`・`Artifact.ChangeRequest.atoms`・`Artifact.ChangeRequest.Refined`・`Artifact.ChangeRequest.RequestWorded`・`Artifact.ChangeRequest.requestWorded_iff_of_speaksNeeds`・`Artifact.ChangeRequest.apply`・`Artifact.ChangeRequest.applySpec`・`Artifact.ChangeRequest.spec_apply`・`Artifact.ChangeRequest.keep`・`Artifact.ChangeRequest.applySpec_keep`
+- 変更：`Artifact.Files`・`Artifact.Diff`・`Artifact.ChangeRequest`・`Artifact.ChangeRequest.atoms`・`Artifact.ChangeRequest.Refined`・`Artifact.ChangeRequest.ChangesRules`・`Artifact.ChangeRequest.RequestWorded`・`Artifact.ChangeRequest.requestWorded_iff_of_speaksNeeds`・`Artifact.ChangeRequest.apply`・`Artifact.ChangeRequest.applySpec`・`Artifact.ChangeRequest.spec_apply`・`Artifact.ChangeRequest.keep`・`Artifact.ChangeRequest.applySpec_keep`
 
 ## 成果物について問える性質の比べ方
 
@@ -36,7 +41,9 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 正しい（`Artifact.Correct`） | 条件 | 要件が成り立ち、振る舞いが実現される |
 | 適合する（`Artifact.Conforms`） | 条件 | ソースが設計ルールに従う |
 | SSoT に従う（`Artifact.SingleSource`） | 逸脱＋理由 | 同じ事実が、ずれ得る二か所にない |
-| 仕様がドキュメントで読める（`Artifact.SpecDocumented`） | 条件 | 要求・要件・制約・設計ルールが、どれもドキュメントにある |
+| 仕様がドキュメントで読める（`Artifact.SpecDocumented`） | 条件 | アクター・要求・要件・制約・設計ルールが、どれもドキュメントにある |
+| 仕様が種類ごとのドキュメントで読める（`Artifact.SpecInGenres`） | 条件 | 項目が、その種類のドキュメントの、問いに答える節にある |
+| 仕様のドキュメントは下の項目を名前で参照する（`Artifact.SpecReferencesDown`） | 条件 | 参照が依存の順で下へだけ向き、写しを作らず、切れていない |
 | ドキュメントは今の断面だけを書く（`Artifact.DocumentsCurrent`） | 条件 | ドキュメントが、経緯や決定の記録を持たない |
 | よく構造化されている（`Artifact.WellStructured`、[ブロックの木](../../InformationArchitecture/Block/block.md)） | 程度 | ファイルの中で、見出しで止まれる |
 | よく地図になっている（`Artifact.WellMapped`、[地図](../../InformationArchitecture/Map/map.md)） | 程度 | ファイルの並びで、名前で絞れ、兄弟の表だけを使う |
@@ -47,6 +54,27 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | --- | --- | --- |
 | ソース | 宣言の形（`Source.Form.intent`）。主張（`theorem`）は主張で、定義（`def`）は docstring で止まれる | 宣言の見出し（名前と型と docstring） |
 | ドキュメント（md） | 書式の決まり：見出しは読ませる（`Artifact.DocumentsGuide`） | ファイルの説明（OKF の `description`） |
+
+## 仕様のドキュメントの種類
+
+| 種類 | 書く項目 | 節 |
+| --- | --- | --- |
+| アクター | アクター | アクター |
+| ユースケース | 要求と、それから導かれた要件 | ユースケース・要件 |
+| 制約 | 制約 | 制約 |
+| 設計ルール | 設計ルール | 設計ルール・出どころ |
+
+- 要件を、機能要件と非機能要件に分けない。ふつう非機能要件と呼ばれるもののうち、あるユースケースの質（応答の速さなど）は、そのユースケースの要件になる。どのユースケースにもかかる選べない条件は制約に、ソースの書き方の決まり（保守のしやすさなど）は設計ルールになる。
+- アクターは、要求に登場することで断面にある。
+- 参照は、依存の順で下へだけ向ける。
+
+```
+アクター ──→ ユースケース ──┐
+                            ├──→ 設計ルール
+             制約 ──────────┘
+```
+
+  矢印の先のドキュメントが、元の項目を名前で参照する。ユースケースのドキュメントは設計ルールを参照しない。参照先の中身は書き写さないので、どの項目も正本は一つである。
 
 ## このリポジトリでの当てはめ
 
