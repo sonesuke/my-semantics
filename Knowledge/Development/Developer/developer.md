@@ -19,6 +19,9 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - 開発者と、ソースを読む費用：`Developer`（前提 `Developer.learned_helps` を含む）・`Developer.blockCost`・`Developer.source`・`Developer.blockCost_of_wellStructured`
 - ルールとソースの費用：`Rule.cost`・`Source.cost`・`Artifact.zoneSourceCost`・`Artifact.sourceCost_split`・`Rule.cost_le_of_sublist`・`Source.cost_le_of_subset`・`Artifact.ruleSourceCost`
 - 区域の中でソースが最小：`Artifact.MinimalSource`・`Artifact.minimalSource_whole_iff`
+- エントロピー：`Artifact.Rival`・`Artifact.leastSourceCost`・`Artifact.entropy`・`Artifact.leastSourceCost_le`・`Artifact.leastSourceCost_attained`・`Artifact.rival_self`・`Artifact.entropy_eq_zero_iff`
+
+エントロピーは、今のソースの費用が、同じ仕様で達成できる最小の費用を超える分である。区域ごとに測る。最小かどうか（`Artifact.MinimalSource`）を、どれだけ離れているかに広げたもので、0 のときに最小と一致する。
 
 ## ほかとのつながり
 
