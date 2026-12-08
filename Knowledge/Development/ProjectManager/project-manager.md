@@ -1,0 +1,44 @@
+---
+type: concept
+title: プロジェクトマネージャー
+description: リポジトリに正しい変更が入り、仕事が正しいプロセスで行われているかを見張る。リポジトリが変わる一歩ごとに決まりを確かめ、破れていれば受け持ちの役割に手当てを求める。必要なルールを導入する。
+tags: [development, project-manager, process]
+sources:
+  - resource: ./Model.lean
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-08T00:00:00Z" }
+---
+
+# プロジェクトマネージャー
+
+プロジェクトマネージャー（`ProjectManager`）は、リポジトリに正しい変更が入っているか、仕事が正しいプロセスで行われているかを見張る。[承認者](../PullRequest/pull-request.md)が一つの PR をその時点で受け入れるかを判断するのに対し、プロジェクトマネージャーは、取り込まれ続けた結果を流れ全体で見る。
+
+## Lean で読むもの
+
+`Model.lean` に、次の順で置いている。
+
+- リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.Step`
+- 見張る決まり：`Repository.Healthy`・`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`Repository.Retrospected`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.rehomed`・`ProjectManager.Norm.retrospected`・`ProjectManager.Norm.conforms`・`ProjectManager.Norm.base`
+- プロジェクトマネージャー：`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.Watches.asks_requestor_of_unhealthy`・`ProjectManager.Watches.asks_developer_of_not_conforms`
+- ルールの導入：`ProjectManager.introduce`・`ProjectManager.introduce_norms`・`Rule.Basis.InSpec`・`ProjectManager.RuleIssue`
+
+## 見張る決まりと受け持ち
+
+| 決まり | 受け持ち |
+| --- | --- |
+| Issue の構造が健全である | [Requestor](../Requestor/requestor.md) |
+| 範囲を変えてマージされた PR の、引き受けなかった要件に行き先がある | Requestor |
+| 上へ取り込まれた親のブランチは、振り返っている | Requestor |
+| 断面が、設計ルールに適合し続けている | [開発者](../Developer/developer.md) |
+
+- 決まりは、設計ルール（ソースが従う決まり）と区別して、リポジトリの決まりと呼ぶ。
+- プロジェクトマネージャーは、決まりが破れていても自分では直さず、受け持ちに手当てを求める。Requestor は、求められたら手当て（分解する・詰める・前提の Issue を立てる・書き換える）で Issue を直す（`Requestor.Responds`）。
+- 取り込みを事前に止めるのは承認者の仕事で、プロジェクトマネージャーは事後に見つけて手当てを求める。
+
+## ルールの導入
+
+- 見張る決まりが足りないと分かれば（同じ破れがくり返されるなど）、プロジェクトマネージャーが決まりを足す。足しても、それまでの決まりは見張り続ける。
+- 断面に設計ルールが足りないと分かれば、その変更を明示的に求める Issue を書く。設計ルールは、明確な要請があるときだけ変える（`PullRequest.RulesRequested`、[PR](../PullRequest/pull-request.md)）ので、導入もその道を通る。導入する設計ルールは、要件か制約を出どころに持つ。
+
+## 扱わないこと
+
+- 日程や人の割り当て。このモデルには時間がない。
