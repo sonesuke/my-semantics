@@ -16,6 +16,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-07T00:00:00Z" }
 ## Lean で読むもの
 
 - `Model.lean`：`Constraint`
+- 要求とのつながり（`Constraint.SatisfiedBy`・`Need.Realized`）は、[要求](../Need/need.md)のページで述べる。
 - 設計ルールとのつながりは、成果物について言うので、[成果物](../Artifact/artifact.md)の `Model.lean` に置く：`Rule.Basis`・`Rule.Basis.In`・`Artifact.RulesGrounded`
 
 ## 断面の基礎と、そこから決まるもの
@@ -26,7 +27,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-07T00:00:00Z" }
 制約 ─────────────────┘
 ```
 
-- 基礎は、[要求](../Need/need.md)と制約。どちらも、ほかの何かから導かれない。
+- 基礎は、[要求](../Need/need.md)と制約。どちらも、ほかの何かから導かれない。要求は、制約を満たす形でユースケースを実現する。
 - [要件](../Requirement/requirement.md)は要求から導かれ、設計ルールは要件と制約から決まる。
 - 制約は仕様（`Artifact.Spec`）に入るので、リファクタリングは制約も変えない。
 

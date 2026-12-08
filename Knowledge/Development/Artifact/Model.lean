@@ -168,7 +168,7 @@ theorem Artifact.spec_eq_iff {a b : Artifact} :
 
 /-! ## 仕様のつながり
 
-基礎は要求と制約。要件は要求から導かれ、設計ルールは要件と制約から決まる。 -/
+基礎は要求と制約。要求は、制約を満たす形でユースケースを実現する。要件は要求から導かれ、設計ルールは要件と制約から決まる。 -/
 
 /-- 要件が要求から導かれている。どの要件も、断面にある要求を一つ以上指す（条件の段）。
 要件の理由（誰の何のためか）が、過去の Issue を読まずに断面で分かる。 -/
@@ -184,6 +184,29 @@ def Rule.Basis.In (a : Artifact) : Rule.Basis → Prop
 設計ルールの理由が、決めたときの Issue や PR を探さずに、断面のつながりで分かる。 -/
 def Artifact.RulesGrounded : Artifact → Prop :=
   Accepts fun a => ∀ u ∈ a.rules, ∃ b ∈ a.ruleBasis u, b.In a
+
+/-- `n.UseCaseRealizedIn a` は「成果物 `a` で、要求 `n` のユースケースが実現されている」（アクターが、その行いをできる）。 -/
+opaque Need.UseCaseRealizedIn : Need → Artifact → Prop
+
+/-- `c.SatisfiedBy a` は「成果物 `a` が、制約 `c` を満たす」。 -/
+opaque Constraint.SatisfiedBy : Constraint → Artifact → Prop
+
+/-- 要求が実現されている。断面のすべての制約を満たす形で、ユースケースが実現されている。
+制約は、特定の要求に付かず、断面に独立してあり、どの要求を実現するときにもかかる。
+制約を破ってユースケースを実現しても、要求は実現されていない。 -/
+def Need.Realized (n : Need) (a : Artifact) : Prop :=
+  n.UseCaseRealizedIn a ∧ ∀ c ∈ a.constraints, c.SatisfiedBy a
+
+/-- 断面の制約を一つでも破る成果物では、どの要求も実現されていない。制約が、特定の要求でなく、すべての要求にかかるため。 -/
+theorem Need.not_realized_of_violates {a : Artifact} {c : Constraint} (hc : c ∈ a.constraints)
+    (hv : ¬c.SatisfiedBy a) (n : Need) : ¬n.Realized a :=
+  fun h => hv (h.2 c hc)
+
+/-- 要求が実現されていれば、ほかの要求のユースケースが実現されている成果物では、その要求も実現されている。
+制約を満たすかは、要求によらず成果物で決まるため。 -/
+theorem Need.Realized.of_useCase {a : Artifact} {n m : Need} (h : n.Realized a) (hm : m.UseCaseRealizedIn a) :
+    m.Realized a :=
+  ⟨hm, h.2⟩
 
 /-- 断面の要求の語。 -/
 def Artifact.needWords (a : Artifact) : List Documentation.Word :=
