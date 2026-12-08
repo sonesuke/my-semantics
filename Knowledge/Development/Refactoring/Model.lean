@@ -110,4 +110,56 @@ theorem PullRequest.default_cost_le_of_refactoring {c : Developer} {r p p' : Pul
   rw [hbu] at hle ⊢
   exact Nat.add_le_add_left (Nat.le_trans hle (hxu ▸ hx)) _
 
+/-! ## エントロピー -/
+
+/-- 区域の外で一致する二つの成果物は、比べる相手が同じ。仕様が同じなら、なお同じ。 -/
+theorem Artifact.rival_iff_of_sameOutside {z : Map.Zone} {a a' b : Artifact} (hs : a'.spec = a.spec)
+    (ho : Artifact.SameOutside z a a') : Artifact.Rival z a' b ↔ Artifact.Rival z a b := by
+  unfold Artifact.Rival Artifact.SameOutside
+  rw [hs]
+  constructor
+  · rintro ⟨h1, h2, h3, h4⟩; exact ⟨h1, h2, h3, Map.Zone.SameOutside.trans ho h4⟩
+  · rintro ⟨h1, h2, h3, h4⟩; exact ⟨h1, h2, h3, Map.Zone.SameOutside.trans (Map.Zone.SameOutside.symm ho) h4⟩
+
+/-- 比べる相手が同じ二つの成果物は、最小の費用も同じ。 -/
+theorem Artifact.leastSourceCost_eq_of_rival_iff (c : Developer) {z : Map.Zone} {a a' : Artifact}
+    (hr : ∀ b, Artifact.Rival z a' b ↔ Artifact.Rival z a b) (hn : ¬∃ b, Artifact.Rival z a b) :
+    a'.leastSourceCost c z = Source.cost c a'.rules a'.sources ∧ a.leastSourceCost c z = Source.cost c a.rules a.sources := by
+  have hn' : ¬∃ b, Artifact.Rival z a' b := fun ⟨b, hb⟩ => hn ⟨b, (hr b).mp hb⟩
+  constructor
+  · simp only [Artifact.leastSourceCost]
+    rw [dif_neg (fun ⟨_, b, hb, _⟩ => hn' ⟨b, hb⟩)]
+  · simp only [Artifact.leastSourceCost]
+    rw [dif_neg (fun ⟨_, b, hb, _⟩ => hn ⟨b, hb⟩)]
+
+/-- リファクタリングは、区域のエントロピーを増やさない。仕様を変えず、区域の外に触れなければ、比べる相手も最小の費用も変わらず、
+区域のソースの費用だけが大きくならないため。 -/
+theorem PullRequest.Refactors.entropy_le {c : Developer} {p : PullRequest} (h : p.Refactors c) (hz : ¬p.OutOfZone) :
+    p.result.entropy c p.issue.zone ≤ p.base.entropy c p.issue.zone := by
+  have hk : p.result.spec = p.base.spec := h.keeps
+  have hso : Artifact.SameOutside p.issue.zone p.base p.result := Classical.not_not.mp hz
+  have hrules : p.result.rules = p.base.rules := congrArg Artifact.Spec.rules hk
+  have hriv := fun b => Artifact.rival_iff_of_sameOutside (b := b) hk hso
+  -- 今の費用は大きくならない
+  have hcost : Source.cost c p.result.rules p.result.sources ≤ Source.cost c p.base.rules p.base.sources := by
+    rw [Artifact.sourceCost_split c _ p.result p.issue.zone, Artifact.sourceCost_split c _ p.base p.issue.zone,
+      hso.outsideSources_eq, hrules]
+    have := h.2.2
+    simp only [PullRequest.ZoneNoWorse, NoWorse, Artifact.zoneSourceCost, hrules] at this
+    omega
+  by_cases he : ∃ b, Artifact.Rival p.issue.zone p.base b
+  · -- 最小の費用は同じ
+    have hle1 : p.result.leastSourceCost c p.issue.zone ≤ p.base.leastSourceCost c p.issue.zone := by
+      obtain ⟨b, hb, hbe⟩ := Artifact.leastSourceCost_attained c he
+      rw [← hbe]; exact Artifact.leastSourceCost_le c ((hriv b).mpr hb)
+    have hle2 : p.base.leastSourceCost c p.issue.zone ≤ p.result.leastSourceCost c p.issue.zone := by
+      obtain ⟨b0, hb0⟩ := he
+      obtain ⟨b, hb, hbe⟩ := Artifact.leastSourceCost_attained c (a := p.result) ⟨b0, (hriv b0).mpr hb0⟩
+      rw [← hbe]; exact Artifact.leastSourceCost_le c ((hriv b).mp hb)
+    unfold Artifact.entropy
+    omega
+  · obtain ⟨h1, h2⟩ := Artifact.leastSourceCost_eq_of_rival_iff c hriv he
+    unfold Artifact.entropy
+    omega
+
 end Knowledge.Development
