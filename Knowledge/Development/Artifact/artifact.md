@@ -20,15 +20,16 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 - ソース：`Implementation`・`Comment`・`Source.Form`・`Source.Form.intent`・`Source.Heading`・`Source.Body`・`Source.Block`・`Source.Block.Formed`・`Source`・`Source.code`・`Source.comments` など
 - それ以外のファイル：`Config`・`Media`・`Other`
-- 振る舞い：`Level`・`Outcome`・`Factor`・`Factor.Case`・`Behavior`・`Implementation.observe`・`Behavior.RealizedBy`・`Behavior.RealizedBy.observe_eq`・`Behavior.not_realizedBy_of_case`
+- 観測される振る舞い（期待される振る舞いは[振る舞い](../Behavior/behavior.md)）：`Implementation.observe`・`Behavior.RealizedBy`・`Behavior.RealizedBy.observe_eq`・`Behavior.not_realizedBy_of_case`
 - 成果物：`Rule`・`Rule.Basis`・`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.spec_eq_iff`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
+- 要求の実現：`Need.UseCaseRealizedIn`・`Constraint.SatisfiedBy`・`Need.Realized`・`Need.not_realized_of_violates`・`Need.Realized.of_useCase`・`Artifact.UseCasesBehave`
 - 置き場所と事実：`Fact`・`Place.Has`・`Artifact.mem_places`
 - 抽象度：`Fact.level`・`Place.level`・`Artifact.Leveled`・`Artifact.Leveled.not_has_of_level_ne`・`Artifact.Leveled.document_source`
-- 断面を読む：`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.SpecDocumented.not_in_sources`
+- 断面を読む：`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.UseCasesLeveled`・`Artifact.actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.SpecDocumented.not_in_sources`
 - 仕様のドキュメントの読者（`Reader.lean`）：`Artifact.Spec.reader`・`Artifact.Spec.Reader.purpose`・`Artifact.Spec.Item.question` と、読者の問い（`Artifact.Spec.Reader.Question.*`）
 - 仕様のドキュメントの種類（`Genre.lean`）：`Artifact.Spec.Kind`・`Artifact.Spec.Item.kind`・`Artifact.Spec.Kind.genre`・`Artifact.Spec.Item.question_answered`・`Artifact.Spec.Item.StatedIn`・`Artifact.Spec.Item.PlacedIn`・`Artifact.SpecInGenres`・`Artifact.SpecInGenres.specDocumented`・`Artifact.SpecInGenres.derived`、働き（`Artifact.Spec.Move.*`）
 - 仕様のドキュメントの参照（`Genre.lean`）：`Artifact.Spec.Kind.rank`・`Artifact.Spec.Item.ReferredBy`・`Artifact.Spec.Item.RefersTo`・`Artifact.SpecReferencesDown`・`Artifact.SpecReferencesDown.rank_lt`・`Artifact.SpecReferencesDown.mem`・`Artifact.SpecReferencesDown.useCase_not_rule`・`Artifact.SpecReferencesDown.acyclic`・`Artifact.SpecReferencesDown.not_copy`
-- 正しさと適合：`Proposition.Holds`・`Requirement.Holds`・`Artifact.Correct`・`Artifact.Conforms`
+- 正しさと適合：`Proposition.Holds`・`Requirement.Holds`・`Artifact.Correct`・`Artifact.Conforms`・`Artifact.Correct.useCaseRealized`
 - SSoT：`Place.DerivedFrom`・`Artifact.ChecksMatch`・`Place.Cites`・`Artifact.SyncedCopy`・`Artifact.JustifiedCopy`・`Artifact.SingleSource`・`Artifact.singleSource_iff_of_leveled`
 - よく構造化されていること：`Artifact.WellStructured`・`Artifact.DocumentsGuide`・`Artifact.documents_wellStructured`
 - よく地図になっていること：`Artifact.placeAt`・`Artifact.pathOf`・`Artifact.uses`・`Place.kebab`・`Place.face`・`Artifact.WellMapped`
@@ -55,19 +56,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | --- | --- | --- |
 | ソース | 宣言の形（`Source.Form.intent`）。主張（`theorem`）は主張で、定義（`def`）は docstring で止まれる | 宣言の見出し（名前と型と docstring） |
 | ドキュメント（md） | 書式の決まり：見出しは読ませる（`Artifact.DocumentsGuide`） | ファイルの説明（OKF の `description`） |
-
-## 期待される振る舞いと観測される振る舞い
-
-期待される振る舞いは、因子・水準・期待値の表で書く。たとえば、検索の振る舞いは次のようになる。
-
-| ログイン状態 | 検索語 | 期待値 |
-| --- | --- | --- |
-| ログイン済み | あり | 一致した結果が並ぶ |
-| ログイン済み | なし | 入力を促す |
-| 未ログイン | あり | ログインを促す |
-| 未ログイン | なし | ログインを促す |
-
-因子は「ログイン状態」と「検索語」、水準はそれぞれの列にとる値、行が組み合わせである。観測される振る舞いは、実装全体をその組み合わせで動かした結果で、どの行でも期待値と同じなら、実装全体はこの振る舞いを実現している。
 
 ## 仕様のドキュメントの種類
 
