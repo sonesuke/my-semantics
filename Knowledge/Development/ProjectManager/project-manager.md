@@ -17,8 +17,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-08T00:00:00Z" }
 `Model.lean` に、次の順で置いている。
 
 - リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.Step`
-- 見張る決まり：`Repository.Healthy`・`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`Repository.Retrospected`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.rehomed`・`ProjectManager.Norm.retrospected`・`ProjectManager.Norm.conforms`・`ProjectManager.Norm.ciPassed`・`ProjectManager.Norm.base`
-- プロジェクトマネージャー：`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.Watches.asks_requestor_of_unhealthy`・`ProjectManager.Watches.asks_developer_of_not_conforms`・`ProjectManager.Watches.asks_approver_of_ci_not_passed`
+- 見張る決まり：`Repository.Healthy`・`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`Repository.Retrospected`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.rehomed`・`ProjectManager.Norm.retrospected`・`ProjectManager.Norm.conforms`・`ProjectManager.Norm.ciPassed`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`ProjectManager.Norm.base`
+- プロジェクトマネージャー：`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.Watches.asks_requestor_of_unhealthy`・`ProjectManager.Watches.asks_developer_of_not_conforms`・`ProjectManager.Watches.asks_approver_of_ci_not_passed`・`ProjectManager.Watches.asks_approver_of_unsound`
 - ルールの導入：`ProjectManager.introduce`・`ProjectManager.introduce_norms`・`Rule.Basis.InSpec`・`ProjectManager.RuleIssue`
 
 ## 見張る決まりと受け持ち
@@ -30,8 +30,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-08T00:00:00Z" }
 | 上へ取り込まれた親のブランチは、振り返っている | Requestor |
 | 断面が、設計ルールに適合し続けている | [開発者](../Developer/developer.md) |
 | 取り込まれた PR は、どれも CI が通っていた（`PullRequest.CI.Passed`） | 承認者 |
+| 承認された PR の逸脱の理由は、どれも妥当である（`Justification.Sound`） | 承認者 |
 
 - 決まりは、設計ルール（ソースが従う決まり）と区別して、リポジトリの決まりと呼ぶ。
+- 逸脱が理由を持つこと（`Admits`）は承認の前に問う。理由が妥当かは承認者がその場で判定するだけなので、プロジェクトマネージャーが取り込まれたあとにも問う。
 - プロジェクトマネージャーは、決まりが破れていても自分では直さず、受け持ちに手当てを求める。Requestor は、求められたら手当て（分解する・詰める・前提の Issue を立てる・書き換える）で Issue を直す（`Requestor.Responds`）。
 - 取り込みを事前に止めるのは承認者の仕事で、プロジェクトマネージャーは事後に見つけて手当てを求める。
 

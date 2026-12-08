@@ -10,6 +10,8 @@ import Knowledge.Development.Repository.Model
 
 namespace Knowledge.Development
 
+open Knowledge.Discipline (Justification)
+
 /-! ## 確かめる時点
 
 リポジトリが変わるとき。Requestor は、そのたびに Issue の構造を確かめる。 -/
@@ -89,16 +91,29 @@ def ProjectManager.Norm.conforms : ProjectManager.Norm :=
 def ProjectManager.Norm.ciPassed : ProjectManager.Norm :=
   ⟨fun s => ∀ p, s.Integrated p → ∀ ci, p.ci? = some ci → ci.Passed, .approver⟩
 
-/-- 少なくとも見張る決まり。 -/
-def ProjectManager.Norm.base : List ProjectManager.Norm :=
-  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed]
+/-- 承認された PR が持つ逸脱の理由。いつもの PR は PR の逸脱（`PullRequest.deviations`）、親の PR はブランチの逸脱の理由、
+破棄の PR は破棄の理由とブランチの逸脱の理由。見積もりを超えたかは開発者で決まるので、開発者 `c` を取る。 -/
+noncomputable def AnyPullRequest.reasons (c : Developer) : AnyPullRequest → List Justification
+  | .leaf p => p.deviations c
+  | .parent p => p.branchDeviations.map (·.2)
+  | .discard p => p.reason :: p.branchDeviations.map (·.2)
+
+/-- 承認された PR の逸脱の理由は、どれも妥当である（承認者が受け持つ）。理由を持つこと（`Admits`）は承認の前に問うが、
+妥当か（`Justification.Sound`）は承認者がその場で判定するだけなので、取り込まれたあとにも問う。 -/
+def ProjectManager.Norm.soundReasons (c : Developer) : ProjectManager.Norm :=
+  ⟨fun s => ∀ p, s.Approved p → ∀ j ∈ p.reasons c, j.Sound, .approver⟩
+
+/-- 少なくとも見張る決まり。逸脱の理由が妥当かは、開発者たち `c` の物差しで問う。 -/
+def ProjectManager.Norm.base (c : Developer) : List ProjectManager.Norm :=
+  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed, .soundReasons c]
 
 /-! ## プロジェクトマネージャー -/
 
 /-- プロジェクトマネージャー。見張る決まりの集まりを持ち、破れた決まりの受け持ちに手当てを求める。 -/
 structure ProjectManager where
-  norms : List ProjectManager.Norm                    -- 見張る決まり
-  base : ∀ n ∈ ProjectManager.Norm.base, n ∈ norms    -- 少なくとも見張る決まりを、すべて含む
+  developer : Developer                                         -- 費用と逸脱を測る、開発者たちの物差し
+  norms : List ProjectManager.Norm                              -- 見張る決まり
+  base : ∀ n ∈ ProjectManager.Norm.base developer, n ∈ norms    -- 少なくとも見張る決まりを、すべて含む
   asked : Repository → ProjectManager.Owner → Prop    -- その状態で、その役割に手当てを求めている
 
 /-- 見張っている。その状態で破れている決まりがあれば、その受け持ちに手当てを求めている。 -/
@@ -126,6 +141,13 @@ theorem ProjectManager.Watches.asks_approver_of_ci_not_passed {pm : ProjectManag
   h ProjectManager.Norm.ciPassed (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => hn (hall p hi ci hc)
 
+/-- 見張っていれば、承認された PR の逸脱の理由に妥当でないものがあるとき、承認者に手当てを求めている。 -/
+theorem ProjectManager.Watches.asks_approver_of_unsound {pm : ProjectManager} {s : Repository}
+    (h : pm.Watches s) {p : AnyPullRequest} (ha : s.Approved p) {j : Justification} (hj : j ∈ p.reasons pm.developer)
+    (hn : ¬j.Sound) : pm.asked s .approver :=
+  h (ProjectManager.Norm.soundReasons pm.developer) (pm.base _ (by simp [ProjectManager.Norm.base]))
+    fun hall => hn (hall p ha j hj)
+
 /-! ## ルールの導入
 
 見張る決まりが足りないと分かれば（同じ破れがくり返されるなど）、プロジェクトマネージャーが決まりを足す。
@@ -134,6 +156,7 @@ theorem ProjectManager.Watches.asks_approver_of_ci_not_passed {pm : ProjectManag
 
 /-- プロセスの決まりを導入する。見張る決まりに `n` を足す。 -/
 def ProjectManager.introduce (pm : ProjectManager) (n : ProjectManager.Norm) : ProjectManager where
+  developer := pm.developer
   norms := pm.norms ++ [n]
   base := fun m hm => List.mem_append_left _ (pm.base m hm)
   asked := pm.asked
