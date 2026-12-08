@@ -1,0 +1,147 @@
+import Knowledge.Development.Repository.Model
+
+/-! # プロジェクトマネージャーのモデル
+
+プロジェクトマネージャーは、リポジトリに正しい変更が入っているか、仕事が正しいプロセスで行われているかを見張る。
+承認者が一つの PR をその時点で受け入れるかを判断するのに対し、プロジェクトマネージャーは、リポジトリが変わる一歩ごとに、
+リポジトリについての決まりが保たれているかを確かめる。破れていれば自分では直さず、その決まりを受け持つ役割に手当てを求める。
+取り込みを事前に止めるのは承認者の仕事で、プロジェクトマネージャーは事後に見つけて手当てを求める。
+必要なルール（プロセスの決まりと設計ルール）を導入するのも、プロジェクトマネージャーである。 -/
+
+namespace Knowledge.Development
+
+/-! ## 確かめる時点
+
+リポジトリが変わるとき。Requestor は、そのたびに Issue の構造を確かめる。 -/
+
+/-- Issue を書き換えたリポジトリ。`i` を `j` に置き換える。 -/
+noncomputable def Repository.rewrite (s : Repository) (i j : Issue) : Repository :=
+  open Classical in
+  { s with issues := s.issues.map fun k => if k = i then j else k }
+
+/-- Issue を足したリポジトリ。 -/
+def Repository.addIssue (s : Repository) (i : Issue) : Repository :=
+  { s with issues := s.issues ++ [i] }
+
+/-- リポジトリが変わる一歩。確かめる時点になる。 -/
+inductive Repository.Step : Repository → Repository → Prop
+  | approve (s : Repository) (a : AnyPullRequest.Approved) :
+      Repository.Step s (s.execute a)                         -- PR の承認と実行（取り込み・破棄。範囲を変えた PR を含む）
+  | rewrite (s : Repository) (i j : Issue) :
+      Repository.Step s (s.rewrite i j)                       -- Issue の書き換え
+
+/-! ## 見張る決まり -/
+
+/-- Issue の構造が健全。済んでいない親 Issue は、どれも今の成果物で良い親 Issue である。 -/
+def Repository.Healthy (s : Repository) : Prop :=
+  ∀ i ∈ s.issues, i.children ≠ [] → ¬i.DoneAt s.artifact s.RefactoringMerged →
+    i.HealthyAt s.artifact s.RefactoringMerged
+
+/-- 引き受けなかった要件に、行き先がある。PR が応えた Issue の親で、引き受けなかった要件のうち親の要件であるものは、
+開いている子が引き受けている。行き先を作るには、別の子に移すか、親から外す（親の要件でなくなれば、行き先は要らない）。 -/
+def Repository.Rehomed (s : Repository) (p : PullRequest) : Prop :=
+  ∀ P ∈ s.issues, p.issue ∈ P.children → ∀ q ∈ p.uncoveredAtoms, q ∈ P.atoms →
+    ∃ c ∈ P.children, s.OpenIssue c ∧ q ∈ c.atoms
+
+/-- 範囲を変えていない PR には、引き受けなかった要件がないので、行き先は要らない。 -/
+theorem Repository.rehomed_of_not_rescoped (s : Repository) {p : PullRequest} (h : ¬p.Rescoped) :
+    s.Rehomed p := by
+  intro P _ _ q hq
+  rw [(p.uncovered_added_nil h).1] at hq
+  cases hq
+
+/-- 振り返った。上へ取り込まれた短命の統合ブランチは、どれも親のブランチで、それに対応する親 Issue に応える親の PR で
+上へ入った。親の PR は、子と承認された PR の表と、取りこぼしの行き先を持つので、子の PR を集めたブランチは、振り返りなしには上へ入らない。 -/
+def Repository.Retrospected (s : Repository) : Prop :=
+  ∀ b ∈ s.branches, b.role = .shortIntegration → .integrate ∈ b.history →
+    ∃ pp : ParentPullRequest, s.Integrated (.parent pp) ∧ pp.source = b.name ∧ s.ParentBranch pp.issue b.name
+
+/-- 決まりを受け持つ役割。決まりが破れたとき、手当てを求める相手。 -/
+inductive ProjectManager.Owner where
+  | requestor  -- Requestor：Issue の構造を直す
+  | developer  -- 開発者：PR とソースを直す
+  | approver   -- 承認者：承認の判断を正す
+  deriving DecidableEq
+
+/-- リポジトリの決まり。リポジトリの状態について成り立つべきことと、それを受け持つ役割。
+設計ルール（`Rule`、ソースが従う決まり）と区別するため、決まり（norm）と呼ぶ。 -/
+structure ProjectManager.Norm where
+  Holds : Repository → Prop       -- その状態で、決まりが保たれている
+  owner : ProjectManager.Owner    -- 破れたとき、手当てを求める相手
+
+/-- Issue の構造が健全である（Requestor が受け持つ）。 -/
+def ProjectManager.Norm.healthy : ProjectManager.Norm :=
+  ⟨Repository.Healthy, .requestor⟩
+
+/-- 範囲を変えてマージされた PR の、引き受けなかった要件に行き先がある（Requestor が受け持つ）。 -/
+def ProjectManager.Norm.rehomed : ProjectManager.Norm :=
+  ⟨fun s => ∀ p, s.Merged p → p.Rescoped → s.Rehomed p, .requestor⟩
+
+/-- 上へ取り込まれた親のブランチは、振り返っている（Requestor が受け持つ。親の PR を出すのは Requestor）。 -/
+def ProjectManager.Norm.retrospected : ProjectManager.Norm :=
+  ⟨Repository.Retrospected, .requestor⟩
+
+/-- 断面が、設計ルールに適合し続けている（開発者が受け持つ）。 -/
+def ProjectManager.Norm.conforms : ProjectManager.Norm :=
+  ⟨fun s => s.artifact.Conforms, .developer⟩
+
+/-- 少なくとも見張る決まり。 -/
+def ProjectManager.Norm.base : List ProjectManager.Norm :=
+  [.healthy, .rehomed, .retrospected, .conforms]
+
+/-! ## プロジェクトマネージャー -/
+
+/-- プロジェクトマネージャー。見張る決まりの集まりを持ち、破れた決まりの受け持ちに手当てを求める。 -/
+structure ProjectManager where
+  norms : List ProjectManager.Norm                    -- 見張る決まり
+  base : ∀ n ∈ ProjectManager.Norm.base, n ∈ norms    -- 少なくとも見張る決まりを、すべて含む
+  asked : Repository → ProjectManager.Owner → Prop    -- その状態で、その役割に手当てを求めている
+
+/-- 見張っている。その状態で破れている決まりがあれば、その受け持ちに手当てを求めている。 -/
+def ProjectManager.Watches (pm : ProjectManager) (s : Repository) : Prop :=
+  ∀ n ∈ pm.norms, ¬n.Holds s → pm.asked s n.owner
+
+/-- 一歩ごとに見張る。リポジトリが一歩変わるたびに、変わったあとの状態を見張っている。 -/
+def ProjectManager.Responds (pm : ProjectManager) : Prop :=
+  ∀ s t, Repository.Step s t → pm.Watches t
+
+/-- 見張っていれば、Issue の構造が崩れたとき、Requestor に手当てを求めている。 -/
+theorem ProjectManager.Watches.asks_requestor_of_unhealthy {pm : ProjectManager} {s : Repository}
+    (h : pm.Watches s) (hn : ¬s.Healthy) : pm.asked s .requestor :=
+  h ProjectManager.Norm.healthy (pm.base _ (by simp [ProjectManager.Norm.base])) hn
+
+/-- 見張っていれば、断面が設計ルールに適合しなくなったとき、開発者に手当てを求めている。 -/
+theorem ProjectManager.Watches.asks_developer_of_not_conforms {pm : ProjectManager} {s : Repository}
+    (h : pm.Watches s) (hn : ¬s.artifact.Conforms) : pm.asked s .developer :=
+  h ProjectManager.Norm.conforms (pm.base _ (by simp [ProjectManager.Norm.base])) hn
+
+/-! ## ルールの導入
+
+見張る決まりが足りないと分かれば（同じ破れがくり返されるなど）、プロジェクトマネージャーが決まりを足す。
+断面に設計ルールが足りないと分かれば、その変更を変更要件として明示的に求める Issue を書く。
+設計ルールは、明確な要請があるときだけ変える（`PullRequest.RulesRequested`）ので、導入もその道を通る。 -/
+
+/-- プロセスの決まりを導入する。見張る決まりに `n` を足す。 -/
+def ProjectManager.introduce (pm : ProjectManager) (n : ProjectManager.Norm) : ProjectManager where
+  norms := pm.norms ++ [n]
+  base := fun m hm => List.mem_append_left _ (pm.base m hm)
+  asked := pm.asked
+
+/-- 決まりを導入しても、それまでの決まりは見張り続ける。 -/
+theorem ProjectManager.introduce_norms (pm : ProjectManager) (n : ProjectManager.Norm) :
+    ∀ m ∈ pm.norms, m ∈ (pm.introduce n).norms :=
+  fun _ hm => List.mem_append_left _ hm
+
+/-- 仕様の中に出どころがある。要件なら仕様の要件に、制約なら仕様の制約にある。 -/
+def Rule.Basis.InSpec (sp : Artifact.Spec) : Rule.Basis → Prop
+  | .requirement r => r ∈ sp.requirements
+  | .constraint c => c ∈ sp.constraints
+
+/-- 設計ルールを導入する Issue。状態 `s` の断面の仕様で、設計ルールの変更を変更要件として明示的に求め、
+当てたあとのどの設計ルールも、当てたあとの仕様の要件か制約を出どころに持つ。 -/
+def ProjectManager.RuleIssue (s : Repository) (i : Issue) : Prop :=
+  i.changeRequest.ChangesRules s.artifact.spec ∧
+    let sp := i.changeRequest.applySpec s.artifact.spec
+    ∀ u ∈ sp.rules, ∃ b ∈ sp.ruleBasis u, b.InSpec sp
+
+end Knowledge.Development

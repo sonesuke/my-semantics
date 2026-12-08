@@ -13,6 +13,7 @@
 - [このモデルと GitHub](./GitHub/github.md)
 - [Issue](./Issue/issue.md)
 - [要求](./Need/need.md)
+- [プロジェクトマネージャー](./ProjectManager/project-manager.md)
 - [PR](./PullRequest/pull-request.md)
 - [リファクタリング](./Refactoring/refactoring.md)
 - [リポジトリ](./Repository/repository.md)
