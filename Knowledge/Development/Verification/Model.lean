@@ -75,25 +75,24 @@ def Behavior.Matches (b : Behavior) (impl : List Implementation) (c : Factor.Cas
 
 /-- 検証。差分 `d` の変更後の振る舞いの組み合わせごとに、観測が期待値と同じであることを、確かめたか、確かめない理由を持つ。
 要件は、検証が直接確かめる対象ではなく、確かめた振る舞いから論証したか、示さない理由を持つ。
-ルールについても、確かめたか、確かめない理由を持つ。すべてについて持たせるのは、足りない部分を書かずに済ませられないようにするため。
+設計ルールへの適合は、期待と観測の照合ではないので、検証とは別の検査（`ConformanceCheck`）が確かめる。
+すべてについて持たせるのは、足りない部分を書かずに済ませられないようにするため。
 `automated` はCIのように自動で確かめられた証拠で、すべてで使える。実動作の証拠は組み合わせ一つより大きな単位でよく、
 同じ証拠（e2e テストなど）を、いくつもの組み合わせの確かめたで使ってよい。 -/
 structure Verification (d : Artifact.Diff) (automated : List Evidence) where
   requirements : ∀ r ∈ d.after.requirements, Argued (r.ArguedFrom d.after)                -- 変更後の要件ごと（振る舞いからの論証）
   behaviors : ∀ b ∈ d.after.behaviors, ∀ c ∈ Factor.cases b.factors,                       -- 変更後の振る舞いの組み合わせごと
     Coverage automated (b.Matches d.after.code c)
-  rules : ∀ r ∈ d.after.rules, Coverage automated (∀ x ∈ d.after.sources, r.ConformedBy x)  -- 変更後のルールごと
 
 /-- 確かめない組み合わせの理由。変更後の振る舞いごとに、確かめなかった組み合わせの理由を並べる。 -/
 def Verification.behaviorJustifications {d : Artifact.Diff} {automated : List Evidence} (v : Verification d automated) :
     List Justification :=
   d.after.behaviors.attach.flatMap fun ⟨b, hb⟩ => Coverage.justifications (Factor.cases b.factors) (v.behaviors b hb)
 
-/-- 確かめない部分の理由。変更後の要件（示さない理由）・振る舞いの組み合わせ・ルールのそれぞれの理由を、この順に並べる。 -/
+/-- 確かめない部分の理由。変更後の要件（示さない理由）・振る舞いの組み合わせのそれぞれの理由を、この順に並べる。 -/
 def Verification.uncovered {d : Artifact.Diff} {automated : List Evidence} (v : Verification d automated) :
     List Justification :=
-  Argued.justifications d.after.requirements v.requirements ++
-    v.behaviorJustifications ++ Coverage.justifications d.after.rules v.rules
+  Argued.justifications d.after.requirements v.requirements ++ v.behaviorJustifications
 
 /-- 確かめない理由がなければ、確かめた。自動で確かめられた証拠が観測されていれば、命題が成り立つ。 -/
 theorem Coverage.holds_of_justification_none {automated : List Evidence} {P : Prop} (c : Coverage automated P)
@@ -129,17 +128,13 @@ theorem Verification.requirements_hold {d : Artifact.Diff} {automated : List Evi
   fun r hr => (v.requirements r hr).holds_of_justification_none
     (Argued.justification_none_of_justifications_nil hq hr) (v.behaviors_realized hs hb)
 
-/-- 自動で確かめられた証拠が観測され、確かめない部分がなければ、変更後の成果物は正しく、ルールに適合する。
-要件が成り立つことまで、検証から言える。これが要求の充足の根拠になる。 -/
+/-- 自動で確かめられた証拠が観測され、確かめない部分がなければ、変更後の成果物は正しい。
+振る舞いが実現され、要件が成り立つことまで、検証から言える。設計ルールへの適合は、適合の検査（`ConformanceCheck`）から言う。 -/
 theorem Verification.realizes_of_uncovered_nil {d : Artifact.Diff} {automated : List Evidence}
     (v : Verification d automated) (hs : ∀ e ∈ automated, e.Observed) (h : v.uncovered = []) :
-    d.after.Correct ∧ d.after.Conforms := by
+    d.after.Correct := by
   simp only [Verification.uncovered, List.append_eq_nil_iff] at h
-  obtain ⟨⟨hq, hb⟩, hr⟩ := h
-  refine ⟨⟨fun r hr' => ?_, fun b hb' => ?_⟩, fun r hr' i hi => ?_⟩
-  · exact v.requirements_hold hs hb hq r hr'
-  · exact v.behaviors_realized hs hb b hb'
-  · exact (v.rules r hr').holds_of_justification_none hs
-      (Coverage.justification_none_of_justifications_nil hr hr') i hi
+  obtain ⟨hq, hb⟩ := h
+  exact ⟨v.requirements_hold hs hb hq, v.behaviors_realized hs hb⟩
 
 end Knowledge.Development
