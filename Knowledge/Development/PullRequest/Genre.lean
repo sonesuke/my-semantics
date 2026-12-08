@@ -40,7 +40,7 @@ def PullRequest.Move.change : Move where
   answers t := t = PullRequest.Approver.Question.change ∨ t = PullRequest.Approver.Question.estimate
   style s := s.diction.Concrete ∧ s.format.Tabular ∧ s.format.ShortCells
 
-/-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。確かめないといけない範囲（変更後の要件・振る舞い・ルール）を、確かめた・確かめないの状態つきで表に示す。
+/-- 検証。正しいと信じてよい根拠を示す（CIの結果は書き写さない）。具体的に書き、証拠から確かめたことへのつながりを示す。確かめないといけない範囲（変更後の要件・振る舞いの組み合わせ、適合の検査が見る設計ルール）を、確かめた・確かめないの状態つきで表に示す。
 表のセルは短く書き、補足は表の外に出す。 -/
 def PullRequest.Move.verification : Move where
   name := "検証"

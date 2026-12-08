@@ -1,6 +1,7 @@
 import Knowledge.Discipline.Model
 import Knowledge.Development.Requirement.Model
 import Knowledge.Development.Need.Model
+import Knowledge.Development.Behavior.Model
 import Knowledge.Development.Constraint.Model
 import Knowledge.Documentation.Model
 import Knowledge.InformationArchitecture.Model
@@ -106,9 +107,30 @@ inductive Other where
   | config (c : Config)  -- 人が書く設定
   | media (m : Media)    -- 画像など
 
-/-- 振る舞い。成果物が何をするか。一つの振る舞いは複数の実装の協調で実現されるので、実装全体を相手にする。 -/
-structure Behavior where
-  RealizedBy : List Implementation → Prop  -- 実装全体が振る舞いを実現する
+/-! ## 観測される振る舞い
+
+期待される振る舞い（`Behavior`）は、因子・水準・期待値で書き、仕様の側にある。観測される振る舞いは、実装全体が決め、
+動かしたときに結果として現れる。二つを組み合わせごとに照合して、同じなら、実装全体が振る舞いを実現している。 -/
+
+/-- 観測される振る舞い。実装全体 `impl` を、因子 `fs` の組み合わせ `c` で動かしたときの結果。
+実装全体が、組み合わせごとに決める。 -/
+noncomputable opaque Implementation.observe (impl : List Implementation) (fs : List Factor) (c : Factor.Case fs) : Outcome
+
+/-- 実装全体が振る舞いを実現する。どの組み合わせでも、観測される振る舞いが期待値と同じ。 -/
+def Behavior.RealizedBy (b : Behavior) (impl : List Implementation) : Prop :=
+  ∀ c, Implementation.observe impl b.factors c = b.expected c
+
+/-- 実現しているなら、どの組み合わせでも、観測は期待値と同じ。 -/
+theorem Behavior.RealizedBy.observe_eq {b : Behavior} {impl : List Implementation} (h : b.RealizedBy impl)
+    (c : Factor.Case b.factors) : Implementation.observe impl b.factors c = b.expected c :=
+  h c
+
+/-- 観測が期待値と違う組み合わせが一つでもあれば、実装全体は振る舞いを実現していない。 -/
+theorem Behavior.not_realizedBy_of_case {b : Behavior} {impl : List Implementation} (c : Factor.Case b.factors)
+    (hc : Implementation.observe impl b.factors c ≠ b.expected c) : ¬b.RealizedBy impl :=
+  fun h => hc (h c)
+
+/-! ## 成果物 -/
 
 /-- 設計ルール。ソースが従う決まり。要件でも振る舞いでもない。
 ルールは各ソースの書き方（コードとコメント）についての決まりなので、振る舞いと違いソース一つずつを相手にする。 -/
@@ -185,29 +207,6 @@ def Rule.Basis.In (a : Artifact) : Rule.Basis → Prop
 def Artifact.RulesGrounded : Artifact → Prop :=
   Accepts fun a => ∀ u ∈ a.rules, ∃ b ∈ a.ruleBasis u, b.In a
 
-/-- `n.UseCaseRealizedIn a` は「成果物 `a` で、要求 `n` のユースケースが実現されている」（アクターが、その行いをできる）。 -/
-opaque Need.UseCaseRealizedIn : Need → Artifact → Prop
-
-/-- `c.SatisfiedBy a` は「成果物 `a` が、制約 `c` を満たす」。 -/
-opaque Constraint.SatisfiedBy : Constraint → Artifact → Prop
-
-/-- 要求が実現されている。断面のすべての制約を満たす形で、ユースケースが実現されている。
-制約は、特定の要求に付かず、断面に独立してあり、どの要求を実現するときにもかかる。
-制約を破ってユースケースを実現しても、要求は実現されていない。 -/
-def Need.Realized (n : Need) (a : Artifact) : Prop :=
-  n.UseCaseRealizedIn a ∧ ∀ c ∈ a.constraints, c.SatisfiedBy a
-
-/-- 断面の制約を一つでも破る成果物では、どの要求も実現されていない。制約が、特定の要求でなく、すべての要求にかかるため。 -/
-theorem Need.not_realized_of_violates {a : Artifact} {c : Constraint} (hc : c ∈ a.constraints)
-    (hv : ¬c.SatisfiedBy a) (n : Need) : ¬n.Realized a :=
-  fun h => hv (h.2 c hc)
-
-/-- 要求が実現されていれば、ほかの要求のユースケースが実現されている成果物では、その要求も実現されている。
-制約を満たすかは、要求によらず成果物で決まるため。 -/
-theorem Need.Realized.of_useCase {a : Artifact} {n m : Need} (h : n.Realized a) (hm : m.UseCaseRealizedIn a) :
-    m.Realized a :=
-  ⟨hm, h.2⟩
-
 /-- 断面の要求の語。 -/
 def Artifact.needWords (a : Artifact) : List Documentation.Word :=
   a.needs.flatMap Need.words
@@ -240,6 +239,41 @@ def Artifact.others (a : Artifact) : List Other :=
 /-- 実装全体。ソースのコードの並び。振る舞いは、これが実現する。 -/
 def Artifact.code (a : Artifact) : List Implementation :=
   a.sources.flatMap Source.code
+
+/-! ## 要求の実現
+
+要求は、制約を満たす形でユースケースを実現する。ユースケースは期待される振る舞いの一つなので、実現したかは、
+観測される振る舞いとの照合で決まる。 -/
+
+/-- ユースケースが実現されている。要求 `n` のユースケースの期待される振る舞いを、成果物 `a` の実装全体が実現している
+（どの組み合わせでも、観測が期待値と同じ）。 -/
+def Need.UseCaseRealizedIn (n : Need) (a : Artifact) : Prop :=
+  n.behavior.RealizedBy a.code
+
+/-- `c.SatisfiedBy a` は「成果物 `a` が、制約 `c` を満たす」。 -/
+opaque Constraint.SatisfiedBy : Constraint → Artifact → Prop
+
+/-- 要求が実現されている。断面のすべての制約を満たす形で、ユースケースが実現されている。
+制約は、特定の要求に付かず、断面に独立してあり、どの要求を実現するときにもかかる。
+制約を破ってユースケースを実現しても、要求は実現されていない。 -/
+def Need.Realized (n : Need) (a : Artifact) : Prop :=
+  n.UseCaseRealizedIn a ∧ ∀ c ∈ a.constraints, c.SatisfiedBy a
+
+/-- 断面の制約を一つでも破る成果物では、どの要求も実現されていない。制約が、特定の要求でなく、すべての要求にかかるため。 -/
+theorem Need.not_realized_of_violates {a : Artifact} {c : Constraint} (hc : c ∈ a.constraints)
+    (hv : ¬c.SatisfiedBy a) (n : Need) : ¬n.Realized a :=
+  fun h => hv (h.2 c hc)
+
+/-- 要求が実現されていれば、ほかの要求のユースケースが実現されている成果物では、その要求も実現されている。
+制約を満たすかは、要求によらず成果物で決まるため。 -/
+theorem Need.Realized.of_useCase {a : Artifact} {n m : Need} (h : n.Realized a) (hm : m.UseCaseRealizedIn a) :
+    m.Realized a :=
+  ⟨hm, h.2⟩
+
+/-- ユースケースが振る舞いにある。どの要求のユースケースの振る舞いも、断面の振る舞いの一つである（条件の段）。
+ユースケースの振る舞いも、ほかの振る舞いと同じく、照合の対象になる。 -/
+def Artifact.UseCasesBehave : Artifact → Prop :=
+  Accepts fun a => ∀ n ∈ a.needs, n.behavior ∈ a.behaviors
 
 /-! ## 置き場所と事実 -/
 
@@ -302,13 +336,13 @@ theorem Artifact.Leveled.document_source {a : Artifact} (h : a.Leveled) {d : Doc
 
 Issue と PR は差分で、何をどう変えたかを持つ。ドキュメントは断面で、今どうなっているかを持つ。
 差分だけが残っていると、今の仕様を知るには差分を全部積み上げ直すしかない。そこで、仕様はドキュメントに正本を持ち、
-ドキュメントは今の断面だけを書く。経緯や決定の記録は、リポジトリの記録（Issue・PR）に任せる。振る舞いはコードが実現するもので、
-要件より抽象度が低いので、ここでは問わない。 -/
+ドキュメントは今の断面だけを書く。経緯や決定の記録は、リポジトリの記録（Issue・PR）に任せる。 -/
 
 /-- 仕様の項目。ドキュメントに正本を持つべきもの。 -/
 inductive Artifact.Spec.Item where
   | actor (x : Actor)             -- アクター
   | need (n : Need)               -- 要求
+  | behavior (b : Behavior)       -- 期待される振る舞い
   | requirement (r : Requirement) -- 要件
   | constraint (c : Constraint)   -- 制約
   | rule (u : Rule)               -- 設計ルール
@@ -316,13 +350,17 @@ inductive Artifact.Spec.Item where
 /-- 項目が言う事実。 -/
 noncomputable opaque Artifact.Spec.Item.fact : Artifact.Spec.Item → Fact
 
+/-- ユースケースの振る舞いは、要求と同じ抽象度にある（条件の段）。 -/
+def Artifact.UseCasesLeveled : Artifact → Prop :=
+  Accepts fun a => ∀ n ∈ a.needs, n.behavior.level = (Artifact.Spec.Item.need n).fact.level
+
 /-- 断面のアクター。要求に登場するアクター。アクターは、要求に登場することで断面にあるので、成果物は別に持たない。 -/
 def Artifact.actors (a : Artifact) : List Actor :=
   a.needs.map (·.actor)
 
-/-- 断面の仕様の項目（アクター・要求・要件・制約・設計ルール）。 -/
+/-- 断面の仕様の項目（アクター・要求・期待される振る舞い・要件・制約・設計ルール）。 -/
 def Artifact.specItems (a : Artifact) : List Artifact.Spec.Item :=
-  a.actors.map .actor ++ a.needs.map .need ++ a.requirements.map .requirement ++ a.constraints.map .constraint ++ a.rules.map .rule
+  a.actors.map .actor ++ a.needs.map .need ++ a.behaviors.map .behavior ++ a.requirements.map .requirement ++ a.constraints.map .constraint ++ a.rules.map .rule
 
 /-- 仕様がドキュメントで読める。仕様のどの項目も、断面のドキュメントのどれかが持つ（条件の段）。
 過去の Issue と PR を読まなくても、今の仕様が分かる。 -/
@@ -367,6 +405,12 @@ def Artifact.Correct : Artifact → Prop :=
 /-- 適合する。どのソースも（コードもコメントも）、すべての設計ルールに適合する。 -/
 def Artifact.Conforms : Artifact → Prop :=
   Accepts fun a => ∀ r ∈ a.rules, ∀ s ∈ a.sources, r.ConformedBy s
+
+/-- 正しい成果物で、ユースケースが振る舞いにあれば、どの要求のユースケースも実現されている。
+振る舞いの照合が、ユースケースの実現、ひいては要求の実現（`Need.Realized`）の根拠になる。 -/
+theorem Artifact.Correct.useCaseRealized {a : Artifact} (h : a.Correct) (hu : a.UseCasesBehave) :
+    ∀ n ∈ a.needs, n.UseCaseRealizedIn a :=
+  fun n hn => h.2 n.behavior (hu n hn)
 
 /-! ## SSoT
 

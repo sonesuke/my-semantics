@@ -1,6 +1,7 @@
 import Knowledge.Development.Artifact.Model
 import Knowledge.Development.Issue.Model
 import Knowledge.Development.Verification.Model
+import Knowledge.Development.Conformance.Model
 import Knowledge.Development.Deviation.Model
 
 /-! # PRのモデル
@@ -71,6 +72,7 @@ structure PullRequest.Body (issue : Issue) (base : Artifact) (fs : Artifact.File
     (ci : PullRequest.CI) where
   scope : PullRequest.Scope issue                                                           -- 範囲
   verification : Verification ⟨base, scope.changeRequest.apply base fs⟩ ci.results  -- 検証
+  conformance : ConformanceCheck ⟨base, scope.changeRequest.apply base fs⟩ ci.results  -- 適合の検査
   estimate : Nat                                                                            -- 既定路線の費用の見積もり
   implementationJustification : Justification                                               -- 費用が見積もりを超えてよい理由
   branchDeviations : List (PullRequest.BranchDeviation × Justification)                     -- ブランチの逸脱と、その理由
@@ -306,10 +308,10 @@ theorem PullRequest.cost_le_default (c : Developer) (p : PullRequest)
 
 open Classical in
 /-- 逸脱。既定路線との差のうち、承認で理由を読まなければならないもの。逸脱の段の規則（範囲・検証・見積もり・ブランチ・写し・区域）の、
-満たさなかった規則に添えた理由の集まり。 -/
+満たさなかった規則に添えた理由の集まり。検証と適合の検査の確かめない理由は、どちらも確かめない理由として一緒に読む。 -/
 noncomputable def PullRequest.deviations (c : Developer) (p : PullRequest) : List Justification :=
   p.body.scope.justification.toList ++
-    p.body.verification.uncovered ++
+    (p.body.verification.uncovered ++ p.body.conformance.uncovered) ++
     (if p.OverEstimate c then [p.body.implementationJustification] else []) ++
     p.body.branchDeviations.map (·.2) ++
     p.body.copyDeviations.map (·.2) ++
