@@ -26,6 +26,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - 断面を読む：`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.SpecDocumented.not_in_sources`
 - 仕様のドキュメントの読者（`Reader.lean`）：`Artifact.Spec.reader`・`Artifact.Spec.Reader.purpose`・`Artifact.Spec.Item.question` と、読者の問い（`Artifact.Spec.Reader.Question.*`）
 - 仕様のドキュメントの種類（`Genre.lean`）：`Artifact.Spec.Kind`・`Artifact.Spec.Item.kind`・`Artifact.Spec.Kind.genre`・`Artifact.Spec.Item.question_answered`・`Artifact.Spec.Item.StatedIn`・`Artifact.Spec.Item.PlacedIn`・`Artifact.SpecInGenres`・`Artifact.SpecInGenres.specDocumented`・`Artifact.SpecInGenres.derived`、働き（`Artifact.Spec.Move.*`）
+- 仕様のドキュメントの参照（`Genre.lean`）：`Artifact.Spec.Kind.rank`・`Artifact.Spec.Item.ReferredBy`・`Artifact.Spec.Item.RefersTo`・`Artifact.SpecReferencesDown`・`Artifact.SpecReferencesDown.rank_lt`・`Artifact.SpecReferencesDown.mem`・`Artifact.SpecReferencesDown.useCase_not_rule`・`Artifact.SpecReferencesDown.acyclic`・`Artifact.SpecReferencesDown.not_copy`
 - 正しさと適合：`Proposition.Holds`・`Requirement.Holds`・`Artifact.Correct`・`Artifact.Conforms`
 - SSoT：`Place.DerivedFrom`・`Artifact.ChecksMatch`・`Place.Cites`・`Artifact.SyncedCopy`・`Artifact.JustifiedCopy`・`Artifact.SingleSource`・`Artifact.singleSource_iff_of_leveled`
 - よく構造化されていること：`Artifact.WellStructured`・`Artifact.DocumentsGuide`・`Artifact.documents_wellStructured`
@@ -42,6 +43,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | SSoT に従う（`Artifact.SingleSource`） | 逸脱＋理由 | 同じ事実が、ずれ得る二か所にない |
 | 仕様がドキュメントで読める（`Artifact.SpecDocumented`） | 条件 | アクター・要求・要件・制約・設計ルールが、どれもドキュメントにある |
 | 仕様が種類ごとのドキュメントで読める（`Artifact.SpecInGenres`） | 条件 | 項目が、その種類のドキュメントの、問いに答える節にある |
+| 仕様のドキュメントは下の項目を名前で参照する（`Artifact.SpecReferencesDown`） | 条件 | 参照が依存の順で下へだけ向き、写しを作らず、切れていない |
 | ドキュメントは今の断面だけを書く（`Artifact.DocumentsCurrent`） | 条件 | ドキュメントが、経緯や決定の記録を持たない |
 | よく構造化されている（`Artifact.WellStructured`、[ブロックの木](../../InformationArchitecture/Block/block.md)） | 程度 | ファイルの中で、見出しで止まれる |
 | よく地図になっている（`Artifact.WellMapped`、[地図](../../InformationArchitecture/Map/map.md)） | 程度 | ファイルの並びで、名前で絞れ、兄弟の表だけを使う |
@@ -64,6 +66,15 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 - 要件を、機能要件と非機能要件に分けない。ふつう非機能要件と呼ばれるもののうち、あるユースケースの質（応答の速さなど）は、そのユースケースの要件になる。どのユースケースにもかかる選べない条件は制約に、ソースの書き方の決まり（保守のしやすさなど）は設計ルールになる。
 - アクターは、要求に登場することで断面にある。
+- 参照は、依存の順で下へだけ向ける。
+
+```
+アクター ──→ ユースケース ──┐
+                            ├──→ 設計ルール
+             制約 ──────────┘
+```
+
+  矢印の先のドキュメントが、元の項目を名前で参照する。ユースケースのドキュメントは設計ルールを参照しない。参照先の中身は書き写さないので、どの項目も正本は一つである。
 
 ## このリポジトリでの当てはめ
 
