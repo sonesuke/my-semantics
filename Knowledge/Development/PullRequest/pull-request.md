@@ -24,6 +24,7 @@ PR（`PullRequest`）は、[Issue](../Issue/issue.md) が伝える [Task](../Tas
 - `Model.lean`（PR そのもの）
   - 本文の部品：`PullRequest.CI`・`PullRequest.Scope`・`PullRequest.BranchDeviation`・`PullRequest.CopyDeviation`・`PullRequest.Body.OutOfZone`
   - 本文と PR：`PullRequest.Body`・`PullRequest.Summary`・`PullRequest`・`PullRequest.task`・`PullRequest.result`・`PullRequest.Rescoped`・`PullRequest.OutOfZone`・`PullRequest.Delivers`・`PullRequest.Resolves`・`PullRequest.Resolves.requirements_eq`・`PullRequest.Keeps`
+  - 設計ルールの変更：`PullRequest.ChangesRules`・`PullRequest.RulesRequested`・`PullRequest.Resolves.rulesRequested`・`PullRequest.Resolves.conforms_base_rules`
   - 範囲と Issue の要件一つずつ：`PullRequest.scopeAtoms`・`PullRequest.coveredAtoms`・`PullRequest.uncoveredAtoms`・`PullRequest.addedAtoms`・`PullRequest.Proposal`・`PullRequest.Approval`
   - 既定路線と逸脱：`PullRequest.change`・`PullRequest.DefaultMinimalSource`・`PullRequest.EstimateAccurate`・`PullRequest.OverEstimate`・`PullRequest.cost_le_default`・`PullRequest.deviations`
   - Issue の文書と共有する部品：`PullRequest.Approver.Question.requested`・`PullRequest.NumbersShown`
@@ -86,6 +87,8 @@ PR は、いつもの PR・親の PR・破棄の PR の選言（`AnyPullRequest`
 承認者は、これからソースを読む[開発者](../Developer/developer.md)たちのゲートキーパーで、承認者自身も開発者の一人として PR の文書を読む。承認の費用（`PullRequest.approvalCost`）は、承認者が PR の文書を読む費用（[読者](../../Documentation/Reader/reader.md)の `Reader.totalCost`）を当てはめたもので、ROI（`PullRequest.roi`）は、承認者が一度払うこの費用と、開発者たちが読むたびに減る費用を比べる。
 
 ## ほかとのつながり
+
+- 設計ルールは、要件を実現するときの枠である。PR が設計ルールを変えるのは、Issue の変更要件が設計ルールの変更を求めているとき（`Artifact.ChangeRequest.ChangesRules`、[成果物](../Artifact/artifact.md)）だけで、範囲を変えても理由があっても、要請のない変更は受け入れない。設計ルールを変えたくなったら、Issue を書き換えてからにする。
 
 - PR の文書の種類は、[文書の種類](../../Documentation/Document/Genre/genre.md)の実例である。
 - 承認された PR だけがリポジトリの履歴に入り、提案どおりに実行される（[リポジトリ](../Repository/repository.md)）。
