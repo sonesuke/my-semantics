@@ -1,7 +1,7 @@
 ---
 type: concept
 title: Requestor
-description: Issue の書き手で、なぜ（要求の価値）を持つ。PR のマージや Issue の書き換えのたびに Issue の構造を確かめて直し、取りかかれる仕事を作り出してキックし続ける。
+description: Issue の書き手で、なぜ（要求の価値）を持つ。プロジェクトマネージャーに手当てを求められたら Issue の構造を直し、取りかかれる仕事を作り出してキックし続ける。
 tags: [development, requestor, issue]
 sources:
   - resource: ./Model.lean
@@ -10,23 +10,23 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 # Requestor
 
-Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）を持ち、要件を書き、詰め、分解する。Issue の構造を健全に保ち、取りかかれる仕事をキックし続ける。
+Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）を持ち、要件を書き、詰め、分解する。Issue の構造を確かめるのは[プロジェクトマネージャー](../ProjectManager/project-manager.md)で、Requestor は、手当てを求められたら Issue を直す。取りかかれる仕事をキックし続ける。
 
 ## Lean で読むもの
 
 `Model.lean` に、次の順で置いている。
 
-- リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.Step`
-- 確かめること：`Repository.Healthy`・`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`Repository.Ready`・`Repository.Retrospected`・`Repository.Flowing`・`Repository.not_ready_cases`
+- 流れ：`Repository.Ready`・`Repository.Flowing`・`Repository.not_ready_cases`
 - 手当てと務め：`Requestor.Remedy`・`Repository.remedy`・`Repository.remedyAll`・`Requestor.split_not_leaf`・`Requestor`・`Requestor.Keeps`・`Requestor.Responds`
 
 ## 開発の役割
 
 | 役割 | 書くもの | 読むもの | すること |
 | --- | --- | --- | --- |
-| Requestor | [Issue](../Issue/issue.md) | ― | なぜを持ち、要件を書き、構造を保ち、仕事をキックする |
+| Requestor | [Issue](../Issue/issue.md) | ― | なぜを持ち、要件を書き、手当てを求められたら構造を直し、仕事をキックする |
 | [開発者](../Developer/developer.md) | PR | Issue | Issue に応えて PR を書く。ルールとソースを読む費用を払う |
 | 承認者（[PR](../PullRequest/pull-request.md)） | ― | Issue・PR | PR を受け入れるかを、開発者たちに代わって判断する |
+| [プロジェクトマネージャー](../ProjectManager/project-manager.md) | 設計ルールを導入する Issue | リポジトリ | リポジトリの決まりを一歩ごとに見張り、破れていれば受け持ちに手当てを求める。必要なルールを導入する |
 
 - PR の書き手が開発者で、読者が承認者であるのと並んで、Issue の書き手が Requestor で、読者が実装する人と承認者である。承認者が要求の価値を判断するときの拠り所は、Requestor が書いたなぜである。
 
