@@ -25,6 +25,7 @@ inductive Issue.Leaf.Part where
   | done                               -- どうなれば満たしたと言えるか（要件の並びと、範囲の外）
   | rules                              -- 従う設計ルールと、変える設計ルール（変更要件の設計ルールの変え方）
   | prerequisites (rs : List Requirement) (ws : List Issue)  -- 前提とする要件と、待つリファクタリングの Issue
+  | refactoringReason (j : Justification)  -- エントロピーがある区域で、先にリファクタリングを置かない理由
 
 /-- 部分の話題。その部分を述べる事柄が答える、読者の問い。 -/
 def Issue.Leaf.Part.topic : Issue.Leaf.Part → Topic
@@ -33,15 +34,16 @@ def Issue.Leaf.Part.topic : Issue.Leaf.Part → Topic
   | .requested _ => PullRequest.Approver.Question.requested
   | .done => Issue.Leaf.Reader.Question.done
   | .rules => Issue.Leaf.Reader.Question.rules
-  | .prerequisites _ _ => Issue.Leaf.Reader.Question.prerequisites
+  | .prerequisites _ _ | .refactoringReason _ => Issue.Leaf.Reader.Question.prerequisites
 
 open Classical in
 /-- 読者が読まなければならない部分。前提（前提とする要件と、待つリファクタリング）は、あるときだけ読む（前提の節は省いてよい）。
-要件一つずつの部分は、PR の範囲の表の行になる並び（`Issue.atoms`）を持つ。Task の形から外れる理由があれば、なぜの節で伝える。 -/
+要件一つずつの部分は、PR の範囲の表の行になる並び（`Issue.atoms`）を持つ。Task の形から外れる理由があれば、なぜの節で伝える。先にリファクタリングを置かない理由があれば、前提の節で伝える。 -/
 noncomputable def Issue.Leaf.parts (i : Issue) : List Issue.Leaf.Part :=
   [.summary, .why i.changeRequest.justification, .requested i.atoms, .done, .rules] ++
     (if i.HasPrerequisites then [.prerequisites i.prerequisites i.waitsFor] else []) ++
-    (i.task.formReason.toList.map Issue.Leaf.Part.formReason)
+    (i.task.formReason.toList.map Issue.Leaf.Part.formReason) ++
+    (i.task.refactoringReason.toList.map Issue.Leaf.Part.refactoringReason)
 
 /-! ## 内容が leaf の Issue を表す -/
 

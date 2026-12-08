@@ -10,7 +10,7 @@ import Knowledge.Development.Repository.Model
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Justification)
+open Knowledge.Discipline (Admits Justification)
 
 /-! ## 確かめる時点
 
@@ -103,15 +103,26 @@ noncomputable def AnyPullRequest.reasons (c : Developer) : AnyPullRequest → Li
 def ProjectManager.Norm.soundReasons (c : Developer) : ProjectManager.Norm :=
   ⟨fun s => ∀ p, s.Approved p → ∀ j ∈ p.reasons c, j.Sound, .approver⟩
 
-/-- 少なくとも見張る決まり。逸脱の理由が妥当かは、開発者たち `c` の物差しで問う。 -/
+/-- 先にリファクタリングを置いている。開いている leaf の変更の Issue の区域に、断面 `a` でエントロピーがあれば、
+先にリファクタリングを待つ（`Issue.waitsFor`）か、置かない理由を持つ（逸脱の段）。乱れた区域に変更を重ねると、
+エントロピーが積み上がり、読む費用が増え続けるため。 -/
+def Issue.RefactoringFirst (c : Developer) (a : Artifact) (i : Issue) : Prop :=
+  Admits (i.Leaf → ¬i.Refactoring → 0 < a.entropy c i.zone → ∃ w ∈ i.waitsFor, w.Refactoring)
+    (i.task.refactoringReason = some ·)
+
+/-- 開いている Issue は、どれも先にリファクタリングを置いている（Requestor が受け持つ）。 -/
+def ProjectManager.Norm.refactoringFirst (c : Developer) : ProjectManager.Norm :=
+  ⟨fun s => ∀ i, s.OpenIssue i → Issue.RefactoringFirst c s.artifact i, .requestor⟩
+
+/-- 少なくとも見張る決まり。逸脱の理由が妥当かと、エントロピーは、開発者たち `c` の物差しで問う。 -/
 def ProjectManager.Norm.base (c : Developer) : List ProjectManager.Norm :=
-  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed, .soundReasons c]
+  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed, .soundReasons c, .refactoringFirst c]
 
 /-! ## プロジェクトマネージャー -/
 
 /-- プロジェクトマネージャー。見張る決まりの集まりを持ち、破れた決まりの受け持ちに手当てを求める。 -/
 structure ProjectManager where
-  developer : Developer                                         -- 費用と逸脱を測る、開発者たちの物差し
+  developer : Developer                                         -- 費用・逸脱・エントロピーを測る、開発者たちの物差し
   norms : List ProjectManager.Norm                              -- 見張る決まり
   base : ∀ n ∈ ProjectManager.Norm.base developer, n ∈ norms    -- 少なくとも見張る決まりを、すべて含む
   asked : Repository → ProjectManager.Owner → Prop    -- その状態で、その役割に手当てを求めている
@@ -147,6 +158,14 @@ theorem ProjectManager.Watches.asks_approver_of_unsound {pm : ProjectManager} {s
     (hn : ¬j.Sound) : pm.asked s .approver :=
   h (ProjectManager.Norm.soundReasons pm.developer) (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => hn (hall p ha j hj)
+
+/-- 見張っていれば、エントロピーがある区域の変更の Issue が、リファクタリングも置かない理由も持たないとき、
+Requestor に手当てを求めている。 -/
+theorem ProjectManager.Watches.asks_requestor_of_no_refactoring {pm : ProjectManager} {s : Repository}
+    (h : pm.Watches s) {i : Issue} (ho : s.OpenIssue i) (hn : ¬Issue.RefactoringFirst pm.developer s.artifact i) :
+    pm.asked s .requestor :=
+  h (ProjectManager.Norm.refactoringFirst pm.developer) (pm.base _ (by simp [ProjectManager.Norm.base]))
+    fun hall => hn (hall i ho)
 
 /-! ## ルールの導入
 

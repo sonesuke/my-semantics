@@ -20,6 +20,7 @@ structure Task where
   prerequisites : List Requirement        -- 先に取り込まれているべき要件
   zone : InformationArchitecture.Map.Zone -- 触れてよい区域
   formReason : Option Justification := none -- 既定の形から外れてよい理由
+  refactoringReason : Option Justification := none -- エントロピーがある区域で、先にリファクタリングを置かない理由
 
 /-- Task の計画。子を持つ節では、子の成果をまとめて取り込む仕事を根の Task が表す。
 子を並べた順に着手する必要はなく、着手の順番は前提要件と、待つリファクタリングから決まる。
