@@ -604,6 +604,11 @@ theorem Artifact.ChangeRequest.spec_apply (cr : Artifact.ChangeRequest) (a : Art
     (cr.apply a fs).spec = cr.applySpec a.spec :=
   rfl
 
+/-- 設計ルールを変える。仕様 `s` に当てると、設計ルールか、その出どころが変わる。
+設計ルールは、要件を実現するときの枠なので、変えるには、変更要件がそれを明示的に求めていなければならない（`PullRequest.RulesRequested`）。 -/
+def Artifact.ChangeRequest.ChangesRules (cr : Artifact.ChangeRequest) (s : Artifact.Spec) : Prop :=
+  cr.rules s.rules ≠ s.rules ∨ cr.ruleBasis s.ruleBasis ≠ s.ruleBasis
+
 /-- 何も変えない変更要件。何も提案せず、仕様をそのままにする。理由 `j` だけを持つ。 -/
 def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest where
   proposed := []

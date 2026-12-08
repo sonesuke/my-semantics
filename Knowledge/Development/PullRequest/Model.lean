@@ -181,6 +181,41 @@ theorem PullRequest.Resolves.requirements_hold {p : PullRequest} (h : p.Resolves
     exact p.issue.changeRequest.proposed_mem p.base.requirements r hr
   exact h.2.1.1 r hm
 
+/-! ## 設計ルールの変更
+
+設計ルールは、要件を実現するときの枠である。要件が設計ルールを変えうるのは、そうしろという明確な要請があるときだけで、
+要請がなければ、要件は今ある設計ルールを満たす形で実現する。要請は、Issue の変更要件が設計ルールを変えることで表す
+（`Artifact.ChangeRequest.ChangesRules`。leaf の Issue の「変更要件」の節が、どの設計ルールに従い、どれを変えるかを示す）。 -/
+
+/-- 設計ルールを変えた。変更後の成果物の、設計ルールか、その出どころが、作った時点と違う。 -/
+def PullRequest.ChangesRules (p : PullRequest) : Prop :=
+  p.result.rules ≠ p.base.rules ∨ p.result.ruleBasis ≠ p.base.ruleBasis
+
+/-- 設計ルールの変更は、要請による（条件の段）。PR が設計ルールを変えるなら、応える Issue の変更要件が、作った時点の仕様で、
+設計ルールを変える。範囲を変えても（`PullRequest.Rescoped`）、理由があっても、要請のない変更は受け入れない。
+設計ルールを変えたくなったら、Issue に要請を書いてからにする。 -/
+def PullRequest.RulesRequested : PullRequest → Prop :=
+  Accepts fun p => p.ChangesRules → p.issue.changeRequest.ChangesRules p.base.spec
+
+/-- 解決する PR は、設計ルールの変更が要請による。変更後の仕様が、Issue の変更要件を当てたものになるため。 -/
+theorem PullRequest.Resolves.rulesRequested {p : PullRequest} (h : p.Resolves) : p.RulesRequested := by
+  have hr : p.result.rules = p.issue.changeRequest.rules p.base.rules := congrArg Artifact.Spec.rules h.1
+  have hb : p.result.ruleBasis = p.issue.changeRequest.ruleBasis p.base.ruleBasis :=
+    congrArg Artifact.Spec.ruleBasis h.1
+  intro hc
+  simpa [PullRequest.ChangesRules, Artifact.ChangeRequest.ChangesRules, Artifact.spec, hr, hb] using hc
+
+/-- 要請がなければ、解決する PR は設計ルールを変えず、変更後のどのソースも、作った時点の設計ルールに適合する。
+要件は、今ある設計ルールを満たす形で実現される。 -/
+theorem PullRequest.Resolves.conforms_base_rules {p : PullRequest} (h : p.Resolves)
+    (hn : ¬p.issue.changeRequest.ChangesRules p.base.spec) :
+    p.result.rules = p.base.rules ∧ ∀ r ∈ p.base.rules, ∀ s ∈ p.result.sources, r.ConformedBy s := by
+  have hr : p.result.rules = p.issue.changeRequest.rules p.base.rules := congrArg Artifact.Spec.rules h.1
+  have he : p.result.rules = p.base.rules := by
+    rw [hr]
+    exact Classical.byContradiction fun hne => hn (.inl hne)
+  refine ⟨he, fun r hrm s hs => h.2.2 r (he ▸ hrm) s hs⟩
+
 /-! ## 範囲と、Issue の要件一つずつ
 
 範囲の表の行は、Issue の要件一つ（葉の命題）ずつ。Issue の要件一つずつと、範囲の要件一つずつを比べる。 -/
