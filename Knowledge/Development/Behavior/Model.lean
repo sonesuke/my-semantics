@@ -30,9 +30,29 @@ structure Factor where
   name : String         -- 名前
   levels : List Level   -- とりうる水準
 
+/-- 水準の並びが、因子の並びに合う。因子ごとに、その因子のとりうる水準が、同じ順に一つずつある。 -/
+def Factor.Fits : List Factor → List Level → Prop
+  | [], [] => True
+  | f :: fs, l :: ls => l ∈ f.levels ∧ Factor.Fits fs ls
+  | _, _ => False
+
 /-- 組み合わせ。因子ごとに、その因子のとりうる水準を一つ選んだもの。 -/
-def Factor.Case (fs : List Factor) : Type :=
-  ∀ f ∈ fs, {l : Level // l ∈ f.levels}
+abbrev Factor.Case (fs : List Factor) : Type :=
+  {ls : List Level // Factor.Fits fs ls}
+
+/-- 組み合わせの一覧。因子ごとの水準を掛け合わせて、組み合わせを並べる。検証が、組み合わせ一つずつを確かめるのに使う。 -/
+def Factor.cases : (fs : List Factor) → List (Factor.Case fs)
+  | [] => [⟨[], trivial⟩]
+  | f :: fs => f.levels.attach.flatMap fun l => (Factor.cases fs).map fun c => ⟨l.1 :: c.1, l.2, c.2⟩
+
+/-- どの組み合わせも、組み合わせの一覧にある。一覧の組み合わせをすべて確かめれば、どの組み合わせも確かめたことになる。 -/
+theorem Factor.mem_cases : ∀ (fs : List Factor) (c : Factor.Case fs), c ∈ Factor.cases fs
+  | [], ⟨[], _⟩ => List.mem_singleton.mpr rfl
+  | [], ⟨_ :: _, h⟩ => h.elim
+  | _ :: _, ⟨[], h⟩ => h.elim
+  | f :: fs, ⟨l :: ls, ⟨hl, hs⟩⟩ => by
+      rw [Factor.cases, List.mem_flatMap]
+      exact ⟨⟨l, hl⟩, List.mem_attach _ _, List.mem_map.mpr ⟨⟨ls, hs⟩, Factor.mem_cases fs ⟨ls, hs⟩, rfl⟩⟩
 
 /-- 期待される振る舞い。成果物が何をするか。因子と、水準の組み合わせごとの期待値を持つ。
 どの組み合わせにも期待値があるので、どの組み合わせでも照合できる。
