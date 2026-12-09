@@ -16,7 +16,9 @@ open Knowledge.InformationArchitecture (Block Map)
 /-- 開発者。これからソースを読む人。読む前の頭の中のモデル（どのルールを知っているか）によって、ソースの読みやすさが変わる。
 読むのはコードとコメントの両方なので、読む費用はソースにかかる。費用の単位は何でもよいが、同じ基準で測る。
 ソースはブロックの木なので、見出しと中身を読む費用を持ち、ソースを読む費用はブロックの木を読む費用とする。
-ルールを覚えると、ソースが読みやすくなることを前提とする（`learned_helps`）。ルールは、ソースを読む費用を下げるために置くからである。 -/
+ルールを覚えると、ソースが読みやすくなることを前提とする（`learned_helps`）。ルールは、ソースを読む費用を下げるために置くからである。
+開発者は、ソースを読むほかに、自動の証拠で確かめられない振る舞いを人として確かめ、逸脱の理由を書いて読む。この二つも人の認知負荷で、
+Issue の割り方の費用（`Task.Plan.splitCost`）を測るのに使う。 -/
 structure Developer where
   rule : Rule → Nat                              -- ルールを覚える費用
   learned : List Rule → MentalModel              -- それらのルールを覚えた後の頭の中のモデル
@@ -25,6 +27,8 @@ structure Developer where
   learned_helps : ∀ rs rs' : List Rule, rs ⊆ rs' →
     (∀ h, heading (learned rs') h ≤ heading (learned rs) h) ∧ (∀ b, body (learned rs') b ≤ body (learned rs) b)
     -- 前提：覚えたルールが増えれば、見出しと中身を読む費用は大きくならない
+  check : (b : Behavior) → Factor.Case b.factors → Nat  -- 振る舞い `b` の組み合わせ一つを、人が認知・操作して確かめる費用
+  justify : Nat                                  -- 逸脱一つの理由を書いて読む費用（割る時点の見込み）
 
 /-- 宣言のブロックを読む費用。頭の中のモデル `K` で、見出しは必ず読み、見出しで止まれないときだけ中身と下のブロックも読む（`Block.cost`）。 -/
 noncomputable def Developer.blockCost (c : Developer) (K : MentalModel) (b : Source.Block) : Nat :=
@@ -141,7 +145,7 @@ theorem Artifact.minimalSource_whole_iff (c : Developer) (o a : Artifact) :
 ルールを覚える費用は変わらないので、差はソースを読む費用の差になる。 -/
 
 /-- 自然数の性質を満たすものがあれば、その中に最小のものがある。 -/
-private theorem exists_least {P : Nat → Prop} (h : ∃ n, P n) : ∃ m, P m ∧ ∀ k, P k → m ≤ k := by
+theorem exists_least {P : Nat → Prop} (h : ∃ n, P n) : ∃ m, P m ∧ ∀ k, P k → m ≤ k := by
   obtain ⟨n, hn⟩ := h
   induction n using Nat.strongRecOn with
   | _ n ih =>

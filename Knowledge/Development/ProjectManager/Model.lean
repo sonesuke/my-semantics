@@ -1,6 +1,7 @@
 import Knowledge.Development.Repository.Model
 import Knowledge.Development.PullRequest.Writer
 import Knowledge.Development.Issue.Writer
+import Knowledge.Development.Split.Model
 
 /-! # プロジェクトマネージャーのモデル
 
@@ -121,7 +122,9 @@ def ProjectManager.Norm.soundReasons (c : Developer) : ProjectManager.Norm :=
 
 /-- 先にリファクタリングを置いている。開いている leaf の変更の Issue の区域に、断面 `a` でエントロピーがあれば、
 先にリファクタリングを待つ（`Issue.waitsFor`）か、置かない理由を持つ（逸脱の段）。乱れた区域に変更を重ねると、
-エントロピーが積み上がり、読む費用が増え続けるため。 -/
+エントロピーが積み上がり、読む費用が増え続けるため。費用の裏づけは、割り方の費用にある。その区域に触れる変更の子が二つ以上なら、
+先にリファクタリングを置くと割り方の費用が真に下がり（`Task.Plan.splitCost_refactorFirst_lt`）、一つだけなら変わらない
+（`Task.Plan.splitCost_refactorFirst_single`）。後者が、置かない理由の裏づけになる。 -/
 def Issue.RefactoringFirst (c : Developer) (a : Artifact) (i : Issue) : Prop :=
   Admits (i.Leaf → ¬i.Refactoring → 0 < a.entropy c i.zone → ∃ w ∈ i.waitsFor, w.Refactoring)
     (i.task.refactoringReason = some ·)
@@ -137,18 +140,39 @@ def ProjectManager.Norm.refactoringFirst (c : Developer) : ProjectManager.Norm :
 def ProjectManager.Norm.issueDescribes : ProjectManager.Norm :=
   ⟨fun s => ∀ i, s.OpenIssue i → i.Leaf → Issue.Leaf.Describes i (s.issueContent i), .requestor⟩
 
-/-- 少なくとも見張る決まり。PR の文書が PR を表すかと、逸脱の理由が妥当かと、エントロピーは、開発者たち `c` の物差しで問う。 -/
-def ProjectManager.Norm.base (c : Developer) : List ProjectManager.Norm :=
-  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed, .soundReasons c, .refactoringFirst c, .pullRequestDescribes c,
-    .issueDescribes]
+/-- 見込みが外れたあと、割り方を見直した。子を持ち済んでいない親 Issue に、見込みを外れた（`PullRequest.Unforeseen`）
+マージされた子の PR があれば、今の断面で、その親の割り方には、割り方の費用が真に小さくなる割り直し（`Task.Plan.Resplit`）がない。
+割り方の費用は割る時点の見込みなので、子の PR で分かったことを、まだ開いている兄弟の割り方に返すため。
+比べる相手を、済んだ子を残す割り直しに限るのは、済んだ子は取り消せず、それを捨てる割り方の費用には届かないことがあるため。
+最も安い割り直しを当てれば、いつも満たせる（`Task.Plan.exists_resplit_least`）。 -/
+def Repository.Reconsidered (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    (s : Repository) : Prop :=
+  ∀ P ∈ s.issues, P.children ≠ [] → ¬P.DoneAt s.artifact s.RefactoringMerged →
+    (∃ p, s.Merged p ∧ p.issue ∈ P.children ∧ p.Unforeseen c) →
+    ¬∃ j, P.taskPlan.Resplit c automated upper s.artifact (fun q => s.RefactoringMerged ⟨q⟩) j ∧
+      j.splitCost c automated upper s.artifact < P.taskPlan.splitCost c automated upper s.artifact
+
+/-- 見込みが外れたら、割り方を見直している（Requestor が受け持つ。割り直しは、Requestor が Issue を直す手当て）。 -/
+def ProjectManager.Norm.reconsidered (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context) :
+    ProjectManager.Norm :=
+  ⟨Repository.Reconsidered c automated upper, .requestor⟩
+
+/-- 少なくとも見張る決まり。PR の文書が PR を表すかと、逸脱の理由が妥当かと、エントロピーは、開発者たち `c` の物差しで問う。
+割り方の費用は、それに加えて、自動の証拠 `automated` と要求の言葉 `upper` で測る。 -/
+def ProjectManager.Norm.base (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context) :
+    List ProjectManager.Norm :=
+  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed, .soundReasons c, .refactoringFirst c,
+    .reconsidered c automated upper, .pullRequestDescribes c, .issueDescribes]
 
 /-! ## プロジェクトマネージャー -/
 
 /-- プロジェクトマネージャー。見張る決まりの集まりを持ち、破れた決まりの受け持ちに手当てを求める。 -/
 structure ProjectManager where
   developer : Developer                                         -- 費用・逸脱・エントロピーを測る、開発者たちの物差し
+  automated : List Evidence                                     -- 割り方の費用で、人が確かめなくてよい自動の証拠
+  upper : DomainModeling.Context                                -- 割り方の費用で、既定の形を測る要求の言葉
   norms : List ProjectManager.Norm                              -- 見張る決まり
-  base : ∀ n ∈ ProjectManager.Norm.base developer, n ∈ norms    -- 少なくとも見張る決まりを、すべて含む
+  base : ∀ n ∈ ProjectManager.Norm.base developer automated upper, n ∈ norms  -- 少なくとも見張る決まりを、すべて含む
   asked : Repository → ProjectManager.Owner → Prop    -- その状態で、その役割に手当てを求めている
 
 /-- 見張っている。その状態で破れている決まりがあれば、その受け持ちに手当てを求めている。 -/
@@ -209,6 +233,20 @@ theorem ProjectManager.Watches.asks_requestor_of_no_zone {pm : ProjectManager} {
   h ProjectManager.Norm.issueDescribes (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => hn (hall i ho hl).zone_mem
 
+/-- 見張っていれば、見込みを外れた子の PR を持つ、子を持ち済んでいない親 Issue に、割り方の費用が真に小さくなる割り直しがあるとき、
+Requestor に割り直しを求めている。 -/
+theorem ProjectManager.Watches.asks_requestor_of_cheaper_resplit {pm : ProjectManager} {s : Repository}
+    (h : pm.Watches s) {P : Issue} (hP : P ∈ s.issues) (hc : P.children ≠ [])
+    (hd : ¬P.DoneAt s.artifact s.RefactoringMerged) {p : PullRequest} (hm : s.Merged p) (hp : p.issue ∈ P.children)
+    (hu : p.Unforeseen pm.developer) {j : Task.Plan}
+    (hj : P.taskPlan.Resplit pm.developer pm.automated pm.upper s.artifact (fun q => s.RefactoringMerged ⟨q⟩) j)
+    (hlt : j.splitCost pm.developer pm.automated pm.upper s.artifact <
+      P.taskPlan.splitCost pm.developer pm.automated pm.upper s.artifact) :
+    pm.asked s .requestor :=
+  h (ProjectManager.Norm.reconsidered pm.developer pm.automated pm.upper)
+    (pm.base _ (by simp [ProjectManager.Norm.base]))
+    fun hall => hall P hP hc hd ⟨p, hm, hp, hu⟩ ⟨j, hj, hlt⟩
+
 /-! ## ルールの導入
 
 見張る決まりが足りないと分かれば（同じ破れがくり返されるなど）、プロジェクトマネージャーが決まりを足す。
@@ -218,6 +256,8 @@ theorem ProjectManager.Watches.asks_requestor_of_no_zone {pm : ProjectManager} {
 /-- プロセスの決まりを導入する。見張る決まりに `n` を足す。 -/
 def ProjectManager.introduce (pm : ProjectManager) (n : ProjectManager.Norm) : ProjectManager where
   developer := pm.developer
+  automated := pm.automated
+  upper := pm.upper
   norms := pm.norms ++ [n]
   base := fun m hm => List.mem_append_left _ (pm.base m hm)
   asked := pm.asked

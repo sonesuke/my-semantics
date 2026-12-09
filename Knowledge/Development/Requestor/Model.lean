@@ -1,4 +1,5 @@
 import Knowledge.Development.ProjectManager.Model
+import Knowledge.Development.Split.Model
 
 /-! # Requestor のモデル
 
@@ -84,5 +85,49 @@ def Requestor.Keeps (rq : Requestor) (s : Repository) : Prop :=
 def Requestor.Responds (rq : Requestor) (pm : ProjectManager) : Prop :=
   ∀ s t, Repository.Step s t → pm.asked t .requestor →
     ∃ rs, (∀ n ∈ pm.norms, n.owner = .requestor → n.Holds (t.remedyAll rs)) ∧ rq.Keeps (t.remedyAll rs)
+
+/-! ## 割り直し
+
+割り方が下手な親 Issue への手当て。新しい手当ては作らず、分解の手当て（`Requestor.Remedy.split`）を、
+すでに子を持ち、済んでいない親 Issue に当てたものとして読む。子を書き換えるだけで、親の要件は変えない。 -/
+
+/-- 割り直す。`i` はリポジトリ `s` の、子を持ち済んでいない親 Issue で、子を `cs` に書き換えた計画が、
+今の成果物で `i` の計画の割り直し（`Task.Plan.Resplit`）である。親の要件を保ち、健全で、済んだ子を残し、割り方の費用を大きくしない。 -/
+def Requestor.Resplits (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context) (s : Repository)
+    (i : Issue) (cs : List Issue) : Prop :=
+  i ∈ s.issues ∧ i.children ≠ [] ∧ ¬i.DoneAt s.artifact s.RefactoringMerged ∧
+    i.taskPlan.Resplit c automated upper s.artifact (fun p => s.RefactoringMerged ⟨p⟩)
+      { i.taskPlan with children := cs.map Issue.taskPlan }
+
+/-- 割り直したあとも、Issue の構造は健全である。元の構造が健全で、足す子のうち、子を持ち済んでいないものが健全であれば成り立つ。
+Issue を足し、書き換えるだけでは、成果物も、取り込まれたリファクタリングも変わらないため。 -/
+theorem Repository.healthy_remedy_resplit {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    {s : Repository} {i : Issue} {cs : List Issue} (hs : s.Healthy) (h : Requestor.Resplits c automated upper s i cs)
+    (hc : ∀ k ∈ cs, k.children ≠ [] → ¬k.DoneAt s.artifact s.RefactoringMerged →
+      k.HealthyAt s.artifact s.RefactoringMerged) :
+    (s.remedy (.split i cs)).Healthy := by
+  have hfold : ∀ (t : Repository) (ks : List Issue),
+      (ks.foldl Repository.addIssue t) = { t with issues := t.issues ++ ks } := by
+    intro t ks
+    induction ks generalizing t with
+    | nil => simp
+    | cons k ks ih => simp [List.foldl, ih, Repository.addIssue]
+  have hr : ∃ is, s.remedy (.split i cs) = { s with issues := is } :=
+    ⟨_, by simp only [Repository.remedy, Repository.rewrite, hfold]; rfl⟩
+  obtain ⟨is, hr'⟩ := hr
+  have ha : (s.remedy (.split i cs)).artifact = s.artifact := by rw [hr']; rfl
+  have hm : (s.remedy (.split i cs)).RefactoringMerged = s.RefactoringMerged := by rw [hr']; rfl
+  intro k hk
+  rw [ha, hm]
+  simp only [Repository.remedy, Repository.rewrite, hfold, List.mem_map, List.mem_append] at hk
+  obtain ⟨k0, hk0, rfl⟩ := hk
+  by_cases he : k0 = i
+  · simp only [he, ite_true]
+    intro _ _
+    exact h.2.2.2.1.2
+  · simp only [he, ite_false]
+    rcases hk0 with hk0 | hk0
+    · exact hs k0 hk0
+    · exact hc k0 hk0
 
 end Knowledge.Development
