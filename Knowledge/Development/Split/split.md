@@ -6,6 +6,7 @@ tags: [development, split, cost, issue]
 sources:
   - resource: ./Model.lean
   - resource: ../Developer/Model.lean
+  - resource: ../PullRequest/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ---
 
@@ -22,7 +23,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 - 割り方の費用：`Task.Plan.refactoringCost`・`Task.Plan.childCost`・`Task.Plan.splitCost`・`Task.Plan.childCost_le_splitCost`・`Task.Plan.childCost_of_refactoring`
 - 割り方のうまさ：`Task.Plan.SplitRival`・`Task.Plan.leastSplitCost`・`Task.Plan.splitEntropy`・`Task.Plan.leastSplitCost_le`・`Task.Plan.leastSplitCost_attained`・`Task.Plan.splitRival_self`・`Task.Plan.splitEntropy_eq_zero_iff`・`Task.Plan.splitEntropy_pos_of_cheaper`
 - リファクタリングを先に置く費用：`Task.Plan.waitOn`・`Task.Plan.refactorFirst`・`Task.Plan.childCost_waitOn`・`Task.Plan.splitCost_refactorFirst`・`Task.Plan.splitCost_refactorFirst_lt`・`Task.Plan.splitCost_refactorFirst_single`
-- 割り直し：`Task.Plan.Resplit`・`Task.Plan.Resplit.healthyAt`・`Task.Plan.Resplit.done_mem`・`Task.Plan.Resplit.requirements_eq`・`Task.Plan.leastSplitCost_eq_of_rival`・`Task.Plan.Resplit.splitEntropy_le`・`Task.Plan.refactorFirst_healthyAt`・`Task.Plan.resplit_refactorFirst`
+- 割り直し：`Task.Plan.Resplit`・`Task.Plan.Resplit.healthyAt`・`Task.Plan.Resplit.done_mem`・`Task.Plan.Resplit.requirements_eq`・`Task.Plan.leastSplitCost_eq_of_rival`・`Task.Plan.Resplit.splitEntropy_le`・`Task.Plan.refactorFirst_healthyAt`・`Task.Plan.resplit_refactorFirst`・`Task.Plan.Resplit.trans`・`Task.Plan.exists_resplit_least`
+- 見込みと実績：`PullRequest.undertaken`・`PullRequest.checkedCost`・`PullRequest.checkedCost_of_not_rescoped`・`PullRequest.Unforeseen`・`PullRequest.unforeseen_of_checkedCost_ne`
 
 ## 正しさとうまさ
 
@@ -74,6 +76,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ## 見込みと実績
 
 割り方の費用は、子の PR が出る前に見込む。比べたい別の割り方には PR がないので、実際の逸脱では比べられないため。見込めない逸脱（写し）は数えない。子の PR の実際の逸脱は、見込みが外れたことを教えるもので、割り直しの合図になる。
+
+子の PR が見込みを外れたか（`PullRequest.Unforeseen`）は、費用の和ではなく、逸脱の種類ごとに比べる。種類ごとに費用の単位が違うためである。人が確かめる費用は、見込みも実績も PR の CI の証拠で測るので、差が出るのは加えた振る舞いが見込みと違うとき、つまり範囲を変えたときに限られる（`PullRequest.checkedCost_of_not_rescoped`）。見込みが外れたら、[プロジェクトマネージャー](../ProjectManager/project-manager.md)が、その親 Issue の割り直しを Requestor に求める（`ProjectManager.Norm.reconsidered`）。
 
 ## まだ決めていないこと
 
