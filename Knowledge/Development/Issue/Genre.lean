@@ -44,16 +44,24 @@ def Issue.Leaf.Move.outOfScope : Move where
   style s := s.diction.Concrete
   optional := true
 
+/-- 区域。Issue が表す Task で触れてよい区域（`Issue.zone`）を、箇条書きで具体的に示す。Task はいつも区域を持つので、省けない。 -/
+def Issue.Leaf.Move.zone : Move where
+  name := "区域"
+  answers t := t = Issue.Leaf.Reader.Question.zone
+  style s := s.diction.Concrete ∧ s.format.Bulleted
+
 /-! ## leaf の Issue の種類 -/
 
-/-- leaf の Issue の文書の種類。なぜ・前提・変更要件・範囲の外の順に並べる。前提と範囲の外は、省いてよい。
+/-- leaf の Issue の文書の種類。なぜ・前提・変更要件・範囲の外・区域の順に並べる。前提と範囲の外は、省いてよい。区域は省けない。
+区域を範囲の外の後に置くのは、どちらも変更要件の周りの境界で、範囲の外が扱わない要件を、区域が触れてよい場所を引くため。
 前提を変更要件より前に置くのは、実装する人が、始められるかを先に知るため。
 前提と範囲の外は、変更要件の節の中の段落でなく、節として持つ。見出しで見つけられ、どの働きの節かが見出しから分かるため。
 Issue と PR で同じ語を使い、言い直さない。Issue を番号で参照する節は、PR の文書と同じく、番号の中身が見えるように書く（`PullRequest.NumbersShown`）。
 種類に従うことは、規則の強さの程度の段にある。従わなくても受け入れの条件は破らず、読む費用（`Reader.genreCost`）が増える。
 種類の style に置く規則も、同じく程度の段で、外れると読む費用が増える。 -/
 def Issue.leafGenre : Genre where
-  moves := [Issue.Leaf.Move.why, Issue.Leaf.Move.prerequisites, Issue.Leaf.Move.change, Issue.Leaf.Move.outOfScope]
+  moves := [Issue.Leaf.Move.why, Issue.Leaf.Move.prerequisites, Issue.Leaf.Move.change, Issue.Leaf.Move.outOfScope,
+    Issue.Leaf.Move.zone]
   style ss := Diction.NoRephrasing (ss.map (·.diction)) ∧
     ∀ s ∈ ss, PullRequest.NumbersShown s
 
@@ -61,20 +69,30 @@ def Issue.leafGenre : Genre where
 def Issue.leafDocument (sections : List Section) : Document :=
   ⟨Issue.leafGenre, sections⟩
 
-/-- 検算。前提も範囲の外もなければ、なぜと変更要件だけでよい。 -/
-example (ss : List Section) (h : ss.map (·.heading) = ["なぜこの変更を求めるか", "変更要件"]) :
+/-- 検算。前提も範囲の外もなければ、なぜと変更要件と区域だけでよい。 -/
+example (ss : List Section) (h : ss.map (·.heading) = ["なぜこの変更を求めるか", "変更要件", "区域"]) :
     (Issue.leafDocument ss).Ordered := by
   simp only [Document.Ordered, Issue.leafDocument, Issue.leafGenre, h]; decide
 
+/-- 検算。区域の節は省けない。 -/
+example (ss : List Section) (h : ss.map (·.heading) = ["なぜこの変更を求めるか", "変更要件"]) :
+    ¬(Issue.leafDocument ss).Ordered := by
+  simp only [Document.Ordered, Issue.leafDocument, Issue.leafGenre, h]; decide
+
 /-- 検算。前提は、変更要件より前に置く。 -/
-example (ss : List Section) (h : ss.map (·.heading) = ["なぜこの変更を求めるか", "変更要件", "前提"]) :
+example (ss : List Section) (h : ss.map (·.heading) = ["なぜこの変更を求めるか", "変更要件", "前提", "区域"]) :
     ¬(Issue.leafDocument ss).Ordered := by
   simp only [Document.Ordered, Issue.leafDocument, Issue.leafGenre, h]; decide
 
 /-- 検算。変更要件の節は省けない（なぜだけの Issue は、詰め終わっていない）。 -/
-example (ss : List Section) (h : ss.map (·.heading) = ["なぜこの変更を求めるか", "前提"]) :
+example (ss : List Section) (h : ss.map (·.heading) = ["なぜこの変更を求めるか", "前提", "区域"]) :
     ¬(Issue.leafDocument ss).Ordered := by
   simp only [Document.Ordered, Issue.leafDocument, Issue.leafGenre, h]; decide
+
+/-- 種類に従う leaf の Issue の文書は、区域の節を持つ。区域の節がない文書は、種類に従わない。 -/
+theorem Issue.leafDocument_zone {ss : List Section} (h : (Issue.leafDocument ss).Conforms) :
+    Issue.Leaf.Move.zone.name ∈ ss.map (·.heading) :=
+  h.1.2 Issue.Leaf.Move.zone (by simp [Issue.leafDocument, Issue.leafGenre]) rfl
 
 /-! ## 働き -/
 
