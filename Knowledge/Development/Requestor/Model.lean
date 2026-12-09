@@ -45,9 +45,25 @@ inductive Requestor.Remedy where
   | prerequisite (j : Issue)                             -- 前提の Issue を立てる：誰も提案していない前提を提案する
   | rewrite (i j : Issue)                                -- そのほかの書き換え（親から要件を外すなど）
 
-/-- 手当てを当てたリポジトリ。分解では、子の Issue も足す。 -/
+/-- 外れた子。親 Issue `i` の元の子のうち、新しい子 `cs` に残らず、手当ての前のリポジトリ `s` でまだ解決されていないもの。
+割り直し（済んでいない親への分解）で生まれる。leaf への最初の分解では、元の子がないので生まれない。 -/
+def Repository.Dropped (s : Repository) (i : Issue) (cs : List Issue) (k : Issue) : Prop :=
+  k ∈ i.children ∧ k ∉ cs ∧ ¬s.Resolved k
+
+/-- Issue を閉じたリポジトリ。`drop` を満たす Issue を、リポジトリの Issue から外す。
+Issue の状態はリポジトリから導くので、もう誰も求めない Issue を閉じるには、リポジトリの Issue から外すしかない。
+外さなければ、親のない開いた Issue として残り、引き受け手を待つ仕事と見分けがつかない。 -/
+noncomputable def Repository.close (s : Repository) (drop : Issue → Prop) : Repository :=
+  open Classical in
+  { s with issues := s.issues.filter fun k => !decide (drop k) }
+
+/-- 手当てを当てたリポジトリ。分解では、子の Issue も足し、外れた子（`Repository.Dropped`）を閉じる。
+閉じることを、独立の手当てにせず分解に含めるのは、どの Issue でも閉じられる手当てがあると、開いている Issue をすべて閉じれば
+仕事が流れている（`Repository.Flowing`）が空に成り立ち、務め（`Requestor.Keeps`）がただで果たせてしまうため。
+閉じるのは、分解で子から外したものに限る。 -/
 noncomputable def Repository.remedy (s : Repository) : Requestor.Remedy → Repository
-  | .split i cs => (cs.foldl Repository.addIssue s).rewrite i ⟨{ i.taskPlan with children := cs.map Issue.taskPlan }⟩
+  | .split i cs => ((cs.foldl Repository.addIssue s).rewrite i
+      ⟨{ i.taskPlan with children := cs.map Issue.taskPlan }⟩).close (s.Dropped i cs)
   | .refine i cr => s.rewrite i ⟨{ i.taskPlan with task := { i.task with kind := .change cr } }⟩
   | .prerequisite j => s.addIssue j
   | .rewrite i j => s.rewrite i j
@@ -94,28 +110,59 @@ def Requestor.Resplits (c : Developer) (automated : List Evidence) (upper : Doma
     i.taskPlan.Resplit c automated upper s.artifact (fun p => s.RefactoringMerged ⟨p⟩)
       { i.taskPlan with children := cs.map Issue.taskPlan }
 
-/-- 割り直したあとも、Issue の構造は健全である。元の構造が健全で、足す子のうち、子を持ち済んでいないものが健全であれば成り立つ。
-Issue を足し、書き換えるだけでは、成果物も、取り込まれたリファクタリングも変わらないため。 -/
-theorem Repository.healthy_remedy_resplit {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
-    {s : Repository} {i : Issue} {cs : List Issue} (hs : s.Healthy) (h : Requestor.Resplits c automated upper s i cs)
-    (hc : ∀ k ∈ cs, k.children ≠ [] → ¬k.DoneAt s.artifact s.RefactoringMerged →
-      k.HealthyAt s.artifact s.RefactoringMerged) :
-    (s.remedy (.split i cs)).Healthy := by
+/-- Issue だけを変えても、解決されたかは変わらない。解決は、main の履歴と親のブランチの対応から求め、Issue の並びによらないため。 -/
+theorem Repository.resolved_with_issues (s : Repository) (is : List Issue) (k : Issue) :
+    ({ s with issues := is } : Repository).Resolved k ↔ s.Resolved k := by
+  constructor
+  · intro h
+    induction h with
+    | change h => exact .change h
+    | parent hm hi ha => exact .parent hm hi ha
+    | unpaired hc hn _ ih => exact .unpaired hc hn ih
+  · intro h
+    induction h with
+    | change h => exact .change h
+    | parent hm hi ha => exact .parent hm hi ha
+    | unpaired hc hn _ ih => exact .unpaired hc hn ih
+
+/-- 分解の手当ては、Issue の並びだけを変える。外れた子を閉じたあとの Issue は、子を足して書き換えた Issue のうち、外れた子でないもの。 -/
+theorem Repository.remedy_split_eq (s : Repository) (i : Issue) (cs : List Issue) :
+    s.remedy (.split i cs) = { s with issues :=
+      (open Classical in ((s.issues ++ cs).map fun k => if k = i then
+        (⟨{ i.taskPlan with children := cs.map Issue.taskPlan }⟩ : Issue) else k).filter
+        fun k => !decide (s.Dropped i cs k)) } := by
   have hfold : ∀ (t : Repository) (ks : List Issue),
       (ks.foldl Repository.addIssue t) = { t with issues := t.issues ++ ks } := by
     intro t ks
     induction ks generalizing t with
     | nil => simp
     | cons k ks ih => simp [List.foldl, ih, Repository.addIssue]
-  have hr : ∃ is, s.remedy (.split i cs) = { s with issues := is } :=
-    ⟨_, by simp only [Repository.remedy, Repository.rewrite, hfold]; rfl⟩
-  obtain ⟨is, hr'⟩ := hr
-  have ha : (s.remedy (.split i cs)).artifact = s.artifact := by rw [hr']; rfl
-  have hm : (s.remedy (.split i cs)).RefactoringMerged = s.RefactoringMerged := by rw [hr']; rfl
+  simp only [Repository.remedy, Repository.close, Repository.rewrite, hfold]
+
+/-- 割り直したあと、外れた元の子は、開いた Issue として残らない。手当ての前に解決されていなければ閉じられ、
+解決されていれば、解決されたままである。 -/
+theorem Repository.not_openIssue_remedy_split (s : Repository) {i k : Issue} {cs : List Issue}
+    (hk : k ∈ i.children) (hc : k ∉ cs) : ¬(s.remedy (.split i cs)).OpenIssue k := by
+  rw [Repository.remedy_split_eq]
+  rintro ⟨hm, hr⟩
+  by_cases hs : s.Resolved k
+  · exact hr ((Repository.resolved_with_issues s _ k).mpr hs)
+  · simp only [List.mem_filter] at hm
+    have := hm.2
+    simp [Repository.Dropped, hk, hc, hs] at this
+
+/-- 割り直したあとも、Issue の構造は健全である。元の構造が健全で、足す子のうち、子を持ち済んでいないものが健全であれば成り立つ。
+Issue を足し、書き換え、閉じるだけでは、成果物も、取り込まれたリファクタリングも変わらないため。 -/
+theorem Repository.healthy_remedy_resplit {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    {s : Repository} {i : Issue} {cs : List Issue} (hs : s.Healthy) (h : Requestor.Resplits c automated upper s i cs)
+    (hc : ∀ k ∈ cs, k.children ≠ [] → ¬k.DoneAt s.artifact s.RefactoringMerged →
+      k.HealthyAt s.artifact s.RefactoringMerged) :
+    (s.remedy (.split i cs)).Healthy := by
+  rw [Repository.remedy_split_eq]
   intro k hk
-  rw [ha, hm]
-  simp only [Repository.remedy, Repository.rewrite, hfold, List.mem_map, List.mem_append] at hk
-  obtain ⟨k0, hk0, rfl⟩ := hk
+  change k.children ≠ [] → ¬k.DoneAt s.artifact s.RefactoringMerged → k.HealthyAt s.artifact s.RefactoringMerged
+  simp only [List.mem_filter, List.mem_map, List.mem_append] at hk
+  obtain ⟨⟨k0, hk0, rfl⟩, _⟩ := hk
   by_cases he : k0 = i
   · simp only [he, ite_true]
     intro _ _

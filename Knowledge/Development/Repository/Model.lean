@@ -8,12 +8,12 @@ namespace Knowledge.Development
 
 open Knowledge.Discipline (Admits NoWorse Accepts)
 
-/-- リポジトリ状態。幹（main）と、幹でないブランチと、作られたすべての Issue と PR と、承認の記録を持つ。
+/-- リポジトリ状態。幹（main）と、幹でないブランチと、作られ閉じられていないすべての Issue と、作られたすべての PR と、承認の記録を持つ。
 今の成果物も、Issue と PR の状態も持たず、履歴と承認から求める。状態を別に持つと、履歴と食い違い得るため。 -/
 structure Repository where
   main : Branch                              -- 幹
   branches : List Branch                     -- 幹でないブランチ
-  issues : List Issue                        -- 作られたすべてのIssue
+  issues : List Issue                        -- 作られ、閉じられていないすべてのIssue
   pullRequests : List AnyPullRequest         -- 作られたすべてのPR
   approvals : List AnyPullRequest.Approved   -- 承認の記録（古い順）
   parentBranches : List (Issue × String)     -- 親 Issue と親のブランチの対応（親の PR より前から持つ）
