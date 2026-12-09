@@ -6,6 +6,7 @@ tags: [development, project-manager, process]
 sources:
   - resource: ./Model.lean
   - resource: ../Split/Model.lean
+  - resource: ../Repository/Deploy.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ---
 
@@ -17,7 +18,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 `Model.lean` に、次の順で置いている。見張る決まりは、決まりの名前の順に一行ずつ並べ、括弧に受け持ちを書く。手当てを求める定理は、`ProjectManager` のあとに同じ順で置き、その決まりの行に書く。決まりを足すときは、名前で決まる場所に行を足す。
 
-- リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`
+- リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`（デプロイ `Repository.deploy` を含む）
 - 見張る決まりの型：`ProjectManager.Owner`・`ProjectManager.Norm`
 - 見張る決まり：
   - CI が通っていた（承認者）：`ProjectManager.Norm.ciPassed`・`ProjectManager.Watches.asks_approver_of_ci_not_passed`
@@ -31,6 +32,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
   - 引き受けなかった要件に行き先がある（Requestor）：`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`ProjectManager.Norm.rehomed`
   - 親のブランチは振り返っている（Requestor）：`Repository.Retrospected`・`ProjectManager.Norm.retrospected`
   - 逸脱の理由が妥当（承認者）：`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`ProjectManager.Watches.asks_approver_of_unsound`
+  - 範囲を絞って出している（開発者）：`ProjectManager.Norm.staged`・`ProjectManager.Watches.asks_developer_of_unstaged`
 - 少なくとも見張る決まり：`ProjectManager.Norm.base`
 - プロジェクトマネージャー：`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`
 - ルールの導入：`ProjectManager.introduce`・`ProjectManager.introduce_norms`・`Rule.Basis.InSpec`・`ProjectManager.RuleIssue`
@@ -44,6 +46,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 - プロジェクトマネージャーは、決まりが破れていても自分では直さず、受け持ちに手当てを求める。Requestor は、求められたら手当て（分解する・詰める・前提の Issue を立てる・書き換える・本文を書き直す）で Issue を直す（`Requestor.Responds`）。
 - 取り込みを事前に止めるのは承認者の仕事で、プロジェクトマネージャーは事後に見つけて手当てを求める。
 - Issue の書き換え（`Repository.rewrite`）と Issue を足すこと（`Repository.addIssue`）は、本文を変えない。書き換えたあとや足したあとに本文が合わなければ、プロジェクトマネージャーが事後に見つけ、Requestor が本文を書き直す（`Repository.describe`）。本文の書き直しは Issue を変えないので、確かめる時点（`Repository.Step`）にしない。
+- デプロイは確かめる時点（`Repository.Step`）にする。範囲を絞って出したか（`Repository.Staged`、[リポジトリ](../Repository/repository.md)）は、デプロイでだけ破れるためである。デプロイする役割はモデルにないので、変更を絞れる形で作り出し、外に出す開発者が受け持つ。
 
 ## リファクタリングのタイミング
 
