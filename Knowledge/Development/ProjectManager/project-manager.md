@@ -17,7 +17,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 `Model.lean` に、次の順で置いている。
 
 - リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.Step`
-- 見張る決まり：`Repository.Healthy`・`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`Repository.Retrospected`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.rehomed`・`ProjectManager.Norm.retrospected`・`ProjectManager.Norm.conforms`・`ProjectManager.Norm.ciPassed`・`ProjectManager.Norm.describes`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`ProjectManager.Norm.base`
+- 見張る決まり：`Repository.Healthy`・`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`Repository.Retrospected`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.rehomed`・`ProjectManager.Norm.retrospected`・`ProjectManager.Norm.conforms`・`ProjectManager.Norm.ciPassed`・`ProjectManager.Norm.pullRequestDescribes`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`ProjectManager.Norm.base`
 - プロジェクトマネージャー：`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.Watches.asks_requestor_of_unhealthy`・`ProjectManager.Watches.asks_developer_of_not_conforms`・`ProjectManager.Watches.asks_approver_of_ci_not_passed`・`ProjectManager.Watches.asks_approver_of_no_estimate`・`ProjectManager.Watches.asks_approver_of_unsound`・`ProjectManager.Watches.asks_requestor_of_no_refactoring`
 - ルールの導入：`ProjectManager.introduce`・`ProjectManager.introduce_norms`・`Rule.Basis.InSpec`・`ProjectManager.RuleIssue`
 

@@ -95,7 +95,7 @@ def ProjectManager.Norm.ciPassed : ProjectManager.Norm :=
 /-- 承認されたいつもの PR の文書の内容は、どれもその PR を表す（承認者が受け持つ）。見積もりなど、承認者が読む部分を述べずに
 取り込まれないようにする。CI が通っていたと同じく、取り込みを事前に止めるのは承認者の仕事なので、承認者が受け持つ。
 親の PR・破棄の PR の文書は問わない。 -/
-def ProjectManager.Norm.describes (c : Developer) : ProjectManager.Norm :=
+def ProjectManager.Norm.pullRequestDescribes (c : Developer) : ProjectManager.Norm :=
   ⟨fun s => ∀ p, s.Approved (.leaf p) → p.Describes c (s.pullRequestContent (.leaf p)), .approver⟩
 
 /-- 承認された PR が持つ逸脱の理由。いつもの PR は PR の逸脱（`PullRequest.deviations`）、親の PR はブランチの逸脱の理由、
@@ -123,7 +123,7 @@ def ProjectManager.Norm.refactoringFirst (c : Developer) : ProjectManager.Norm :
 
 /-- 少なくとも見張る決まり。PR の文書が PR を表すかと、逸脱の理由が妥当かと、エントロピーは、開発者たち `c` の物差しで問う。 -/
 def ProjectManager.Norm.base (c : Developer) : List ProjectManager.Norm :=
-  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed, .soundReasons c, .refactoringFirst c, .describes c]
+  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed, .soundReasons c, .refactoringFirst c, .pullRequestDescribes c]
 
 /-! ## プロジェクトマネージャー -/
 
@@ -164,7 +164,7 @@ theorem ProjectManager.Watches.asks_approver_of_ci_not_passed {pm : ProjectManag
 theorem ProjectManager.Watches.asks_approver_of_no_estimate {pm : ProjectManager} {s : Repository}
     (h : pm.Watches s) {p : PullRequest} (ha : s.Approved (.leaf p))
     (hn : ¬∃ q ∈ (s.pullRequestContent (.leaf p)).points, p.States .estimate q) : pm.asked s .approver :=
-  h (ProjectManager.Norm.describes pm.developer) (pm.base _ (by simp [ProjectManager.Norm.base]))
+  h (ProjectManager.Norm.pullRequestDescribes pm.developer) (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => hn <| by
       obtain ⟨q, hq, hs, _⟩ := (hall p ha).complete .estimate (by simp [PullRequest.Approver.parts])
       exact ⟨q, hq, hs⟩
