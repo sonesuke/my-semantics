@@ -109,26 +109,68 @@ inductive Other where
 
 /-! ## 観測される振る舞い
 
-期待される振る舞い（`Behavior`）は、因子・水準・期待値で書き、仕様の側にある。観測される振る舞いは、実装全体が決め、
-動かしたときに結果として現れる。二つを組み合わせごとに照合して、同じなら、実装全体が振る舞いを実現している。 -/
+期待される振る舞い（`Behavior`）は、引数の状態ごとに期待値（意図された新たな状態）を持ち、仕様の側にある。
+観測される振る舞いは、実装全体が決め、操作を動かしたときに返る新たな状態として現れる。二つを引数の状態ごとに照合して、
+同じなら、実装全体が振る舞いを実現している。 -/
 
-/-- 観測される振る舞い。実装全体 `impl` を、因子 `fs` の組み合わせ `c` で動かしたときの結果。
-実装全体が、組み合わせごとに決める。 -/
-noncomputable opaque Implementation.observe (impl : List Implementation) (fs : List Factor) (c : Factor.Case fs) : Outcome
+/-- 観測される振る舞い。実装全体 `impl` で、名前 `op` の操作を、因子 `fs` の状態 `c` を引数にして動かしたときに返る新たな状態。
+実装全体が、操作と引数の状態ごとに決める。中身は開かない（引数をそのまま返す値は、型が空でないことを示すためだけに置く）。 -/
+noncomputable opaque Implementation.observe : (impl : List Implementation) → (op : String) → (fs : List Factor) →
+    Factor.Case fs → Factor.Case fs :=
+  fun _ _ _ c => c
 
-/-- 実装全体が振る舞いを実現する。どの組み合わせでも、観測される振る舞いが期待値と同じ。 -/
+/-- 実装全体が振る舞いを実現する。どの状態を引数にしても、実装全体が返す新たな状態が、期待値と同じ。 -/
 def Behavior.RealizedBy (b : Behavior) (impl : List Implementation) : Prop :=
-  ∀ c, Implementation.observe impl b.factors c = b.expected c
+  ∀ c, Implementation.observe impl b.name b.factors c = b.expected c
 
-/-- 実現しているなら、どの組み合わせでも、観測は期待値と同じ。 -/
+/-- 実現しているなら、どの状態を引数にしても、観測は期待値と同じ。 -/
 theorem Behavior.RealizedBy.observe_eq {b : Behavior} {impl : List Implementation} (h : b.RealizedBy impl)
-    (c : Factor.Case b.factors) : Implementation.observe impl b.factors c = b.expected c :=
+    (c : Factor.Case b.factors) : Implementation.observe impl b.name b.factors c = b.expected c :=
   h c
 
-/-- 観測が期待値と違う組み合わせが一つでもあれば、実装全体は振る舞いを実現していない。 -/
+/-- 観測が期待値と違う引数の状態が一つでもあれば、実装全体は振る舞いを実現していない。 -/
 theorem Behavior.not_realizedBy_of_case {b : Behavior} {impl : List Implementation} (c : Factor.Case b.factors)
-    (hc : Implementation.observe impl b.factors c ≠ b.expected c) : ¬b.RealizedBy impl :=
+    (hc : Implementation.observe impl b.name b.factors c ≠ b.expected c) : ¬b.RealizedBy impl :=
   fun h => hc (h c)
+
+/-! ## 観測される畳み込み
+
+ユースケースは、始まりの状態に振る舞いを順に当てていく使い方である。実装全体で、列の操作を順に動かして着いた状態が、
+ユースケースの期待値と同じなら、実装全体はユースケースを実現している。 -/
+
+/-- 観測される畳み込み。実装全体 `impl` で、始まりの状態から、列の振る舞いの操作を順に動かして着いた状態。 -/
+noncomputable def UseCase.observe (u : UseCase) (impl : List Implementation) : Factor.Case u.factors :=
+  u.behaviors.foldl (fun s b => Implementation.observe impl b.name u.factors s) u.start
+
+/-- 実装全体がユースケースを実現する。始まりの状態から、列の操作を順に動かして着いた状態が、期待値と同じ。 -/
+def UseCase.RealizedBy (u : UseCase) (impl : List Implementation) : Prop :=
+  u.observe impl = u.expected
+
+/-- 実現された振る舞いを、因子の合う状態に当てると、観測は期待値を当てた結果と同じ。 -/
+theorem Behavior.RealizedBy.observe_apply {b : Behavior} {impl : List Implementation} (h : b.RealizedBy impl)
+    {fs : List Factor} (hf : b.factors = fs) (c : Factor.Case fs) :
+    Implementation.observe impl b.name fs c = b.apply c := by
+  subst hf
+  rw [Behavior.apply_self]
+  exact h c
+
+/-- 列のどの振る舞いも実現されていれば、観測される畳み込みは、期待値の畳み込みと同じ。列の長さについての帰納法による。 -/
+theorem Behavior.foldl_observe {impl : List Implementation} {fs : List Factor} :
+    ∀ (l : List Behavior) (s : Factor.Case fs), (∀ b ∈ l, b.factors = fs ∧ b.RealizedBy impl) →
+      l.foldl (fun s b => Implementation.observe impl b.name fs s) s = l.foldl (fun s b => b.apply s) s
+  | [], _, _ => rfl
+  | b :: l, s, h => by
+      simp only [List.foldl_cons]
+      rw [(h b List.mem_cons_self).2.observe_apply (h b List.mem_cons_self).1 s]
+      exact Behavior.foldl_observe l _ fun b' hb' => h b' (List.mem_cons_of_mem _ hb')
+
+/-- 振る舞いと噛み合うユースケースは、列のどの振る舞いも実現されていれば、実現されている。
+振る舞いを単体で確かめた結果から、ユースケースの実現を論証で導ける。 -/
+theorem UseCase.realizedBy_of_behaviors {u : UseCase} {impl : List Implementation} (hc : u.Coherent)
+    (hb : ∀ b ∈ u.behaviors, b.RealizedBy impl) : u.RealizedBy impl := by
+  unfold UseCase.RealizedBy UseCase.observe
+  rw [Behavior.foldl_observe u.behaviors u.start fun b h => ⟨u.fits b h, hb b h⟩]
+  exact hc
 
 /-! ## 成果物 -/
 
@@ -242,13 +284,13 @@ def Artifact.code (a : Artifact) : List Implementation :=
 
 /-! ## 要求の実現
 
-要求は、制約を満たす形でユースケースを実現する。ユースケースは期待される振る舞いの一つなので、実現したかは、
-観測される振る舞いとの照合で決まる。 -/
+要求は、制約を満たす形で目的を実現する。目的はユースケースで実現されるので、実現したかは、
+ユースケースの観測される畳み込みとの照合で決まる。 -/
 
-/-- ユースケースが実現されている。要求 `n` のユースケースの期待される振る舞いを、成果物 `a` の実装全体が実現している
-（どの組み合わせでも、観測が期待値と同じ）。 -/
+/-- ユースケースが実現されている。要求 `n` のどのユースケースも、成果物 `a` の実装全体が実現している
+（始まりの状態から列の操作を順に動かして、期待値に着く）。 -/
 def Need.UseCaseRealizedIn (n : Need) (a : Artifact) : Prop :=
-  n.behavior.RealizedBy a.code
+  ∀ u ∈ n.useCases, u.RealizedBy a.code
 
 /-- `c.SatisfiedBy a` は「成果物 `a` が、制約 `c` を満たす」。 -/
 opaque Constraint.SatisfiedBy : Constraint → Artifact → Prop
@@ -270,10 +312,15 @@ theorem Need.Realized.of_useCase {a : Artifact} {n m : Need} (h : n.Realized a) 
     m.Realized a :=
   ⟨hm, h.2⟩
 
-/-- ユースケースが振る舞いにある。どの要求のユースケースの振る舞いも、断面の振る舞いの一つである（条件の段）。
-ユースケースの振る舞いも、ほかの振る舞いと同じく、照合の対象になる。 -/
+/-- ユースケースが振る舞いにある。どの要求のユースケースの列の振る舞いも、断面の振る舞いの一つである（条件の段）。
+ユースケースが当てる振る舞いも、ほかの振る舞いと同じく、照合の対象になる。 -/
 def Artifact.UseCasesBehave : Artifact → Prop :=
-  Accepts fun a => ∀ n ∈ a.needs, n.behavior ∈ a.behaviors
+  Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases, ∀ b ∈ u.behaviors, b ∈ a.behaviors
+
+/-- ユースケースが振る舞いと噛み合う。どの要求のユースケースも、列の振る舞いの期待値を順に当てると、ユースケースの期待値に着く（条件の段）。
+食い違うと、仕様が同じ使い方について二通りの終わりの状態を言うことになる。 -/
+def Artifact.UseCasesCoherent : Artifact → Prop :=
+  Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases, u.Coherent
 
 /-! ## 置き場所と事実 -/
 
@@ -342,6 +389,7 @@ Issue と PR は差分で、何をどう変えたかを持つ。ドキュメン�
 inductive Artifact.Spec.Item where
   | actor (x : Actor)             -- アクター
   | need (n : Need)               -- 要求
+  | useCase (u : UseCase)         -- ユースケース
   | behavior (b : Behavior)       -- 期待される振る舞い
   | requirement (r : Requirement) -- 要件
   | constraint (c : Constraint)   -- 制約
@@ -350,17 +398,23 @@ inductive Artifact.Spec.Item where
 /-- 項目が言う事実。 -/
 noncomputable opaque Artifact.Spec.Item.fact : Artifact.Spec.Item → Fact
 
-/-- ユースケースの振る舞いは、要求と同じ抽象度にある（条件の段）。 -/
+/-- ユースケースは、要求と同じ抽象度にある（条件の段）。 -/
 def Artifact.UseCasesLeveled : Artifact → Prop :=
-  Accepts fun a => ∀ n ∈ a.needs, n.behavior.level = (Artifact.Spec.Item.need n).fact.level
+  Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases,
+    (Artifact.Spec.Item.useCase u).fact.level = (Artifact.Spec.Item.need n).fact.level
 
-/-- 断面のアクター。要求に登場するアクター。アクターは、要求に登場することで断面にあるので、成果物は別に持たない。 -/
+/-- 断面のユースケース。要求が持つユースケース。 -/
+def Artifact.useCases (a : Artifact) : List UseCase :=
+  a.needs.flatMap (·.useCases)
+
+/-- 断面のアクター。要求のユースケースに、主体や対象として語られるアクター。アクターは、ユースケースに語られることで断面にあるので、
+成果物は別に持たない。 -/
 def Artifact.actors (a : Artifact) : List Actor :=
-  a.needs.map (·.actor)
+  a.needs.flatMap fun n => n.actor :: n.objects
 
-/-- 断面の仕様の項目（アクター・要求・期待される振る舞い・要件・制約・設計ルール）。 -/
+/-- 断面の仕様の項目（アクター・要求・ユースケース・期待される振る舞い・要件・制約・設計ルール）。 -/
 def Artifact.specItems (a : Artifact) : List Artifact.Spec.Item :=
-  a.actors.map .actor ++ a.needs.map .need ++ a.behaviors.map .behavior ++ a.requirements.map .requirement ++ a.constraints.map .constraint ++ a.rules.map .rule
+  a.actors.map .actor ++ a.needs.map .need ++ a.useCases.map .useCase ++ a.behaviors.map .behavior ++ a.requirements.map .requirement ++ a.constraints.map .constraint ++ a.rules.map .rule
 
 /-- 仕様がドキュメントで読める。仕様のどの項目も、断面のドキュメントのどれかが持つ（条件の段）。
 過去の Issue と PR を読まなくても、今の仕様が分かる。 -/
@@ -406,11 +460,11 @@ def Artifact.Correct : Artifact → Prop :=
 def Artifact.Conforms : Artifact → Prop :=
   Accepts fun a => ∀ r ∈ a.rules, ∀ s ∈ a.sources, r.ConformedBy s
 
-/-- 正しい成果物で、ユースケースが振る舞いにあれば、どの要求のユースケースも実現されている。
-振る舞いの照合が、ユースケースの実現、ひいては要求の実現（`Need.Realized`）の根拠になる。 -/
-theorem Artifact.Correct.useCaseRealized {a : Artifact} (h : a.Correct) (hu : a.UseCasesBehave) :
-    ∀ n ∈ a.needs, n.UseCaseRealizedIn a :=
-  fun n hn => h.2 n.behavior (hu n hn)
+/-- 正しい成果物で、ユースケースが振る舞いにあり、振る舞いと噛み合えば、どの要求のユースケースも実現されている。
+振る舞いの照合を畳み込むと、ユースケースの実現、ひいては要求の実現（`Need.Realized`）の根拠になる。 -/
+theorem Artifact.Correct.useCaseRealized {a : Artifact} (h : a.Correct) (hu : a.UseCasesBehave)
+    (hc : a.UseCasesCoherent) : ∀ n ∈ a.needs, n.UseCaseRealizedIn a :=
+  fun n hn u hu' => UseCase.realizedBy_of_behaviors (hc n hn u hu') fun b hb => h.2 b (hu n hn u hu' b hb)
 
 /-! ## SSoT
 

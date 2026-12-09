@@ -15,14 +15,17 @@ open Knowledge.Documentation
 /-- 誰が成果物を使うのか（アクター） -/
 def Artifact.Spec.Reader.Question.who : Topic := ⟨"誰が成果物を使うのか"⟩
 
-/-- 何をするのか（要求の行い） -/
+/-- 何をするのか（要求の目的） -/
 def Artifact.Spec.Reader.Question.act : Topic := ⟨"何をするのか"⟩
 
-/-- 何が結果を左右し、それぞれどの値をとるのか（期待される振る舞いの因子と水準） -/
-def Artifact.Spec.Reader.Question.factors : Topic := ⟨"何が結果を左右し、それぞれどの値をとるのか"⟩
+/-- どの状態から、どの振る舞いを順に動かすと、どの状態に着くのか（ユースケースの始まりの状態・振る舞いの列・期待値） -/
+def Artifact.Spec.Reader.Question.flow : Topic := ⟨"どの状態から、どの振る舞いを順に動かすと、どの状態に着くのか"⟩
 
-/-- どの組み合わせで、何が期待されるのか（期待される振る舞いの期待値） -/
-def Artifact.Spec.Reader.Question.expected : Topic := ⟨"どの組み合わせで、何が期待されるのか"⟩
+/-- 状態は何でできていて、それぞれどの値をとるのか（期待される振る舞いの因子と水準） -/
+def Artifact.Spec.Reader.Question.factors : Topic := ⟨"状態は何でできていて、それぞれどの値をとるのか"⟩
+
+/-- どの操作を、どの状態で動かすと、どの状態になると期待されるのか（期待される振る舞いの引数と期待値） -/
+def Artifact.Spec.Reader.Question.expected : Topic := ⟨"どの操作を、どの状態で動かすと、どの状態になると期待されるのか"⟩
 
 /-- どうなれば実現したと言えるのか（要件） -/
 def Artifact.Spec.Reader.Question.done : Topic := ⟨"どうなれば実現したと言えるのか"⟩
@@ -42,6 +45,7 @@ def Artifact.Spec.Reader.Question.ruleBasis : Topic := ⟨"その設計ルール
 def Artifact.Spec.Item.question : Artifact.Spec.Item → Topic
   | .actor _ => Artifact.Spec.Reader.Question.who
   | .need _ => Artifact.Spec.Reader.Question.act
+  | .useCase _ => Artifact.Spec.Reader.Question.flow
   | .behavior _ => Artifact.Spec.Reader.Question.expected
   | .requirement _ => Artifact.Spec.Reader.Question.done
   | .constraint _ => Artifact.Spec.Reader.Question.constraint
