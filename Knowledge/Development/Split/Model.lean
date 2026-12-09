@@ -1201,7 +1201,8 @@ theorem Task.Plan.Resplit.trans {c : Developer} {automated : List Evidence} {upp
   ⟨⟨hjk.1.1.trans hij.1.1, hjk.1.2⟩, fun p hp hd => hjk.2.1 p (hij.2.1 p hp hd) hd, hjk.2.2.trans hij.2.2⟩
 
 /-- 健全な割り方には、どの割り直しより辞書式に悪くない割り直しがある。外の巻き込み、中の巻き込み、割り方の費用の順に、
-最小のものを選べばよい。 -/
+最小のものを選べばよい。見込みが外れたときに求める割り直し（`ProjectManager.Norm.reconsidered`）が、
+いつも手当てで満たせることの裏づけになる。 -/
 theorem Task.Plan.exists_resplit_best (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : i.HealthyAt a merged) :
     ∃ j, i.Resplit c automated upper a merged j ∧
@@ -1229,8 +1230,7 @@ theorem Task.Plan.exists_resplit_best (c : Developer) (automated : List Evidence
     fun _ => ⟨by show j.innerReach ≤ k.innerReach; omega, fun _ => h5⟩⟩
 
 /-- 健全な割り方には、それより費用が真に小さくなる割り直しを持たない割り直しがある。辞書式に最小の割り直しを選べばよい。
-その割り直しをさらに割り直しても、外と中の巻き込みは同じままで、費用は小さくならないため。
-見込みが外れたときに求める割り直し（`ProjectManager.Norm.reconsidered`）が、いつも手当てで満たせることの裏づけになる。 -/
+その割り直しをさらに割り直しても、外と中の巻き込みは同じままで、費用は小さくならないため。 -/
 theorem Task.Plan.exists_resplit_least (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : i.HealthyAt a merged) :
     ∃ j, i.Resplit c automated upper a merged j ∧
