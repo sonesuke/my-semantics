@@ -4,9 +4,9 @@ import Knowledge.Development.Artifact.Reader
 
 仕様の項目を、どの種類のドキュメントの、どの節に書くかを定める。読者の役割と問いは `Reader.lean` に置く。
 文書の知識（Documentation）を、断面の仕様に当てはめる。Issue と PR の文書の種類（`Issue.genre`・`AnyPullRequest.genre`）と並ぶ。
-種類は、アクター・期待される振る舞い・ユースケース・制約・設計ルールの五つ。要求と、それから導かれた要件は、同じユースケースのドキュメントに書く。
-ユースケースは期待される振る舞いの一つの型なので、ユースケースのドキュメントは、期待される振る舞いのドキュメントの働きをすべて持ち、
-要求の振る舞いも書く。
+種類は、アクター・期待される振る舞い・ユースケース・制約・設計ルールの五つ。要求と、そのユースケースと、それから導かれた要件は、
+同じユースケースのドキュメントに書く。ユースケースは振る舞いを畳み込む使い方なので、ユースケースのドキュメントは、
+振る舞いを書き写さずに名前で参照し、始まりの状態・振る舞いの列・期待値を書く。
 読者は、項目の種類から、どのドキュメントのどの節を読めばよいかが分かる。 -/
 
 namespace Knowledge.Development
@@ -20,16 +20,16 @@ open Knowledge.Discipline (Accepts)
 inductive Artifact.Spec.Kind where
   | actor       -- アクター
   | behavior    -- 期待される振る舞い
-  | useCase     -- ユースケース（要求と、それから導かれた要件）
+  | useCase     -- ユースケース（要求と、そのユースケースと、それから導かれた要件）
   | constraint  -- 制約
   | rule        -- 設計ルール
   deriving DecidableEq
 
-/-- 項目を書くドキュメントの種類の別。要求と要件は、ユースケースのドキュメントに書く。 -/
+/-- 項目を書くドキュメントの種類の別。要求とユースケースと要件は、ユースケースのドキュメントに書く。 -/
 def Artifact.Spec.Item.kind : Artifact.Spec.Item → Artifact.Spec.Kind
   | .actor _ => .actor
   | .behavior _ => .behavior
-  | .need _ | .requirement _ => .useCase
+  | .need _ | .useCase _ | .requirement _ => .useCase
   | .constraint _ => .constraint
   | .rule _ => .rule
 
@@ -41,7 +41,7 @@ def Artifact.Spec.Move.actor : Move where
   answers t := t = Artifact.Spec.Reader.Question.who
   style s := s.diction.Concrete
 
-/-- ユースケース。〈アクター〉が〈何か〉する、を示す（要求）。 -/
+/-- ユースケース。〈アクター〉が〈何か〉する、を示す（要求。〈何か〉は目的）。 -/
 def Artifact.Spec.Move.useCase : Move where
   name := "ユースケース"
   answers t := t = Artifact.Spec.Reader.Question.act
@@ -57,6 +57,13 @@ def Artifact.Spec.Move.factors : Move where
 def Artifact.Spec.Move.expected : Move where
   name := "期待値"
   answers t := t = Artifact.Spec.Reader.Question.expected
+  style s := s.format.Tabular ∧ s.diction.Concrete
+
+/-- 流れ。ユースケースごとに、始まりの状態と、振る舞いの列と、期待値（終わりの状態）を、表で示す。
+振る舞いは名前で参照し、その期待値を書き写さない。 -/
+def Artifact.Spec.Move.flow : Move where
+  name := "流れ"
+  answers t := t = Artifact.Spec.Reader.Question.flow
   style s := s.format.Tabular ∧ s.diction.Concrete
 
 /-- 要件。ユースケースが実現したと言えるかの条件を、一つずつ、満たされたかを判断できる形で、箇条書きで示す。
@@ -87,13 +94,13 @@ def Artifact.Spec.Move.ruleBasis : Move where
 /-! ## 種類 -/
 
 /-- 仕様のドキュメントの種類。期待される振る舞いは、因子と水準のあとに期待値を置く。ユースケースは、要求のあとに、
-その振る舞い（因子と水準・期待値）を置き、最後に要件を置く。設計ルールは、ルールのあとに出どころを置く。
+因子と水準と流れを置き、最後に要件を置く。設計ルールは、ルールのあとに出どころを置く。
 どの種類も、Issue と PR と同じく、節をまたいで同じ語を使い、言い直さない。 -/
 def Artifact.Spec.Kind.genre : Artifact.Spec.Kind → Genre
   | .actor => ⟨[Artifact.Spec.Move.actor], fun ss => Diction.NoRephrasing (ss.map (·.diction))⟩
   | .behavior => ⟨[Artifact.Spec.Move.factors, Artifact.Spec.Move.expected],
       fun ss => Diction.NoRephrasing (ss.map (·.diction))⟩
-  | .useCase => ⟨[Artifact.Spec.Move.useCase, Artifact.Spec.Move.factors, Artifact.Spec.Move.expected,
+  | .useCase => ⟨[Artifact.Spec.Move.useCase, Artifact.Spec.Move.factors, Artifact.Spec.Move.flow,
       Artifact.Spec.Move.requirements],
       fun ss => Diction.NoRephrasing (ss.map (·.diction))⟩
   | .constraint => ⟨[Artifact.Spec.Move.constraint], fun ss => Diction.NoRephrasing (ss.map (·.diction))⟩
@@ -105,17 +112,17 @@ theorem Artifact.Spec.Item.question_answered (x : Artifact.Spec.Item) :
     ∃ m ∈ x.kind.genre.moves, m.answers x.question := by
   cases x <;> simp [Artifact.Spec.Item.kind, Artifact.Spec.Kind.genre, Artifact.Spec.Item.question,
     Artifact.Spec.Move.actor, Artifact.Spec.Move.useCase, Artifact.Spec.Move.requirements,
-    Artifact.Spec.Move.factors, Artifact.Spec.Move.expected,
+    Artifact.Spec.Move.factors, Artifact.Spec.Move.expected, Artifact.Spec.Move.flow,
     Artifact.Spec.Move.constraint, Artifact.Spec.Move.rule, Artifact.Spec.Move.ruleBasis]
 
-/-- ユースケースのドキュメントは、期待される振る舞いのドキュメントの働きを、同じ順ですべて持つ（一つの型である）。 -/
-theorem Artifact.Spec.Kind.useCase_specializes_behavior :
-    Artifact.Spec.Kind.behavior.genre.moves.Sublist Artifact.Spec.Kind.useCase.genre.moves :=
-  .cons _ (.cons₂ _ (.cons₂ _ (.cons _ .slnil)))
-
-/-- 検算。ユースケースのドキュメントは、ユースケース・因子と水準・期待値・要件をこの順に持つ。 -/
-example (ss : List Section) (h : ss.map (·.heading) = ["ユースケース", "因子と水準", "期待値", "要件"]) :
+/-- 検算。ユースケースのドキュメントは、ユースケース・因子と水準・流れ・要件をこの順に持つ。 -/
+example (ss : List Section) (h : ss.map (·.heading) = ["ユースケース", "因子と水準", "流れ", "要件"]) :
     (⟨Artifact.Spec.Kind.useCase.genre, ss⟩ : Document).Ordered := by
+  simp only [Document.Ordered, Artifact.Spec.Kind.genre, h]; decide
+
+/-- 検算。期待値の節を置いたユースケースのドキュメントは、種類に従わない（振る舞いの期待値を書き写さず、流れで名前を参照する）。 -/
+example (ss : List Section) (h : ss.map (·.heading) = ["ユースケース", "因子と水準", "期待値", "要件"]) :
+    ¬(⟨Artifact.Spec.Kind.useCase.genre, ss⟩ : Document).Ordered := by
   simp only [Document.Ordered, Artifact.Spec.Kind.genre, h]; decide
 
 /-- 検算。期待値だけの期待される振る舞いのドキュメントは、種類に従わない（因子と水準を省けない）。 -/
@@ -138,10 +145,10 @@ example (ss : List Section) (h : ss.map (·.heading) = ["設計ルール"]) :
 /-- `x.StatedIn s` は「節 `s` が、仕様の項目 `x` を述べている」。 -/
 opaque Artifact.Spec.Item.StatedIn : Artifact.Spec.Item → Section → Prop
 
-/-- 種類 `k` のドキュメントに、種類 `k'` の項目を書ける。同じ種類か、ユースケースのドキュメントに期待される振る舞いを書くとき
-（ユースケースは期待される振る舞いの一つの型）。 -/
+/-- 種類 `k` のドキュメントに、種類 `k'` の項目を書ける。同じ種類のとき。
+ユースケースのドキュメントも、期待される振る舞いは書かず、名前で参照する。 -/
 def Artifact.Spec.Kind.Holds (k k' : Artifact.Spec.Kind) : Prop :=
-  k = k' ∨ (k = .useCase ∧ k' = .behavior)
+  k = k'
 
 /-- 項目が、ドキュメントの然るべき節に書かれている。ドキュメントが項目を書ける種類のもので、項目の事実を持ち、
 項目の問いに答える働きの節が、項目を述べている。 -/
@@ -151,14 +158,14 @@ def Artifact.Spec.Item.PlacedIn (x : Artifact.Spec.Item) (d : Document) : Prop :
 
 /-- 仕様が、種類ごとのドキュメントで読める（条件の段）。仕様のどの項目も、断面のドキュメントのどれかの、然るべき節に書かれている。
 どの要件も、それを導いた要求の一つと、同じユースケースのドキュメントに書かれている。
-どの要求の振る舞いも、その要求と同じユースケースのドキュメントに書かれている。
+どの要求のユースケースも、その要求と同じユースケースのドキュメントに書かれている。
 読者は、項目の種類から、どのドキュメントのどの節を読めばよいかが分かる。 -/
 def Artifact.SpecInGenres : Artifact → Prop :=
   Accepts fun a => (∀ x ∈ a.specItems, ∃ d ∈ a.documents, x.PlacedIn d) ∧
     (∀ r ∈ a.requirements, ∃ n ∈ a.derivedFrom r, n ∈ a.needs ∧
       ∃ d ∈ a.documents, (Artifact.Spec.Item.requirement r).PlacedIn d ∧ (Artifact.Spec.Item.need n).PlacedIn d) ∧
-    ∀ n ∈ a.needs, ∃ d ∈ a.documents,
-      (Artifact.Spec.Item.need n).PlacedIn d ∧ (Artifact.Spec.Item.behavior n.behavior).PlacedIn d
+    ∀ n ∈ a.needs, ∀ u ∈ n.useCases, ∃ d ∈ a.documents,
+      (Artifact.Spec.Item.need n).PlacedIn d ∧ (Artifact.Spec.Item.useCase u).PlacedIn d
 
 /-- 仕様が種類ごとのドキュメントで読めれば、仕様はドキュメントで読める。 -/
 theorem Artifact.SpecInGenres.specDocumented {a : Artifact} (h : a.SpecInGenres) : a.SpecDocumented :=
@@ -170,16 +177,17 @@ theorem Artifact.SpecInGenres.derived {a : Artifact} (h : a.SpecInGenres) : a.De
 
 /-! ## 参照
 
-仕様のドキュメントは、互いを参照する。ユースケースにはアクターが登場し、設計ルールは要件や制約から決まる。
+仕様のドキュメントは、互いを参照する。ユースケースにはアクターが登場して振る舞いを当て、設計ルールは要件や制約から決まる。
 参照は依存の順に沿って下へだけ向け、名前で指すだけで、参照先の事実を書き写さない。逆向きの参照や循環が入らず、
 どの項目も正本が一つになる（`Artifact.SingleSource`）。 -/
 
-/-- 依存の順の段。アクターがいちばん下で、期待される振る舞い・ユースケース（要求と要件）・制約がその上、設計ルールがいちばん上。
-同じ段のものは、互いを参照しない。 -/
+/-- 依存の順の段。アクターがいちばん下で、期待される振る舞い・制約がその上、振る舞いを畳み込むユースケース（要求と要件）がさらに上、
+設計ルールがいちばん上。同じ段のものは、互いを参照しない。 -/
 def Artifact.Spec.Kind.rank : Artifact.Spec.Kind → Nat
   | .actor => 0
-  | .behavior | .useCase | .constraint => 1
-  | .rule => 2
+  | .behavior | .constraint => 1
+  | .useCase => 2
+  | .rule => 3
 
 /-- `y.ReferredBy d` は「仕様の項目 `y` が、ドキュメント `d` から名前で参照されている」。 -/
 opaque Artifact.Spec.Item.ReferredBy : Artifact.Spec.Item → Document → Prop

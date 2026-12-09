@@ -7,7 +7,7 @@ sources:
   - resource: ./Model.lean
   - resource: ./Reader.lean
   - resource: ./Genre.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ---
 
 # 成果物
@@ -21,13 +21,14 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - ソース：`Implementation`・`Comment`・`Source.Form`・`Source.Form.intent`・`Source.Heading`・`Source.Body`・`Source.Block`・`Source.Block.Formed`・`Source`・`Source.code`・`Source.comments` など
 - それ以外のファイル：`Config`・`Media`・`Other`
 - 観測される振る舞い（期待される振る舞いは[振る舞い](../Behavior/behavior.md)）：`Implementation.observe`・`Behavior.RealizedBy`・`Behavior.RealizedBy.observe_eq`・`Behavior.not_realizedBy_of_case`
+- 観測される畳み込み（ユースケースは[ユースケース](../UseCase/use-case.md)）：`UseCase.observe`・`UseCase.RealizedBy`・`Behavior.RealizedBy.observe_apply`・`Behavior.foldl_observe`・`UseCase.realizedBy_of_behaviors`
 - 成果物：`Rule`・`Rule.Basis`・`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.spec_eq_iff`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
-- 要求の実現：`Need.UseCaseRealizedIn`・`Constraint.SatisfiedBy`・`Need.Realized`・`Need.not_realized_of_violates`・`Need.Realized.of_useCase`・`Artifact.UseCasesBehave`
+- 要求の実現：`Need.UseCaseRealizedIn`・`Constraint.SatisfiedBy`・`Need.Realized`・`Need.not_realized_of_violates`・`Need.Realized.of_useCase`・`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`
 - 置き場所と事実：`Fact`・`Place.Has`・`Artifact.mem_places`
 - 抽象度：`Fact.level`・`Place.level`・`Artifact.Leveled`・`Artifact.Leveled.not_has_of_level_ne`・`Artifact.Leveled.document_source`
-- 断面を読む：`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.UseCasesLeveled`・`Artifact.actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.SpecDocumented.not_in_sources`
+- 断面を読む：`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.UseCasesLeveled`・`Artifact.useCases`・`Artifact.actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.SpecDocumented.not_in_sources`
 - 仕様のドキュメントの読者（`Reader.lean`）：`Artifact.Spec.reader`・`Artifact.Spec.Reader.purpose`・`Artifact.Spec.Item.question` と、読者の問い（`Artifact.Spec.Reader.Question.*`）
-- 仕様のドキュメントの種類（`Genre.lean`）：`Artifact.Spec.Kind`・`Artifact.Spec.Item.kind`・`Artifact.Spec.Kind.genre`・`Artifact.Spec.Item.question_answered`・`Artifact.Spec.Kind.useCase_specializes_behavior`・`Artifact.Spec.Kind.Holds`・`Artifact.Spec.Item.StatedIn`・`Artifact.Spec.Item.PlacedIn`・`Artifact.SpecInGenres`・`Artifact.SpecInGenres.specDocumented`・`Artifact.SpecInGenres.derived`、働き（`Artifact.Spec.Move.*`）
+- 仕様のドキュメントの種類（`Genre.lean`）：`Artifact.Spec.Kind`・`Artifact.Spec.Item.kind`・`Artifact.Spec.Kind.genre`・`Artifact.Spec.Item.question_answered`・`Artifact.Spec.Kind.Holds`・`Artifact.Spec.Item.StatedIn`・`Artifact.Spec.Item.PlacedIn`・`Artifact.SpecInGenres`・`Artifact.SpecInGenres.specDocumented`・`Artifact.SpecInGenres.derived`、働き（`Artifact.Spec.Move.*`）
 - 仕様のドキュメントの参照（`Genre.lean`）：`Artifact.Spec.Kind.rank`・`Artifact.Spec.Item.ReferredBy`・`Artifact.Spec.Item.RefersTo`・`Artifact.SpecReferencesDown`・`Artifact.SpecReferencesDown.rank_lt`・`Artifact.SpecReferencesDown.mem`・`Artifact.SpecReferencesDown.useCase_not_rule`・`Artifact.SpecReferencesDown.not_rule`・`Artifact.SpecReferencesDown.acyclic`・`Artifact.SpecReferencesDown.not_copy`
 - 正しさと適合：`Proposition.Holds`・`Requirement.Holds`・`Artifact.Correct`・`Artifact.Conforms`・`Artifact.Correct.useCaseRealized`
 - SSoT：`Place.DerivedFrom`・`Artifact.ChecksMatch`・`Place.Cites`・`Artifact.SyncedCopy`・`Artifact.JustifiedCopy`・`Artifact.SingleSource`・`Artifact.singleSource_iff_of_leveled`
@@ -63,22 +64,23 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | --- | --- | --- |
 | アクター | アクター | アクター |
 | 期待される振る舞い | 期待される振る舞い | 因子と水準・期待値 |
-| ユースケース | 要求と、その振る舞い、それから導かれた要件 | ユースケース・因子と水準・期待値・要件 |
+| ユースケース | 要求と、そのユースケース、それから導かれた要件 | ユースケース・因子と水準・流れ・要件 |
 | 制約 | 制約 | 制約 |
 | 設計ルール | 設計ルール | 設計ルール・出どころ |
 
 - 要件を、機能要件と非機能要件に分けない。ふつう非機能要件と呼ばれるもののうち、あるユースケースの質（応答の速さなど）は、そのユースケースの要件になる。どのユースケースにもかかる選べない条件は制約に、ソースの書き方の決まり（保守のしやすさなど）は設計ルールになる。
-- ユースケースのドキュメントは、期待される振る舞いのドキュメントの節をすべて同じ順で持つ（一つの型である）。要求の振る舞いは、要求と同じユースケースのドキュメントに書く。
+- ユースケースは、振る舞いを畳み込む使い方で、振る舞いの一つの型ではない。ユースケースのドキュメントは、流れの節で振る舞いを名前で参照し、その期待値を書き写さない。要求のユースケースは、要求と同じユースケースのドキュメントに書く。
 - アクターは、要求に登場することで断面にある。
 - 参照は、依存の順で下へだけ向ける。
 
 ```
-アクター ──→ ユースケース ──────────┐
-             期待される振る舞い ────┼──→ 設計ルール
-             制約 ──────────────────┘
+アクター ──────────┐
+                   ├──→ ユースケース ──┐
+期待される振る舞い ┘                   ├──→ 設計ルール
+制約 ──────────────────────────────────┘
 ```
 
-  矢印の先のドキュメントが、元の項目を名前で参照する。ユースケースと期待される振る舞いのドキュメントは、設計ルールを参照しない。参照先の中身は書き写さないので、どの項目も正本は一つである。
+  矢印の先のドキュメントが、元の項目を名前で参照する。ユースケースのドキュメントは、流れで振る舞いを名前で参照する。ユースケースと期待される振る舞いのドキュメントは、設計ルールを参照しない。参照先の中身は書き写さないので、どの項目も正本は一つである。
 
 ## このリポジトリでの当てはめ
 

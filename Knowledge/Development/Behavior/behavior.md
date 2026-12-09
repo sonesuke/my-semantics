@@ -1,7 +1,7 @@
 ---
 type: concept
 title: 振る舞い
-description: 振る舞いは操作で、状態（因子ごとの水準の列）を引数にとり、新たな状態を返す。期待値は、意図された新たな状態である。実装全体が返す新たな状態と、引数の状態ごとに照合し、同じなら実現している。ユースケースは、期待される振る舞いの一つの型である。
+description: 振る舞いは操作で、状態（因子ごとの水準の列）を引数にとり、新たな状態を返す。期待値は、意図された新たな状態である。実装全体が返す新たな状態と、引数の状態ごとに照合し、同じなら実現している。ユースケースは、振る舞いを畳み込む使い方である。
 tags: [development, behavior, verification]
 sources:
   - resource: ./Model.lean
@@ -19,7 +19,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 - `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`Factor.cases`・`Factor.mem_cases`・`Behavior`・`Behavior.level`
 - 観測と照合は、実装を持つ[成果物](../Artifact/artifact.md)の `Model.lean` に置く：`Implementation.observe`・`Behavior.RealizedBy`
 - 引数の状態一つずつの照合を確かめるのは、[検証](../Verification/verification.md)である：`Behavior.Matches`
-- ユースケースの振る舞いは、[要求](../Need/need.md)が持つ：`Need.behavior`
+- 振る舞いを畳み込む使い方は、[ユースケース](../UseCase/use-case.md)である：`UseCase`・`Behavior.apply`
 
 ## 因子・水準・状態
 
@@ -45,11 +45,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 ## ドキュメント
 
-期待される振る舞いは仕様の項目で、期待される振る舞いのドキュメント（因子と水準・期待値の節）で読める。期待値の節は、操作ごとに、引数の状態と期待値を表で示す。ユースケースのドキュメントは、その一つの型で、同じ節を持つ（[成果物](../Artifact/artifact.md)の「仕様のドキュメントの種類」）。
+期待される振る舞いは仕様の項目で、期待される振る舞いのドキュメント（因子と水準・期待値の節）で読める。期待値の節は、操作ごとに、引数の状態と期待値を表で示す。ユースケースのドキュメントは、振る舞いを書き写さず、流れの節で名前を参照する（[成果物](../Artifact/artifact.md)の「仕様のドキュメントの種類」）。
 
 ## 抽象度
 
-振る舞いは、いくつもの抽象度にまたがる。ユースケースの振る舞いは要求と同じ高さにあり（`Artifact.UseCasesLeveled`）、e2e で観測する。もっと細かい振る舞いは実装に近い高さにあり、単体で観測する。
+振る舞いは、いくつもの抽象度にまたがる。要求と同じ高さで語られるのは、振る舞いを畳み込んだユースケースで（`Artifact.UseCasesLeveled`）、e2e で観測する。振る舞いは実装に近い高さにあり、単体で観測できる。
 
 ## まだ決めていないこと
 
