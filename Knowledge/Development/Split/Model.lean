@@ -316,6 +316,121 @@ theorem Task.Plan.splitCost_refactorFirst_single (c : Developer) (automated : Li
   simp only [List.length_singleton, Nat.one_mul] at h
   omega
 
+/-! ## 割り直し
+
+リファクタリングは、振る舞いを変えずに、読む費用を下げる。割り直しは、その Issue の木の版である。
+親の要件（根の `task`）を変えずに、子の分け方と、子が待つリファクタリングを書き換え、健全さを保ったまま、割り方の費用を大きくしない。
+先にリファクタリングを置くこと（`Task.Plan.refactorFirst`）は、その代表例である。 -/
+
+/-- 割り直し。割り方 `i` を `j` に書き換えることが、親の作業を変えず（同じ親の健全な割り方、`Task.Plan.SplitRival`）、
+済んだ子を残し、割り方の費用を大きくしない。すでに取り込まれた子は取り消せないので、書き換えられるのは済んでいない子だけである。 -/
+def Task.Plan.Resplit (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context) (a : Artifact)
+    (merged : Task.Plan → Prop) (i j : Task.Plan) : Prop :=
+  i.SplitRival a merged j ∧ (∀ p ∈ i.children, p.DoneAt a merged → p ∈ j.children) ∧
+    NoWorse (Task.Plan.splitCost c automated upper a) j i
+
+/-- 割り直しは、済んだ子を残す。 -/
+theorem Task.Plan.Resplit.done_mem {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan} (h : i.Resplit c automated upper a merged j)
+    {p : Task.Plan} (hp : p ∈ i.children) (hd : p.DoneAt a merged) : p ∈ j.children :=
+  h.2.1 p hp hd
+
+/-- 割り直したあとも、割り方は健全である。 -/
+theorem Task.Plan.Resplit.healthyAt {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan} (h : i.Resplit c automated upper a merged j) :
+    j.HealthyAt a merged :=
+  h.1.2
+
+/-- 割り直しは、親の要件を保つ。 -/
+theorem Task.Plan.Resplit.requirements_eq {c : Developer} {automated : List Evidence}
+    {upper : DomainModeling.Context} {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
+    (h : i.Resplit c automated upper a merged j) : j.requirements = i.requirements := by
+  simp [Task.Plan.requirements, h.1.1]
+
+/-- 同じ親の健全な割り方どうしは、最小の割り方の費用が等しい。比べる相手は、親の作業だけで決まるため。 -/
+theorem Task.Plan.leastSplitCost_eq_of_rival (c : Developer) (automated : List Evidence)
+    (upper : DomainModeling.Context) {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
+    (hj : i.SplitRival a merged j) :
+    j.leastSplitCost c automated upper a merged = i.leastSplitCost c automated upper a merged := by
+  have hr : ∀ k, j.SplitRival a merged k ↔ i.SplitRival a merged k := fun k => by
+    simp [Task.Plan.SplitRival, hj.1]
+  obtain ⟨ki, hki, hci⟩ := Task.Plan.leastSplitCost_attained c automated upper ⟨j, hj⟩
+  obtain ⟨kj, hkj, hcj⟩ :=
+    Task.Plan.leastSplitCost_attained c automated upper ⟨j, Task.Plan.splitRival_self hj.2⟩
+  have h1 := Task.Plan.leastSplitCost_le c automated upper ((hr ki).mpr hki)
+  have h2 := Task.Plan.leastSplitCost_le c automated upper ((hr kj).mp hkj)
+  omega
+
+/-- 割り直しで、割り方のエントロピーは増えない。最小の割り方の費用は変わらず、割り方の費用が大きくならないため。 -/
+theorem Task.Plan.Resplit.splitEntropy_le {c : Developer} {automated : List Evidence}
+    {upper : DomainModeling.Context} {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
+    (h : i.Resplit c automated upper a merged j) :
+    j.splitEntropy c automated upper a merged ≤ i.splitEntropy c automated upper a merged := by
+  have := Task.Plan.leastSplitCost_eq_of_rival c automated upper h.1
+  have h2 : j.splitCost c automated upper a ≤ i.splitCost c automated upper a := h.2.2
+  unfold Task.Plan.splitEntropy
+  omega
+
+/-- 先にリファクタリングを置いた割り方は、健全である。元の割り方が健全で、`r` がリファクタリングで今は Blocked でなく、
+待たせる子 `ks` が変更の子であれば成り立つ。`r` が済んでいなければ `r` が進められる子になり、済んでいれば、
+`r` を待つ子は元の子と同じく Blocked かどうかが決まるので、元の進められる子がそのまま進められる。 -/
+theorem Task.Plan.refactorFirst_healthyAt {a : Artifact} {merged : Task.Plan → Prop} {i r : Task.Plan}
+    {ks os : List Task.Plan} (hi : i.children = ks ++ os) (h : i.HealthyAt a merged) (hr : r.task.Refactoring)
+    (hrb : ¬r.BlockedAt a merged) (hk : ∀ p ∈ ks, ¬p.task.Refactoring) :
+    (i.refactorFirst r ks os).HealthyAt a merged := by
+  have hdone : ∀ p ∈ ks, (r.waitOn p).DoneAt a merged ↔ p.DoneAt a merged := fun p hp => by
+    simp [Task.Plan.DoneAt, Task.DoneAt, Task.Plan.waitOn, hk p hp]
+  have hmem : ∀ q, q ∈ (i.refactorFirst r ks os).children ↔
+      q = r ∨ (∃ p ∈ ks, r.waitOn p = q) ∨ q ∈ os := fun q => by
+    simp [Task.Plan.refactorFirst]
+  refine ⟨?_, ?_⟩
+  · intro x hx
+    obtain ⟨p, hp, hxp⟩ := h.1 x (by simpa [Task.Plan.atoms, Task.Plan.refactorFirst] using hx)
+    rw [hi, List.mem_append] at hp
+    rcases hp with hp | hp
+    · exact ⟨r.waitOn p, (hmem _).mpr (.inr (.inl ⟨p, hp, rfl⟩)), hxp⟩
+    · exact ⟨p, (hmem _).mpr (.inr (.inr hp)), hxp⟩
+  · rintro ⟨q, hq, hqd⟩
+    by_cases hm : merged r
+    · have hu : ∃ c ∈ i.children, ¬c.DoneAt a merged := by
+        rcases (hmem q).mp hq with rfl | ⟨p, hp, rfl⟩ | hq
+        · exact absurd ((Task.doneAt_iff_of_refactoring hr).mpr hm) hqd
+        · exact ⟨p, by rw [hi]; exact List.mem_append_left _ hp, fun hd => hqd ((hdone p hp).mpr hd)⟩
+        · exact ⟨q, by rw [hi]; exact List.mem_append_right _ hq, hqd⟩
+      obtain ⟨p, hp, hpd, hpb⟩ := h.2 hu
+      rw [hi, List.mem_append] at hp
+      rcases hp with hp | hp
+      · refine ⟨r.waitOn p, (hmem _).mpr (.inr (.inl ⟨p, hp, rfl⟩)), fun hd => hpd ((hdone p hp).mp hd), ?_⟩
+        rintro (hb | ⟨w, hw, hwr, hwm⟩)
+        · exact hpb (.inl hb)
+        · rcases List.mem_cons.mp hw with rfl | hw
+          · exact hwm hm
+          · exact hpb (.inr ⟨w, hw, hwr, hwm⟩)
+      · exact ⟨p, (hmem _).mpr (.inr (.inr hp)), hpd, hpb⟩
+    · exact ⟨r, (hmem _).mpr (.inl rfl), fun hd => hm ((Task.doneAt_iff_of_refactoring hr).mp hd), hrb⟩
+
+/-- 先にリファクタリングを置くことは、割り直しである。区域 `z` に触れる、どのリファクタリングも待たない、済んでいない変更の子が
+一つ以上あれば、`r` を待たせて先頭に足しても、親の要件と健全さは保たれ、済んだ子は残り、割り方の費用は大きくならない
+（二つ以上なら真に下がる、`Task.Plan.splitCost_refactorFirst_lt`）。 -/
+theorem Task.Plan.resplit_refactorFirst (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    {a : Artifact} (hc : a.Correct) (hf : a.Conforms) {merged : Task.Plan → Prop} {i r : Task.Plan}
+    {ks os : List Task.Plan} {z : Map.Zone} (hi : i.children = ks ++ os) (h : i.HealthyAt a merged)
+    (hr : r.task.Refactoring) (hrz : r.task.zone = z) (hrb : ¬r.BlockedAt a merged)
+    (hk : ∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
+    (hkd : ∀ p ∈ ks, ¬p.DoneAt a merged) (h1 : ks ≠ []) :
+    i.Resplit c automated upper a merged (i.refactorFirst r ks os) := by
+  refine ⟨⟨rfl, Task.Plan.refactorFirst_healthyAt hi h hr hrb fun p hp => (hk p hp).1⟩, ?_, ?_⟩
+  · intro p hp hd
+    rw [hi, List.mem_append] at hp
+    rcases hp with hp | hp
+    · exact absurd hd (hkd p hp)
+    · simp [Task.Plan.refactorFirst, hp]
+  have he := Task.Plan.splitCost_refactorFirst c automated upper hc hf hi hr hrz hk
+  have : 1 * a.entropy c z ≤ ks.length * a.entropy c z :=
+    Nat.mul_le_mul_right _ (List.length_pos_iff.mpr h1)
+  show (i.refactorFirst r ks os).splitCost c automated upper a ≤ i.splitCost c automated upper a
+  omega
+
 /-! ## 見込みと実績
 
 割り方の費用は割る時点の見込みで、子の PR で初めて分かることもある。子の PR を、作った時点の断面で見込んだ子の費用と、
@@ -354,5 +469,25 @@ def PullRequest.Unforeseen (c : Developer) (p : PullRequest) : Prop :=
 theorem PullRequest.unforeseen_of_checkedCost_ne (c : Developer) {p : PullRequest}
     (h : p.checkedCost c ≠ p.task.checkCost c p.ci.results p.base) : p.Unforeseen c :=
   .inl fun hr => h (PullRequest.checkedCost_of_not_rescoped c (Classical.not_not.mpr hr))
+
+/-- 割り直しを重ねても、割り直しである。親の作業と健全さは同じ相手のまま、済んだ子は残り続け、費用は大きくならないため。 -/
+theorem Task.Plan.Resplit.trans {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    {a : Artifact} {merged : Task.Plan → Prop} {i j k : Task.Plan} (hij : i.Resplit c automated upper a merged j)
+    (hjk : j.Resplit c automated upper a merged k) : i.Resplit c automated upper a merged k :=
+  ⟨⟨hjk.1.1.trans hij.1.1, hjk.1.2⟩, fun p hp hd => hjk.2.1 p (hij.2.1 p hp hd) hd,
+    Nat.le_trans hjk.2.2 hij.2.2⟩
+
+/-- 健全な割り方には、それより費用が真に小さくなる割り直しを持たない割り直しがある。割り直しの費用のうち最小のものを選べばよい。
+見込みが外れたときに求める割り直し（`ProjectManager.Norm.reconsidered`）が、いつも手当てで満たせることの裏づけになる。 -/
+theorem Task.Plan.exists_resplit_least (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : i.HealthyAt a merged) :
+    ∃ j, i.Resplit c automated upper a merged j ∧
+      ¬∃ k, j.Resplit c automated upper a merged k ∧
+        k.splitCost c automated upper a < j.splitCost c automated upper a := by
+  have hi : i.Resplit c automated upper a merged i :=
+    ⟨Task.Plan.splitRival_self h, fun _ hp _ => hp, Nat.le_refl _⟩
+  obtain ⟨m, ⟨j, hj, rfl⟩, hm⟩ := exists_least
+    (P := fun n => ∃ j, i.Resplit c automated upper a merged j ∧ j.splitCost c automated upper a = n) ⟨_, i, hi, rfl⟩
+  exact ⟨j, hj, fun ⟨k, hk, hlt⟩ => Nat.lt_irrefl _ (Nat.lt_of_lt_of_le hlt (hm _ ⟨k, hj.trans hk, rfl⟩))⟩
 
 end Knowledge.Development
