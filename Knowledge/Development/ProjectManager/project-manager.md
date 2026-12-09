@@ -5,7 +5,8 @@ description: リポジトリに正しい変更が入り、仕事が正しいプ�
 tags: [development, project-manager, process]
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-08T00:00:00Z" }
+  - resource: ../Split/Model.lean
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ---
 
 # プロジェクトマネージャー
@@ -41,6 +42,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-08T00:00:00Z" }
 ## リファクタリングのタイミング
 
 乱れた区域に変更を重ねると、エントロピーが積み上がり、読む費用が増え続ける。リファクタリングはエントロピーを増やさず（`PullRequest.Refactors.entropy_le`、[リファクタリング](../Refactoring/refactoring.md)）、先に入れると後の変更の既定路線の費用が下がる。そこで、エントロピーがある区域の変更の前に、リファクタリングを置く。置かない理由は、Issue の前提の節で伝える。
+
+この決まりには、[割り方](../Split/split.md)の費用の裏づけがある。区域に触れる変更の子が二つ以上なら、先にリファクタリングを置くと割り方の費用が真に下がる。一つだけなら費用は変わらないので、その子の PR で整えればよく、それが置かない理由になる。
 
 ## ルールの導入
 

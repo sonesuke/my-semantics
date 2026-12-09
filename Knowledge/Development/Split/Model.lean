@@ -11,11 +11,12 @@ Issue の割り方（計画の子の分け方）は、子の PR で人が払う�
 子の要件は内部の言葉になり、既定の形から外れる（`Task.GoodForm`）。操作そのものは、それを仕様に加える子でしか確かめられない。
 操作の単位で割ると、その逆になる。どちらか一方だけを数えると、割り方を見誤る。
 
-割り方が正しいか（`Task.Plan.HealthyAt`）は条件の段で問う。費用は、割り方がうまいかを比べるための程度である。 -/
+割り方が正しいか（`Task.Plan.HealthyAt`）は条件の段で問う。うまいかは、同じ親の、別の健全な割り方と費用で比べる程度である。 -/
 
 namespace Knowledge.Development
 
 open Knowledge.InformationArchitecture (Map)
+open Knowledge.Discipline (NoWorse)
 
 /-! ## 人が確かめる費用 -/
 
@@ -70,7 +71,7 @@ theorem Task.not_forcedOutOfZone_of_refactoring {a : Artifact} {t : Task} (h : t
   exact fun hn => hn ⟨a, by rw [hj, Artifact.ChangeRequest.applySpec_keep], hc, hf, Map.Zone.SameOutside.refl _ a.map⟩
 
 /-- 見積もりを超える見込み。変更の作業の区域に、断面 `a` でエントロピーがあり、先にリファクタリングを待たない。
-乱れた区域では、既定路線の費用を見積もっても、超える理由を書くことになる。 -/
+乱れた区域では、既定路線の費用を見積もっても、乱れた分を読むことになる。 -/
 def Task.Plan.OverrunExpected (c : Developer) (a : Artifact) (p : Task.Plan) : Prop :=
   ¬p.task.Refactoring ∧ 0 < a.entropy c p.task.zone ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring
 
@@ -85,17 +86,38 @@ def Task.OffForm (upper : DomainModeling.Context) (t : Task) : Prop :=
   ¬t.Refactoring ∧ ¬t.GoodForm upper
 
 open Classical in
-/-- 逸脱の費用（見込み）。割る時点で見込める逸脱（区域の外・見積もりの超過・既定の形）ごとに、理由を書いて読む費用がかかる。 -/
+/-- 見積もりの超過の費用（見込み）。見積もりを超える見込みの子は、区域のエントロピー分を余計に読む。
+理由を書いて読む費用で数えると、超過の重さが区域の乱れ方によらなくなり、リファクタリングの効き目が現れないため、読む費用で数える。 -/
+noncomputable def Task.Plan.overrunCost (c : Developer) (a : Artifact) (p : Task.Plan) : Nat :=
+  if p.OverrunExpected c a then a.entropy c p.task.zone else 0
+
+open Classical in
+/-- 逸脱の費用（見込み）。割る時点で見込める逸脱のうち、区域の外と既定の形には、それぞれ理由を書いて読む費用がかかる。
+見積もりの超過には、区域のエントロピー分の読む費用（`Task.Plan.overrunCost`）がかかる。 -/
 noncomputable def Task.Plan.deviationCost (c : Developer) (upper : DomainModeling.Context) (a : Artifact) (p : Task.Plan) : Nat :=
-  c.justify * ((if p.task.ForcedOutOfZone a then 1 else 0) + (if p.OverrunExpected c a then 1 else 0) +
-    (if p.task.OffForm upper then 1 else 0))
+  c.justify * ((if p.task.ForcedOutOfZone a then 1 else 0) + (if p.task.OffForm upper then 1 else 0)) +
+    p.overrunCost c a
 
 /-- 既定の形から外れる子は、少なくとも理由一つ分の逸脱の費用がかかる。 -/
 theorem Task.Plan.justify_le_deviationCost_of_offForm (c : Developer) (a : Artifact) {upper : DomainModeling.Context}
     {p : Task.Plan} (h : p.task.OffForm upper) : c.justify ≤ p.deviationCost c upper a := by
   unfold Task.Plan.deviationCost
   rw [ite_eq_left h]
-  exact Nat.le_mul_of_pos_right _ (by omega)
+  exact Nat.le_trans (Nat.le_mul_of_pos_right _ (by omega)) (Nat.le_add_right _ _)
+
+/-- エントロピーがある区域の変更の子は、先にリファクタリングを待たなければ、区域のエントロピー分を読む。
+エントロピーが 0 なら、超過の見込みはなく、読む費用も 0 なので、どちらでも区域のエントロピーに等しい。 -/
+theorem Task.Plan.overrunCost_of_not_waits (c : Developer) (a : Artifact) {p : Task.Plan} (hr : ¬p.task.Refactoring)
+    (hw : ¬∃ w ∈ p.waitsFor, w.task.Refactoring) : p.overrunCost c a = a.entropy c p.task.zone := by
+  unfold Task.Plan.overrunCost
+  by_cases he : 0 < a.entropy c p.task.zone
+  · rw [ite_eq_left ⟨hr, he, hw⟩]
+  · rw [ite_eq_right fun h => he h.2.1]; omega
+
+/-- 先にリファクタリングを待つ子は、見積もりの超過の費用が 0 である。 -/
+theorem Task.Plan.overrunCost_of_waits (c : Developer) (a : Artifact) {p : Task.Plan}
+    (h : ∃ w ∈ p.waitsFor, w.task.Refactoring) : p.overrunCost c a = 0 := by
+  simp [Task.Plan.overrunCost, Task.Plan.not_overrunExpected_of_waits c a h]
 
 /-- 正しく、設計ルールに適合する断面では、リファクタリングの子は逸脱の費用が 0 である。 -/
 theorem Task.Plan.deviationCost_of_refactoring (c : Developer) (upper : DomainModeling.Context) {a : Artifact}
@@ -103,14 +125,20 @@ theorem Task.Plan.deviationCost_of_refactoring (c : Developer) (upper : DomainMo
   have h1 := Task.not_forcedOutOfZone_of_refactoring h hc hf
   have h2 : ¬p.OverrunExpected c a := fun hn => hn.1 h
   have h3 : ¬p.task.OffForm upper := fun hn => hn.1 h
-  simp [Task.Plan.deviationCost, h1, h2, h3]
+  simp [Task.Plan.deviationCost, Task.Plan.overrunCost, h1, h2, h3]
 
 /-! ## 割り方の費用 -/
 
-/-- 子の費用（見込み）。子が表す作業の、人が確かめる費用と逸脱の費用の和。 -/
+open Classical in
+/-- リファクタリングの子が区域を読む費用（見込み）。リファクタリングは、区域の乱れを読んで整えるので、区域のエントロピー分を読む。
+変更の子は 0 とする。変更の子が乱れを読む費用は、見積もりの超過（`Task.Plan.overrunCost`）で数える。 -/
+noncomputable def Task.Plan.refactoringCost (c : Developer) (a : Artifact) (p : Task.Plan) : Nat :=
+  if p.task.Refactoring then a.entropy c p.task.zone else 0
+
+/-- 子の費用（見込み）。子が表す作業の、人が確かめる費用と逸脱の費用と、リファクタリングが区域を読む費用の和。 -/
 noncomputable def Task.Plan.childCost (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     (a : Artifact) (p : Task.Plan) : Nat :=
-  p.task.checkCost c automated a + p.deviationCost c upper a
+  p.task.checkCost c automated a + p.deviationCost c upper a + p.refactoringCost c a
 
 /-- 割り方の費用（見込み）。計画の子ごとの費用の和。割る時点の断面 `a` から見込むので、子の PR が出る前に、割り方どうしを比べられる。 -/
 noncomputable def Task.Plan.splitCost (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
@@ -123,11 +151,168 @@ theorem Task.Plan.childCost_le_splitCost (c : Developer) (automated : List Evide
     p.childCost c automated upper a ≤ i.splitCost c automated upper a :=
   Knowledge.InformationArchitecture.le_sum_of_mem (List.mem_map.mpr ⟨p, hp, rfl⟩)
 
-/-- 正しく、設計ルールに適合する断面では、リファクタリングの子の費用は 0 である。振る舞いを加えず、区域の外に触れず、
-見積もりの超過も既定の形も問われないため。 -/
+/-- 正しく、設計ルールに適合する断面では、リファクタリングの子の費用は、区域のエントロピーである。振る舞いを加えず、区域の外に触れず、
+見積もりの超過も既定の形も問われず、区域の乱れを読む費用だけがかかるため。 -/
 theorem Task.Plan.childCost_of_refactoring (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     {a : Artifact} {p : Task.Plan} (h : p.task.Refactoring) (hc : a.Correct) (hf : a.Conforms) :
-    p.childCost c automated upper a = 0 := by
-  simp [Task.Plan.childCost, Task.checkCost_of_refactoring c automated h a, Task.Plan.deviationCost_of_refactoring c upper h hc hf]
+    p.childCost c automated upper a = a.entropy c p.task.zone := by
+  simp [Task.Plan.childCost, Task.checkCost_of_refactoring c automated h a,
+    Task.Plan.deviationCost_of_refactoring c upper h hc hf, Task.Plan.refactoringCost, h]
+
+/-! ## 割り方のうまさ
+
+割り方が正しいか（`Task.Plan.HealthyAt`）は二択でしか言えない。うまさには、割る費用と、逸脱・人が確かめる費用のあいだにトレードオフがあり、
+線を引くと恣意的になるので、程度として持つ。同じ親の、別の健全な割り方と、割り方の費用で比べる。
+ソースの適合（条件）と、読む費用・エントロピー（`Artifact.entropy`、程度）の関係と同じ形である。 -/
+
+/-- 比べる相手の割り方。同じ親の作業（根の `task`、つまり親の要件）を、断面 `a` で健全に割る計画。
+待つリファクタリングと子の分け方は、割り方の一部なので、違ってよい。 -/
+def Task.Plan.SplitRival (a : Artifact) (merged : Task.Plan → Prop) (i j : Task.Plan) : Prop :=
+  j.task = i.task ∧ j.HealthyAt a merged
+
+/-- 最小の割り方の費用。比べる相手の割り方の費用のうち、最小のもの。相手がなければ、今の費用とする。 -/
+noncomputable def Task.Plan.leastSplitCost (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
+  open Classical in
+  if h : ∃ n, ∃ j, i.SplitRival a merged j ∧ j.splitCost c automated upper a = n then
+    Classical.choose (exists_least h)
+  else i.splitCost c automated upper a
+
+/-- 割り方のエントロピー。割り方の費用が、同じ親で達成できる最小の費用を超える分。 -/
+noncomputable def Task.Plan.splitEntropy (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
+  i.splitCost c automated upper a - i.leastSplitCost c automated upper a merged
+
+/-- 最小の割り方の費用は、比べる相手のどれの費用より大きくない。 -/
+theorem Task.Plan.leastSplitCost_le (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan} (hj : i.SplitRival a merged j) :
+    i.leastSplitCost c automated upper a merged ≤ j.splitCost c automated upper a := by
+  have h : ∃ n, ∃ j, i.SplitRival a merged j ∧ j.splitCost c automated upper a = n := ⟨_, j, hj, rfl⟩
+  simp only [Task.Plan.leastSplitCost, h, dite_true]
+  exact (Classical.choose_spec (exists_least h)).2 _ ⟨j, hj, rfl⟩
+
+/-- 最小の割り方の費用は、比べる相手のどれかの費用である。 -/
+theorem Task.Plan.leastSplitCost_attained (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : ∃ j, i.SplitRival a merged j) :
+    ∃ j, i.SplitRival a merged j ∧ j.splitCost c automated upper a = i.leastSplitCost c automated upper a merged := by
+  obtain ⟨j, hj⟩ := h
+  have h' : ∃ n, ∃ j, i.SplitRival a merged j ∧ j.splitCost c automated upper a = n := ⟨_, j, hj, rfl⟩
+  simp only [Task.Plan.leastSplitCost, h', dite_true]
+  exact (Classical.choose_spec (exists_least h')).1
+
+/-- 健全な割り方は、自分自身と比べられる。 -/
+theorem Task.Plan.splitRival_self {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : i.HealthyAt a merged) :
+    i.SplitRival a merged i :=
+  ⟨rfl, h⟩
+
+/-- 健全な割り方では、割り方のエントロピーが 0 であることと、同じ親のどの健全な割り方と比べても費用が大きくないことは一致する。 -/
+theorem Task.Plan.splitEntropy_eq_zero_iff (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : i.HealthyAt a merged) :
+    i.splitEntropy c automated upper a merged = 0 ↔
+      ∀ j, i.SplitRival a merged j → NoWorse (Task.Plan.splitCost c automated upper a) i j := by
+  constructor
+  · intro he j hj
+    have := Task.Plan.leastSplitCost_le c automated upper hj
+    unfold Task.Plan.splitEntropy at he
+    show i.splitCost c automated upper a ≤ j.splitCost c automated upper a
+    omega
+  · intro hm
+    obtain ⟨j, hj, he⟩ := Task.Plan.leastSplitCost_attained c automated upper ⟨i, Task.Plan.splitRival_self h⟩
+    have := hm j hj
+    simp only [NoWorse] at this
+    unfold Task.Plan.splitEntropy
+    omega
+
+/-- 同じ親に、より費用の小さい健全な割り方があれば、割り方のエントロピーは正である。 -/
+theorem Task.Plan.splitEntropy_pos_of_cheaper (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan} (hj : i.SplitRival a merged j)
+    (hlt : j.splitCost c automated upper a < i.splitCost c automated upper a) :
+    0 < i.splitEntropy c automated upper a merged := by
+  have := Task.Plan.leastSplitCost_le c automated upper hj
+  unfold Task.Plan.splitEntropy
+  omega
+
+/-! ## リファクタリングを先に置く費用
+
+エントロピーがある区域に k 個の変更の子が触れるとき、先頭にリファクタリングを足して k 個がそれを待つと、
+k 個の子はそれぞれ区域の乱れを読まずに済み、代わりにリファクタリングの子が一度だけ読む。
+割り方の費用は、区域のエントロピーの (k - 1) 倍だけ下がる。`Issue.RefactoringFirst` の費用の裏づけである。 -/
+
+/-- リファクタリング `r` を待たせた計画。 -/
+def Task.Plan.waitOn (r p : Task.Plan) : Task.Plan :=
+  { p with waitsFor := r :: p.waitsFor }
+
+/-- 先にリファクタリングを置いた割り方。子 `ks` が `r` を待ち、`r` を先頭の子に足す。ほかの子 `os` はそのまま。 -/
+def Task.Plan.refactorFirst (i r : Task.Plan) (ks os : List Task.Plan) : Task.Plan :=
+  { i with children := r :: (ks.map r.waitOn ++ os) }
+
+/-- リファクタリングを待たせても、子の費用は、見積もりの超過の費用のほかは変わらない。 -/
+theorem Task.Plan.childCost_waitOn (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    (a : Artifact) {r p : Task.Plan} (hr : r.task.Refactoring) (hp : ¬p.task.Refactoring)
+    (hw : ¬∃ w ∈ p.waitsFor, w.task.Refactoring) :
+    (r.waitOn p).childCost c automated upper a + a.entropy c p.task.zone = p.childCost c automated upper a := by
+  have h1 : (r.waitOn p).overrunCost c a = 0 :=
+    Task.Plan.overrunCost_of_waits c a ⟨r, List.mem_cons_self .., hr⟩
+  have h2 := Task.Plan.overrunCost_of_not_waits c a hp hw
+  have hd : (r.waitOn p).deviationCost c upper a + a.entropy c p.task.zone = p.deviationCost c upper a := by
+    unfold Task.Plan.deviationCost
+    rw [h1, h2]
+    rfl
+  have h3 : (r.waitOn p).task.checkCost c automated a = p.task.checkCost c automated a := rfl
+  have h4 : (r.waitOn p).refactoringCost c a = p.refactoringCost c a := rfl
+  unfold Task.Plan.childCost
+  omega
+
+/-- 先にリファクタリングを置いた割り方の費用。区域 `z` にエントロピー `e` がある断面で、区域 `z` に触れる、どのリファクタリングも
+待たない変更の子 `ks`（k 個）に、区域 `z` のリファクタリング `r` を待たせて先頭に足すと、割り方の費用は、
+k 個の子がそれぞれ読んでいた `e` が消え、`r` が読む `e` が一つ加わる。 -/
+theorem Task.Plan.splitCost_refactorFirst (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    {a : Artifact} (hc : a.Correct) (hf : a.Conforms) {i r : Task.Plan} {ks os : List Task.Plan} {z : Map.Zone}
+    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
+    (hk : ∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring) :
+    (i.refactorFirst r ks os).splitCost c automated upper a + ks.length * a.entropy c z =
+      i.splitCost c automated upper a + a.entropy c z := by
+  have hrc := Task.Plan.childCost_of_refactoring c automated upper hr hc hf
+  rw [hrz] at hrc
+  have hks : ∀ ks : List Task.Plan,
+      (∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring) →
+      ((ks.map r.waitOn).map (·.childCost c automated upper a)).sum + ks.length * a.entropy c z =
+        (ks.map (·.childCost c automated upper a)).sum := by
+    intro ks hk
+    induction ks with
+    | nil => simp
+    | cons p ks ih =>
+      have ⟨hp1, hp2, hp3⟩ := hk p List.mem_cons_self
+      have hp := Task.Plan.childCost_waitOn c automated upper a hr hp1 hp3
+      rw [hp2] at hp
+      have := ih fun q hq => hk q (List.mem_cons_of_mem _ hq)
+      simp only [List.map_cons, List.sum_cons, List.length_cons, Nat.add_mul, Nat.one_mul]
+      omega
+  have := hks ks hk
+  simp only [Task.Plan.splitCost, Task.Plan.refactorFirst, hi, List.map_cons, List.sum_cons, List.map_append,
+    List.sum_append, hrc]
+  omega
+
+/-- 区域にエントロピーがあり、そこに触れる変更の子が二つ以上あれば、先にリファクタリングを置くと、割り方の費用は真に下がる。 -/
+theorem Task.Plan.splitCost_refactorFirst_lt (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    {a : Artifact} (hc : a.Correct) (hf : a.Conforms) {i r : Task.Plan} {ks os : List Task.Plan} {z : Map.Zone}
+    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
+    (hk : ∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
+    (h2 : 2 ≤ ks.length) (he : 0 < a.entropy c z) :
+    (i.refactorFirst r ks os).splitCost c automated upper a < i.splitCost c automated upper a := by
+  have h := Task.Plan.splitCost_refactorFirst c automated upper hc hf hi hr hrz hk
+  have : 2 * a.entropy c z ≤ ks.length * a.entropy c z := Nat.mul_le_mul_right _ h2
+  omega
+
+/-- 区域に触れる変更の子が一つだけなら、先にリファクタリングを置いても、割り方の費用は変わらない。
+その子が読む乱れを、リファクタリングの子が代わりに読むだけになるため。先にリファクタリングを置かない理由の、費用の裏づけになる。 -/
+theorem Task.Plan.splitCost_refactorFirst_single (c : Developer) (automated : List Evidence)
+    (upper : DomainModeling.Context) {a : Artifact} (hc : a.Correct) (hf : a.Conforms) {i r p : Task.Plan}
+    {os : List Task.Plan} {z : Map.Zone} (hi : i.children = [p] ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
+    (hp : ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring) :
+    (i.refactorFirst r [p] os).splitCost c automated upper a = i.splitCost c automated upper a := by
+  have h := Task.Plan.splitCost_refactorFirst c automated upper hc hf hi hr hrz (by simpa using hp)
+  simp only [List.length_singleton, Nat.one_mul] at h
+  omega
 
 end Knowledge.Development

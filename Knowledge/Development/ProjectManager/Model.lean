@@ -105,7 +105,9 @@ def ProjectManager.Norm.soundReasons (c : Developer) : ProjectManager.Norm :=
 
 /-- 先にリファクタリングを置いている。開いている leaf の変更の Issue の区域に、断面 `a` でエントロピーがあれば、
 先にリファクタリングを待つ（`Issue.waitsFor`）か、置かない理由を持つ（逸脱の段）。乱れた区域に変更を重ねると、
-エントロピーが積み上がり、読む費用が増え続けるため。 -/
+エントロピーが積み上がり、読む費用が増え続けるため。費用の裏づけは、割り方の費用にある。その区域に触れる変更の子が二つ以上なら、
+先にリファクタリングを置くと割り方の費用が真に下がり（`Task.Plan.splitCost_refactorFirst_lt`）、一つだけなら変わらない
+（`Task.Plan.splitCost_refactorFirst_single`）。後者が、置かない理由の裏づけになる。 -/
 def Issue.RefactoringFirst (c : Developer) (a : Artifact) (i : Issue) : Prop :=
   Admits (i.Leaf → ¬i.Refactoring → 0 < a.entropy c i.zone → ∃ w ∈ i.waitsFor, w.Refactoring)
     (i.task.refactoringReason = some ·)
