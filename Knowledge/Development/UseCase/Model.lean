@@ -8,17 +8,24 @@ y = f1 (f2 (f3 x)) の x が始まりの状態、f3・f2・f1 が振る舞いの
 
 namespace Knowledge.Development
 
+/-- 操作ができる。因子 `fs` の状態 `c` で、引数 `x` を渡して、振る舞い `b` の操作ができる。振る舞いの因子が `fs` で、
+状態と引数の組が前提を満たす。 -/
+def Behavior.Allows (b : Behavior) (x : Factor.Case b.params) {fs : List Factor} (c : Factor.Case fs) : Prop :=
+  ∃ h : b.factors = fs, b.guard (h ▸ c) x
+
 open Classical in
-/-- 振る舞いの期待値を、因子 `fs` の状態に、引数 `x` を渡して当てる。振る舞いの因子が `fs` なら、期待値（意図された新たな状態）を返す。
-因子が合わない振る舞いは、状態を変えない（ユースケースは、因子の合う振る舞いだけを並べる。`UseCase.fits`）。 -/
+/-- 振る舞いの期待値を、因子 `fs` の状態に、引数 `x` を渡して当てる。操作ができれば（因子が合い、前提を満たせば）、
+期待値（意図された新たな状態）を返す。できない組では、状態を変えない（ユースケースは、操作ができる道筋だけを通る。`UseCase.Walks`）。 -/
 noncomputable def Behavior.apply (b : Behavior) (x : Factor.Case b.params) {fs : List Factor} (c : Factor.Case fs) :
     Factor.Case fs :=
-  if h : b.factors = fs then h ▸ b.expected (h ▸ c) x else c
+  if h : b.factors = fs then
+    if g : b.guard (h ▸ c) x then h ▸ b.expected (h ▸ c) x g else c
+  else c
 
-/-- 因子が合えば、当てた結果は期待値である。 -/
-theorem Behavior.apply_self (b : Behavior) (x : Factor.Case b.params) (c : Factor.Case b.factors) :
-    b.apply x c = b.expected c x := by
-  simp [Behavior.apply]
+/-- 前提を満たせば、当てた結果は期待値である。 -/
+theorem Behavior.apply_of_guard (b : Behavior) {x : Factor.Case b.params} {c : Factor.Case b.factors}
+    (g : b.guard c x) : b.apply x c = b.expected c x g := by
+  simp [Behavior.apply, g]
 
 /-- ユースケースの一歩。列で当てる振る舞いと、そのとき操作に渡した引数。
 引数は状態と違い、当てるたびに外から渡されるので、振る舞いではなく、列の一歩ごとに持つ。 -/
@@ -29,6 +36,11 @@ structure UseCase.Step where
 /-- 一歩を状態に当てる。振る舞いの期待値を、渡した引数で当てる。 -/
 noncomputable def UseCase.Step.apply (st : UseCase.Step) {fs : List Factor} (c : Factor.Case fs) : Factor.Case fs :=
   st.behavior.apply st.arg c
+
+/-- 道筋をたどれる。状態 `s` から、一歩の列 `l` の期待値を順に当てるとき、どの一歩でも、その操作ができる（前提を満たす）。 -/
+def UseCase.WalksFrom {fs : List Factor} : List UseCase.Step → Factor.Case fs → Prop
+  | [], _ => True
+  | st :: l, s => st.behavior.Allows st.arg s ∧ UseCase.WalksFrom l (st.apply s)
 
 /-- ユースケース。使い方を表す。始まりの状態に、振る舞いの列を、それぞれ引数を渡して順に当てていき、期待値（終わりの状態）に着く。
 振る舞いと違い、因子と引数を変数のまま扱わず、具体的な水準の列から始まり、一歩ごとに具体的な引数を渡す。
@@ -51,9 +63,118 @@ def UseCase.behaviors (u : UseCase) : List Behavior :=
 noncomputable def UseCase.planned (u : UseCase) : Factor.Case u.factors :=
   u.steps.foldl (fun s st => st.apply s) u.start
 
-/-- 振る舞いと噛み合う。列の振る舞いの期待値を順に当てると、ユースケースの期待値に着く。
-ユースケースの期待値と、振る舞いの期待値が食い違うと、仕様が二通りの終わりの状態を言うことになる。 -/
+/-- ユースケースが道筋をたどれる。始まりの状態から、列の期待値を順に当てる道筋で、どの一歩も前提を満たす。 -/
+def UseCase.Walks (u : UseCase) : Prop :=
+  UseCase.WalksFrom u.steps u.start
+
+/-- 振る舞いと噛み合う。列の振る舞いの期待値を順に当てる道筋で、どの一歩も操作ができ、ユースケースの期待値に着く。
+前提の外の操作を通ると、仕様が「できない」と言う操作を使うことになる。ユースケースの期待値と、振る舞いの期待値が食い違うと、
+仕様が二通りの終わりの状態を言うことになる。 -/
 def UseCase.Coherent (u : UseCase) : Prop :=
-  u.planned = u.expected
+  u.Walks ∧ u.planned = u.expected
+
+/-! ## 初期状態から着ける状態
+
+初期状態から、どの操作をどう当てても着けない状態がある。その状態を前提に含めると、照合する組に入り、確かめるか、
+確かめない理由を書くことになる。前提は仕様の書き手が決めるので、着けない状態を前提の外に出せる。出しても、着ける状態は変わらず
+（`Behavior.reachable_restrict`）、初期状態から始まるユースケースは噛み合ったまま（`UseCase.coherent_restrict`）である。
+初期状態は、仕様の書き手が述語として与える。 -/
+
+/-- 着ける。初期状態 `init` から、振る舞いの並び `bs` の操作を、前提を満たす組で順に当てて着ける状態。 -/
+inductive Behavior.Reachable (bs : List Behavior) {fs : List Factor} (init : Factor.Case fs → Prop) :
+    Factor.Case fs → Prop
+  | start {c : Factor.Case fs} : init c → Behavior.Reachable bs init c                  -- 初期状態は着ける
+  | step {c : Factor.Case fs} (b : Behavior) (x : Factor.Case b.params) : b ∈ bs →
+      Behavior.Reachable bs init c → b.Allows x c → Behavior.Reachable bs init (b.apply x c)
+                                                                                         -- 着ける状態でできる操作の期待値も着ける
+
+/-- 着ける状態に絞る。振る舞い `b` の前提を、初期状態 `init` から振る舞いの並び `bs` で着ける状態に絞る。
+因子が `fs` でない振る舞いには、条件をかけない。 -/
+abbrev Behavior.restrictTo (bs : List Behavior) {fs : List Factor} (init : Factor.Case fs → Prop) (b : Behavior) : Behavior :=
+  b.restrict fun c => ∀ h : b.factors = fs, Behavior.Reachable bs init (h ▸ c)
+
+/-- 前提を絞った振る舞いで操作ができれば、もとの振る舞いでもできる。 -/
+theorem Behavior.allows_of_allows_restrict {b : Behavior} {P : Factor.Case b.factors → Prop} {x : Factor.Case b.params}
+    {fs : List Factor} {c : Factor.Case fs} (h : (b.restrict P).Allows x c) : b.Allows x c := by
+  obtain ⟨hf, g⟩ := h
+  exact ⟨hf, g.1⟩
+
+/-- 前提を絞った振る舞いでも、操作ができる組では、当てた結果はもとの振る舞いと同じ。 -/
+theorem Behavior.apply_restrict {b : Behavior} {P : Factor.Case b.factors → Prop} {x : Factor.Case b.params}
+    {fs : List Factor} {c : Factor.Case fs} (h : (b.restrict P).Allows x c) : (b.restrict P).apply x c = b.apply x c := by
+  obtain ⟨hf, g⟩ := h
+  subst hf
+  have g' : b.guard c x ∧ P c := g
+  exact (Behavior.apply_of_guard (b.restrict P) (c := c) g').trans (Behavior.apply_of_guard b (c := c) g'.1).symm
+
+/-- 着ける状態で、もとの振る舞いで操作ができれば、着ける状態に絞った振る舞いでもできる。 -/
+theorem Behavior.allows_restrictTo {bs : List Behavior} {fs : List Factor} {init : Factor.Case fs → Prop} {b : Behavior}
+    {x : Factor.Case b.params} {c : Factor.Case fs} (hr : Behavior.Reachable bs init c) (h : b.Allows x c) :
+    (b.restrictTo bs init).Allows x c := by
+  obtain ⟨hf, g⟩ := h
+  subst hf
+  exact ⟨rfl, g, fun _ => hr⟩
+
+/-- どの振る舞いの前提を着ける状態に絞っても、着ける状態は変わらない。着けない状態を前提の外に出しても、どこへ行けるかは変わらない。 -/
+theorem Behavior.reachable_restrict (bs : List Behavior) {fs : List Factor} (init : Factor.Case fs → Prop)
+    (c : Factor.Case fs) :
+    Behavior.Reachable (bs.map (Behavior.restrictTo bs init)) init c ↔ Behavior.Reachable bs init c := by
+  constructor
+  · intro h
+    induction h with
+    | start hi => exact .start hi
+    | step b' x hb hr ha ih =>
+      obtain ⟨b, hb0, rfl⟩ := List.mem_map.mp hb
+      rw [Behavior.apply_restrict ha]
+      exact .step b x hb0 ih (Behavior.allows_of_allows_restrict ha)
+  · intro h
+    induction h with
+    | start hi => exact .start hi
+    | step b x hb hr ha ih =>
+      have ha' := Behavior.allows_restrictTo hr ha
+      have := Behavior.Reachable.step (b.restrictTo bs init) x (List.mem_map_of_mem hb) ih ha'
+      rwa [Behavior.apply_restrict ha'] at this
+
+/-- 着ける状態に絞ったユースケース。列のどの振る舞いも、着ける状態に絞ったものに替える。 -/
+def UseCase.restrictTo (u : UseCase) (bs : List Behavior) (init : Factor.Case u.factors → Prop) : UseCase where
+  subject := u.subject
+  factors := u.factors
+  start := u.start
+  steps := u.steps.map fun st => ⟨st.behavior.restrictTo bs init, st.arg⟩
+  expected := u.expected
+  fits st h := by
+    obtain ⟨st', h', rfl⟩ := List.mem_map.mp h
+    exact u.fits st' h'
+
+/-- 着ける状態から始まり、列の振る舞いが `bs` にあれば、道筋をたどれる列は、着ける状態に絞っても、たどれて、同じ状態に着く。 -/
+theorem UseCase.walksFrom_restrict {bs : List Behavior} {fs : List Factor} {init : Factor.Case fs → Prop} :
+    ∀ (l : List UseCase.Step) (s : Factor.Case fs), (∀ st ∈ l, st.behavior ∈ bs) → Behavior.Reachable bs init s →
+      UseCase.WalksFrom l s →
+      UseCase.WalksFrom (l.map fun st => ⟨st.behavior.restrictTo bs init, st.arg⟩) s ∧
+        (l.map fun st => (⟨st.behavior.restrictTo bs init, st.arg⟩ : UseCase.Step)).foldl (fun s st => st.apply s) s =
+          l.foldl (fun s st => st.apply s) s
+  | [], _, _, _, _ => ⟨trivial, rfl⟩
+  | st :: l, s, hb, hr, ⟨ha, hw⟩ => by
+      have ha' := Behavior.allows_restrictTo (b := st.behavior) hr ha
+      have he : (st.behavior.restrictTo bs init).apply st.arg s = st.apply s := by
+        exact Behavior.apply_restrict ha'
+      have hr' : Behavior.Reachable bs init (st.apply s) :=
+        .step st.behavior st.arg (hb st List.mem_cons_self) hr ha
+      obtain ⟨hw', hf⟩ := UseCase.walksFrom_restrict l (st.apply s)
+        (fun st' h => hb st' (List.mem_cons_of_mem _ h)) hr' hw
+      refine ⟨⟨ha', ?_⟩, ?_⟩
+      · show UseCase.WalksFrom _ ((st.behavior.restrictTo bs init).apply st.arg s)
+        rw [he]; exact hw'
+      · simp only [List.map_cons, List.foldl_cons]
+        show List.foldl _ ((st.behavior.restrictTo bs init).apply st.arg s) _ = _
+        rw [he]; exact hf
+
+/-- 初期状態から始まり、列の振る舞いが `bs` にある、噛み合うユースケースは、列の振る舞いの前提を着ける状態に絞っても、噛み合ったまま。
+初期状態から着けない状態を前提の外に出しても、ユースケースの道筋は失われない。 -/
+theorem UseCase.coherent_restrict {u : UseCase} {bs : List Behavior} {init : Factor.Case u.factors → Prop}
+    (hc : u.Coherent) (hi : init u.start) (hb : ∀ b ∈ u.behaviors, b ∈ bs) : (u.restrictTo bs init).Coherent := by
+  obtain ⟨hw, hf⟩ := UseCase.walksFrom_restrict (init := init) u.steps u.start
+    (fun st h => hb st.behavior (List.mem_map.mpr ⟨st, h, rfl⟩)) (.start hi) hc.1
+  exact ⟨hw, hf.trans hc.2⟩
 
 end Knowledge.Development

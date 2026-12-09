@@ -1,9 +1,9 @@
 /-! # 振る舞いのモデル
 
 振る舞いは操作で、状態と、操作が受け取る値（引数）をとり、新たな状態を返す。状態は、因子ごとに水準を一つずつ並べたもの（水準の列）である。
-振る舞いには、二つの側がある。期待される振る舞いは、状態と引数の組ごとに、返すことが意図された新たな状態（期待値）を持ち、仕様の側にある。
+振る舞いには、二つの側がある。期待される振る舞いは、操作ができる状態と引数の組の前提（ガード）を持ち、前提を満たす組ごとに、返すことが意図された新たな状態（期待値）を持ち、仕様の側にある。
 観測される振る舞いは、実装全体が決め、その操作を動かしたときに返る新たな状態として現れる（`Implementation.observe`。実装を持つ成果物の側に置く）。
-二つを状態と引数の組ごとに照合して、同じなら、実装全体が振る舞いを実現している（`Behavior.RealizedBy`）。
+二つを前提を満たす状態と引数の組ごとに照合して、同じなら、実装全体が振る舞いを実現している（`Behavior.RealizedBy`）。
 返す新たな状態は、引数と同じ因子の状態なので、そのまま次の振る舞いの引数になる。
 
 振る舞いはシステムが何をするかを表し、それをどう使うかは、振る舞いを畳み込むユースケース（`UseCase`）が表す。
@@ -50,7 +50,12 @@ theorem Factor.mem_cases : ∀ (fs : List Factor) (c : Factor.Case fs), c ∈ Fa
 
 /-- 期待される振る舞い。成果物が何をするか。振る舞いは操作で、状態と、操作が受け取る値（引数）をとり、新たな状態を返す。
 期待値は、振る舞いが返すことが意図された新たな状態で、とった状態と同じ因子の状態である。結果を因子と別の型で持たないので、
-返した状態を、そのまま次の振る舞いの引数にできる。どの状態と引数の組にも期待値があるので、どの組でも照合できる。
+返した状態を、そのまま次の振る舞いの引数にできる。
+操作には、できる状態と引数の組と、できない組がある（ログイン画面の「送る」は、ログイン画面が出ているときにしかできない）。
+そこで、振る舞いは、操作ができる組の前提（ガード、`guard`）を持ち、期待値は前提を満たす組についてだけ持つ。
+できない組にも期待値を書かせると、意味のない行が仕様に入るので、前提の外の組には、期待値を書く場所を型で置かない。
+前提は状態と引数の組にかかる。状態だけの前提（ログイン画面が出ている）は、引数によらない前提である。
+どの組でもできる振る舞いの前提は、いつも成り立つ。
 引数は、状態と違い、操作を当てるたびに外から渡される値（入れる ID など）で、新たな状態には残らない。引数の因子（`params`）で、
 とりうる値を水準として持つので、状態と同じく、組み合わせを掛け合わせて網羅できる。引数を操作の名前に入れて書くと、
 渡す値が変わるたびに別の振る舞いになるので、状態と分けて持つ。引数をとらない振る舞いは、引数の因子を持たない（`params = []`）。
@@ -60,23 +65,39 @@ structure Behavior where
   name : String                                                                  -- 操作の名前
   factors : List Factor                                                          -- 因子（状態）
   params : List Factor                                                           -- 引数の因子（操作が受け取る値）
-  expected : Factor.Case factors → Factor.Case params → Factor.Case factors      -- 状態と引数の組ごとの期待値（意図された新たな状態）
+  guard : Factor.Case factors → Factor.Case params → Prop                        -- 前提（操作ができる状態と引数の組）
+  expected : (c : Factor.Case factors) → (x : Factor.Case params) → guard c x →
+    Factor.Case factors                                                          -- 前提を満たす組ごとの期待値（意図された新たな状態）
 
-/-- 振る舞いの組み合わせ。とる状態と、操作が受け取る値（引数）の組。照合と検証は、この組一つずつを確かめる。 -/
+/-- 振る舞いの組み合わせ。前提を満たす、とる状態と、操作が受け取る値（引数）の組。照合と検証は、この組一つずつを確かめる。
+前提の外の組は、操作ができないので、期待値を持たず、照合する組にも、確かめない理由を書く組にも現れない。 -/
 abbrev Behavior.Case (b : Behavior) : Type :=
-  Factor.Case b.factors × Factor.Case b.params
+  {x : Factor.Case b.factors × Factor.Case b.params // b.guard x.1 x.2}
 
-/-- 振る舞いの組み合わせの一覧。状態の組み合わせの一覧と、引数の組み合わせの一覧を掛け合わせる。 -/
-def Behavior.cases (b : Behavior) : List b.Case :=
-  (Factor.cases b.factors).flatMap fun c => (Factor.cases b.params).map fun x => (c, x)
+open Classical in
+/-- 振る舞いの組み合わせの一覧。状態の組み合わせの一覧と、引数の組み合わせの一覧を掛け合わせ、前提を満たす組を残す。 -/
+noncomputable def Behavior.cases (b : Behavior) : List b.Case :=
+  ((Factor.cases b.factors).flatMap fun c => (Factor.cases b.params).map fun x => (c, x)).filterMap
+    fun p => if h : b.guard p.1 p.2 then some ⟨p, h⟩ else none
 
-/-- どの組も、振る舞いの組み合わせの一覧にある。一覧の組をすべて確かめれば、どの状態と引数の組も確かめたことになる。 -/
-theorem Behavior.mem_cases (b : Behavior) (x : b.Case) : x ∈ b.cases :=
-  List.mem_flatMap.mpr ⟨x.1, Factor.mem_cases _ _, List.mem_map.mpr ⟨x.2, Factor.mem_cases _ _, rfl⟩⟩
+/-- どの組も、振る舞いの組み合わせの一覧にある。一覧の組をすべて確かめれば、前提を満たすどの状態と引数の組も確かめたことになる。 -/
+theorem Behavior.mem_cases (b : Behavior) (x : b.Case) : x ∈ b.cases := by
+  refine List.mem_filterMap.mpr ⟨x.1, List.mem_flatMap.mpr ⟨x.1.1, Factor.mem_cases _ _,
+    List.mem_map.mpr ⟨x.1.2, Factor.mem_cases _ _, rfl⟩⟩, ?_⟩
+  simp [x.2]
 
-/-- 組に当てた期待値。組の状態に、組の引数を渡して、意図された新たな状態。 -/
+/-- 組に当てた期待値。組の状態に、組の引数を渡して、意図された新たな状態。組は前提を満たすので、期待値がある。 -/
 def Behavior.expect (b : Behavior) (x : b.Case) : Factor.Case b.factors :=
-  b.expected x.1 x.2
+  b.expected x.1.1 x.1.2 x.2
+
+/-- 前提を絞る。前提に、状態についての条件 `P` を足す。期待値は、もとの振る舞いのままにする。
+初期状態から着けない状態（`Behavior.Reachable`）を前提の外に出すのに使う。 -/
+def Behavior.restrict (b : Behavior) (P : Factor.Case b.factors → Prop) : Behavior where
+  name := b.name
+  factors := b.factors
+  params := b.params
+  guard c x := b.guard c x ∧ P c
+  expected c x h := b.expected c x h.1
 
 /-- 振る舞いの抽象度。大きいほど抽象的。事実の抽象度（`Fact.level`）と同じ物差しで測る。 -/
 opaque Behavior.level : Behavior → Nat
@@ -90,11 +111,13 @@ opaque Behavior.level : Behavior → Nat
 内部の振る舞い（層で割った子が加える、実装に近い高さのもの）は、外から見えないことがある。 -/
 opaque Behavior.Exposed : Behavior → Prop
 
-/-- 振る舞いの変化。操作の名前で前後を対応づけ、加える・除く・変えるに分ける。 -/
+/-- 振る舞いの変化。操作の名前で前後を対応づけ、加える・除く・変えるに分ける。
+前提が変わるのも、振る舞いを変えること（`modify`）である。前提の外の組は照合されないので、前提を狭めれば確かめる組が減るが、
+外から見える振る舞いの前提を変えれば、外から見える変化として数えられる。 -/
 inductive Behavior.Change where
   | add (b : Behavior)              -- 加える（前に同じ名前の振る舞いがない）
   | remove (b : Behavior)           -- 除く（後に同じ名前の振る舞いがない）
-  | modify (old new : Behavior)     -- 変える（同じ名前の振る舞いの期待値か因子か引数の因子が変わる）
+  | modify (old new : Behavior)     -- 変える（同じ名前の振る舞いの前提か期待値か因子か引数の因子が変わる）
 
 /-- 外から見える変化。変化の前か後の振る舞いが、外から見える。 -/
 def Behavior.Change.Exposed : Behavior.Change → Prop
