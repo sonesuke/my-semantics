@@ -47,13 +47,13 @@ def Artifact.Spec.Move.useCase : Move where
   answers t := t = Artifact.Spec.Reader.Question.act
   style s := s.diction.Concrete
 
-/-- 因子と水準。結果を左右する因子と、それぞれがとる水準を、表で示す。 -/
+/-- 因子と水準。状態を形づくる因子と、それぞれがとる水準を、表で示す。 -/
 def Artifact.Spec.Move.factors : Move where
   name := "因子と水準"
   answers t := t = Artifact.Spec.Reader.Question.factors
   style s := s.format.Tabular
 
-/-- 期待値。水準の組み合わせごとの期待値を、表で示す。どの組み合わせにも期待値がある。 -/
+/-- 期待値。振る舞い（操作）ごとに、引数の状態と、期待値（意図された新たな状態）を、表で示す。どの状態にも期待値がある。 -/
 def Artifact.Spec.Move.expected : Move where
   name := "期待値"
   answers t := t = Artifact.Spec.Reader.Question.expected

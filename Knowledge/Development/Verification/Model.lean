@@ -68,10 +68,10 @@ theorem Argued.justification_none_of_justifications_nil {α : Type} {P : α → 
 
 /-! ## 検証 -/
 
-/-- 照合した。実装全体 `impl` を組み合わせ `c` で動かして観測した結果が、振る舞い `b` の期待値と同じ。
-検証が確かめるのは、組み合わせ一つずつの、この一致である。 -/
+/-- 照合した。実装全体 `impl` で、振る舞い `b` の操作を状態 `c` を引数にして動かし、観測した新たな状態が、期待値と同じ。
+検証が確かめるのは、引数の状態一つずつの、この一致である。 -/
 def Behavior.Matches (b : Behavior) (impl : List Implementation) (c : Factor.Case b.factors) : Prop :=
-  Implementation.observe impl b.factors c = b.expected c
+  Implementation.observe impl b.name b.factors c = b.expected c
 
 /-- 検証。差分 `d` の変更後の振る舞いの組み合わせごとに、観測が期待値と同じであることを、確かめたか、確かめない理由を持つ。
 要件は、検証が直接確かめる対象ではなく、確かめた振る舞いから論証したか、示さない理由を持つ。

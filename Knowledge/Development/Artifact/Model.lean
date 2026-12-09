@@ -109,25 +109,28 @@ inductive Other where
 
 /-! ## 観測される振る舞い
 
-期待される振る舞い（`Behavior`）は、因子・水準・期待値で書き、仕様の側にある。観測される振る舞いは、実装全体が決め、
-動かしたときに結果として現れる。二つを組み合わせごとに照合して、同じなら、実装全体が振る舞いを実現している。 -/
+期待される振る舞い（`Behavior`）は、引数の状態ごとに期待値（意図された新たな状態）を持ち、仕様の側にある。
+観測される振る舞いは、実装全体が決め、操作を動かしたときに返る新たな状態として現れる。二つを引数の状態ごとに照合して、
+同じなら、実装全体が振る舞いを実現している。 -/
 
-/-- 観測される振る舞い。実装全体 `impl` を、因子 `fs` の組み合わせ `c` で動かしたときの結果。
-実装全体が、組み合わせごとに決める。 -/
-noncomputable opaque Implementation.observe (impl : List Implementation) (fs : List Factor) (c : Factor.Case fs) : Outcome
+/-- 観測される振る舞い。実装全体 `impl` で、名前 `op` の操作を、因子 `fs` の状態 `c` を引数にして動かしたときに返る新たな状態。
+実装全体が、操作と引数の状態ごとに決める。中身は開かない（引数をそのまま返す値は、型が空でないことを示すためだけに置く）。 -/
+noncomputable opaque Implementation.observe : (impl : List Implementation) → (op : String) → (fs : List Factor) →
+    Factor.Case fs → Factor.Case fs :=
+  fun _ _ _ c => c
 
-/-- 実装全体が振る舞いを実現する。どの組み合わせでも、観測される振る舞いが期待値と同じ。 -/
+/-- 実装全体が振る舞いを実現する。どの状態を引数にしても、実装全体が返す新たな状態が、期待値と同じ。 -/
 def Behavior.RealizedBy (b : Behavior) (impl : List Implementation) : Prop :=
-  ∀ c, Implementation.observe impl b.factors c = b.expected c
+  ∀ c, Implementation.observe impl b.name b.factors c = b.expected c
 
-/-- 実現しているなら、どの組み合わせでも、観測は期待値と同じ。 -/
+/-- 実現しているなら、どの状態を引数にしても、観測は期待値と同じ。 -/
 theorem Behavior.RealizedBy.observe_eq {b : Behavior} {impl : List Implementation} (h : b.RealizedBy impl)
-    (c : Factor.Case b.factors) : Implementation.observe impl b.factors c = b.expected c :=
+    (c : Factor.Case b.factors) : Implementation.observe impl b.name b.factors c = b.expected c :=
   h c
 
-/-- 観測が期待値と違う組み合わせが一つでもあれば、実装全体は振る舞いを実現していない。 -/
+/-- 観測が期待値と違う引数の状態が一つでもあれば、実装全体は振る舞いを実現していない。 -/
 theorem Behavior.not_realizedBy_of_case {b : Behavior} {impl : List Implementation} (c : Factor.Case b.factors)
-    (hc : Implementation.observe impl b.factors c ≠ b.expected c) : ¬b.RealizedBy impl :=
+    (hc : Implementation.observe impl b.name b.factors c ≠ b.expected c) : ¬b.RealizedBy impl :=
   fun h => hc (h c)
 
 /-! ## 成果物 -/
@@ -246,7 +249,7 @@ def Artifact.code (a : Artifact) : List Implementation :=
 観測される振る舞いとの照合で決まる。 -/
 
 /-- ユースケースが実現されている。要求 `n` のユースケースの期待される振る舞いを、成果物 `a` の実装全体が実現している
-（どの組み合わせでも、観測が期待値と同じ）。 -/
+（どの状態を引数にしても、観測が期待値と同じ）。 -/
 def Need.UseCaseRealizedIn (n : Need) (a : Artifact) : Prop :=
   n.behavior.RealizedBy a.code
 
