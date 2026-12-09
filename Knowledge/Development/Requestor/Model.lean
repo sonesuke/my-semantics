@@ -9,6 +9,8 @@ Requestor は、Issue の書き手。PR の書き手が開発者で、読者が�
 
 namespace Knowledge.Development
 
+open Knowledge.Documentation (Content)
+
 /-! ## 流れ
 
 Issue の構造の健全さや振り返りを確かめるのは、プロジェクトマネージャー（`ProjectManager`）である。
@@ -36,7 +38,8 @@ theorem Repository.not_ready_cases (s : Repository) {i : Issue} (ho : s.OpenIssu
 
 /-! ## 手当て
 
-作業可能でない Issue への手当て。どれも Issue の書き換えか、Issue を足すことで、実装や PR には手を入れない。 -/
+作業可能でない Issue への手当てと、本文が Issue を表さない Issue への手当て。どれも Issue の書き換えか、Issue を足すことか、
+Issue の本文の書き直しで、実装や PR には手を入れない。 -/
 
 /-- 手当て。 -/
 inductive Requestor.Remedy where
@@ -44,6 +47,7 @@ inductive Requestor.Remedy where
   | refine (i : Issue) (cr : Artifact.ChangeRequest)     -- 詰める：詰め終わっていない Issue の変更要件を詰める
   | prerequisite (j : Issue)                             -- 前提の Issue を立てる：誰も提案していない前提を提案する
   | rewrite (i j : Issue)                                -- そのほかの書き換え（親から要件を外すなど）
+  | describe (i : Issue) (c : Content)                   -- 本文を書き直す：本文を Issue に合わせる（書き換えたり足したりした Issue を含む）
 
 /-- 手当てを当てたリポジトリ。分解では、子の Issue も足す。 -/
 noncomputable def Repository.remedy (s : Repository) : Requestor.Remedy → Repository
@@ -51,6 +55,7 @@ noncomputable def Repository.remedy (s : Repository) : Requestor.Remedy → Repo
   | .refine i cr => s.rewrite i ⟨{ i.taskPlan with task := { i.task with kind := .change cr } }⟩
   | .prerequisite j => s.addIssue j
   | .rewrite i j => s.rewrite i j
+  | .describe i c => s.describe i c
 
 /-- 手当てを、順に当てたリポジトリ。 -/
 noncomputable def Repository.remedyAll (s : Repository) : List Requestor.Remedy → Repository
@@ -75,7 +80,7 @@ def Requestor.Keeps (rq : Requestor) (s : Repository) : Prop :=
   s.Flowing ∧ ∀ i, s.Ready i → rq.kicked s i
 
 /-- 手当てを求められたら、直す。リポジトリが一歩変わり、プロジェクトマネージャー `pm` に手当てを求められたら、
-手当て（分解する・詰める・前提の Issue を立てる・書き換える）だけで、Requestor が受け持つ決まりをどれも満たし、
+手当て（分解する・詰める・前提の Issue を立てる・書き換える・本文を書き直す）だけで、Requestor が受け持つ決まりをどれも満たし、
 務めを果たしている状態に戻す。取りかかれる Issue がなくなれば、手当てで作り出す。 -/
 def Requestor.Responds (rq : Requestor) (pm : ProjectManager) : Prop :=
   ∀ s t, Repository.Step s t → pm.asked t .requestor →

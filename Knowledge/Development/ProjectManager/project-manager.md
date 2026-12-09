@@ -17,9 +17,9 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 `Model.lean` に、次の順で置いている。
 
-- リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.Step`
-- 見張る決まり：`Repository.Healthy`・`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`Repository.Retrospected`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.rehomed`・`ProjectManager.Norm.retrospected`・`ProjectManager.Norm.conforms`・`ProjectManager.Norm.ciPassed`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`ProjectManager.Norm.base`
-- プロジェクトマネージャー：`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.Watches.asks_requestor_of_unhealthy`・`ProjectManager.Watches.asks_developer_of_not_conforms`・`ProjectManager.Watches.asks_approver_of_ci_not_passed`・`ProjectManager.Watches.asks_approver_of_unsound`・`ProjectManager.Watches.asks_requestor_of_no_refactoring`・`ProjectManager.Watches.asks_requestor_of_cheaper_resplit`
+- リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`
+- 見張る決まり：`Repository.Healthy`・`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`Repository.Retrospected`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.rehomed`・`ProjectManager.Norm.retrospected`・`ProjectManager.Norm.conforms`・`ProjectManager.Norm.ciPassed`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`ProjectManager.Norm.pullRequestDescribes`・`ProjectManager.Norm.issueDescribes`・`ProjectManager.Norm.base`
+- プロジェクトマネージャー：`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.Watches.asks_requestor_of_unhealthy`・`ProjectManager.Watches.asks_developer_of_not_conforms`・`ProjectManager.Watches.asks_approver_of_ci_not_passed`・`ProjectManager.Watches.asks_approver_of_unsound`・`ProjectManager.Watches.asks_requestor_of_no_refactoring`・`ProjectManager.Watches.asks_requestor_of_cheaper_resplit`・`ProjectManager.Watches.asks_approver_of_no_estimate`・`ProjectManager.Watches.asks_requestor_of_no_zone`
 - ルールの導入：`ProjectManager.introduce`・`ProjectManager.introduce_norms`・`Rule.Basis.InSpec`・`ProjectManager.RuleIssue`
 
 ## 見張る決まりと受け持ち
@@ -34,11 +34,15 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 | 承認された PR の逸脱の理由は、どれも妥当である（`Justification.Sound`） | 承認者 |
 | エントロピー（`Artifact.entropy`）がある区域の変更の Issue は、先にリファクタリングを待つか、置かない理由を持つ | Requestor |
 | 見込みを外れた子の PR を持つ、済んでいない親 Issue には、割り方の費用が真に小さくなる割り直しがない | Requestor |
+| 承認されたいつもの PR の文書は、どれもその PR を表す（`PullRequest.Describes`） | 承認者 |
+| 開いている leaf の Issue の本文は、どれもその Issue を表す（`Issue.Leaf.Describes`、区域を含む） | Requestor |
 
 - 決まりは、設計ルール（ソースが従う決まり）と区別して、リポジトリの決まりと呼ぶ。
+- PR の文書は、承認者が一つずつ読んで確かめる。それでも見積もりのない文書が承認され続けたので、流れ全体でも見張る。見積もりの値が妥当かは問わず、承認者がその場で判断する。親の PR・破棄の PR の文書は、まだ見張らない。
 - 逸脱が理由を持つこと（`Admits`）は承認の前に問う。理由が妥当かは承認者がその場で判定するだけなので、プロジェクトマネージャーが取り込まれたあとにも問う。
-- プロジェクトマネージャーは、決まりが破れていても自分では直さず、受け持ちに手当てを求める。Requestor は、求められたら手当て（分解する・詰める・前提の Issue を立てる・書き換える）で Issue を直す（`Requestor.Responds`）。
+- プロジェクトマネージャーは、決まりが破れていても自分では直さず、受け持ちに手当てを求める。Requestor は、求められたら手当て（分解する・詰める・前提の Issue を立てる・書き換える・本文を書き直す）で Issue を直す（`Requestor.Responds`）。
 - 取り込みを事前に止めるのは承認者の仕事で、プロジェクトマネージャーは事後に見つけて手当てを求める。
+- Issue の書き換え（`Repository.rewrite`）と Issue を足すこと（`Repository.addIssue`）は、本文を変えない。書き換えたあとや足したあとに本文が合わなければ、プロジェクトマネージャーが事後に見つけ、Requestor が本文を書き直す（`Repository.describe`）。本文の書き直しは Issue を変えないので、確かめる時点（`Repository.Step`）にしない。
 
 ## リファクタリングのタイミング
 

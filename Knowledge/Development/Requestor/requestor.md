@@ -42,6 +42,8 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 | Blocked で、前提を別の Issue が提案している | 待つ。その Issue をキックする |
 | 子を持つ | 子をキックする |
 
+- 本文が Issue を表さない（区域を述べないなど）と手当てを求められたら、本文を書き直す（`Remedy.describe`）。分解した子や前提の Issue のように足した Issue の本文も、これで合わせる。書き換えや Issue を足すことは、本文を変えないためである。
+
 ## 割り直し
 
 割り方が下手な親 Issue には、割り直す（`Requestor.Resplits`）。新しい手当ては作らず、分解の手当て（`Remedy.split`）を、すでに子を持ち、済んでいない親 Issue に当てる。子を書き換えた計画は、親の要件を保ち、健全で、済んだ子を残し、[割り方](../Split/split.md)の費用を大きくしない（`Task.Plan.Resplit`）。元の構造が健全で、足す子のうち親になるものが健全なら、割り直したあとも Issue の構造は健全である（`Repository.healthy_remedy_resplit`）。
