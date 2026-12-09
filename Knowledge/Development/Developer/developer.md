@@ -27,5 +27,5 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 - ソースを読む費用は、ソースを[ブロックの木](../../InformationArchitecture/Block/block.md)としてたどる費用で、開発者の[頭の中のモデル](../../Documentation/Reader/MentalModel/mental-model.md)（どのルールを知っているか）で変わる。
 - 費用はどれも程度の段にあり（`NoWorse`、[規則の強さ](../../Discipline/discipline.md)）、比べるだけで線を引かない。
-- 開発者は、自動の証拠で確かめられない振る舞いを人として確かめ、逸脱の理由を書いて読む。その費用の物差しも `Developer` に置き、Issue の[割り方](../Split/split.md)の費用を見込むのに使う。
+- 開発者は、自動の証拠で確かめられない振る舞いと、加えた外から見える振る舞いを人として確かめ（[検証](../Verification/verification.md)の `Verification.trusted`）、逸脱の理由を書いて読む。その費用の物差しも `Developer` に置き、Issue の[割り方](../Split/split.md)の費用（`Task.checkCost`・`Task.exposedCheckCost`）を見込むのに使う。
 - この費用を使うのは、承認の費用と ROI（[PR](../PullRequest/pull-request.md)）、既定路線と見積もり（[既定路線と逸脱](../Deviation/deviation.md)）、費用を下げる活動（[リファクタリング](../Refactoring/refactoring.md)）である。
