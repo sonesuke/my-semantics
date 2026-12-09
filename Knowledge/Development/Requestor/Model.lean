@@ -127,7 +127,7 @@ def Requestor.Responds (rq : Requestor) (pm : ProjectManager) : Prop :=
 すでに子を持ち、済んでいない親 Issue に当てたものとして読む。子を書き換えるだけで、親の要件は変えない。 -/
 
 /-- 割り直す。`i` はリポジトリ `s` の、子を持ち済んでいない親 Issue で、子を `cs` に書き換えた計画が、
-今の成果物で `i` の計画の割り直し（`Task.Plan.Resplit`）である。親の要件を保ち、健全で、済んだ子を残し、割り方の費用を大きくしない。 -/
+今の成果物で `i` の計画の割り直し（`Task.Plan.Resplit`）である。親の要件を保ち、健全で、済んだ子を残し、取り返しのつかなさと割り方の費用を辞書式に悪くしない。 -/
 def Requestor.Resplits (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context) (s : Repository)
     (i : Issue) (cs : List Issue) : Prop :=
   i ∈ s.issues ∧ i.children ≠ [] ∧ ¬i.DoneAt s.artifact s.RefactoringMerged ∧
@@ -514,26 +514,24 @@ theorem Repository.healthy_remedy_replace {s : Repository} {P : Issue} {q q' : T
     · simp only [hxq, ite_false] at hkc hkd ⊢
       exact hc _ hxP hkc hkd
 
-/-- 同じ親の中で、区域が重なる並行な子の一方に前提を足して待たせる手当ては、割り直し（`Requestor.Resplits`）で、割り方の費用は真に下がる
-（`Task.Plan.splitCost_replace_after_lt`）。くり返せば、費用が下がり続けるので、いつか止まる。 -/
-theorem Requestor.resplits_replace_after {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
-    {s : Repository} {P : Issue} {p q : Task.Plan} {r : Requirement} (hP : P ∈ s.issues) (hne : P.children ≠ [])
-    (hd : ¬P.DoneAt s.artifact s.RefactoringMerged)
+/-- 同じ親の中で、区域が重なる並行な子の一方に前提を足して待たせる手当ては、区域が重なる開いた Issue を待たせる決まり
+（`Repository.OverlapOrdered`、条件の段）を取り戻す分解の手当てで、同じ親の健全な割り方（`Task.Plan.SplitRival`）に書き換え、
+済んだ子を残し、割り方の費用は真に下がる（`Task.Plan.splitCost_replace_after_lt`）。待たせた子は先の子の上に積まれるので、
+中の巻き込み（`Task.Plan.innerReach`）は増えうる。条件の段の規則を取り戻す手当ては、程度で比べる割り直し（`Task.Plan.Resplit`）より先に立つので、
+割り直しの規則（取り返しのつかなさを増やさない）には縛られない。 -/
+theorem Requestor.splits_replace_after {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    {s : Repository} {P : Issue} {p q : Task.Plan} {r : Requirement}
     (hh : (P.taskPlan.replace q (q.after r)).HealthyAt s.artifact (fun x => s.RefactoringMerged ⟨x⟩))
     (hqd : ¬q.DoneAt s.artifact (fun x => s.RefactoringMerged ⟨x⟩))
     (hs : List.Sublist [p, q] P.taskPlan.children ∨ List.Sublist [q, p] P.taskPlan.children)
     (hc : P.taskPlan.Conflicts p q) (hrp : r ∈ p.requirements) (hqr : ¬q.task.Refactoring) (hjus : 0 < c.justify) :
-    Requestor.Resplits c automated upper s P ((P.taskPlan.replace q (q.after r)).children.map Issue.mk) ∧
+    P.taskPlan.SplitRival s.artifact (fun x => s.RefactoringMerged ⟨x⟩) (P.taskPlan.replace q (q.after r)) ∧
+      (∀ x ∈ P.taskPlan.children, x.DoneAt s.artifact (fun x => s.RefactoringMerged ⟨x⟩) →
+        x ∈ (P.taskPlan.replace q (q.after r)).children) ∧
       (P.taskPlan.replace q (q.after r)).splitCost c automated upper s.artifact <
-        P.taskPlan.splitCost c automated upper s.artifact := by
-  have hlt := Task.Plan.splitCost_replace_after_lt c automated upper s.artifact hs hc hrp hqr hjus
-  have heq : ({ P.taskPlan with
-      children := ((P.taskPlan.replace q (q.after r)).children.map Issue.mk).map Issue.taskPlan } : Task.Plan) =
-      P.taskPlan.replace q (q.after r) := by
-    simp [List.map_map, Function.comp_def, Task.Plan.replace]
-  refine ⟨⟨hP, hne, hd, ?_⟩, hlt⟩
-  rw [heq]
-  exact Task.Plan.resplit_replace hh hqd (Nat.le_of_lt hlt)
+        P.taskPlan.splitCost c automated upper s.artifact :=
+  ⟨⟨rfl, hh⟩, Task.Plan.replace_done_mem hqd,
+    Task.Plan.splitCost_replace_after_lt c automated upper s.artifact hs hc hrp hqr hjus⟩
 
 /-! ### 根どうしで待たせる -/
 

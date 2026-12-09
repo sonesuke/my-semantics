@@ -9,11 +9,23 @@ namespace Knowledge.Development
 open Knowledge.Discipline (Admits NoWorse Accepts)
 open Knowledge.Documentation (Content)
 
+/-- デプロイの記録。幹のどの時点（出来事の数）の断面を外に出したかと、外に出した断面を持つ。
+断面を幹から求めず記録に持つのは、外に出したものが、あとで幹がどうなっても変わらない、外の事実だからである。
+幹の時点の断面と一致することは、決まり（`Repository.DeployedFromMain`）で求める。分かれ元の時点の成果物を持つ `Branch.start` と同じ形。
+外に出す範囲も持つ。範囲は入れ子の輪で、範囲 `k` のデプロイは、いちばん狭い輪 `0` から輪 `k` までの利用者に断面を出す。
+段階的な公開も機能フラグも、狭い輪にだけ出すことと読み、フラグの実装は持たない。範囲の最大（全体）と環境の種類は、まだ持たない。 -/
+structure Repository.Deployment where
+  point : Nat         -- 外に出した幹の時点（幹の履歴の、先頭からの出来事の数）
+  artifact : Artifact -- 外に出した断面
+  scope : Nat         -- 外に出す範囲（大きいほど広い。0 がいちばん狭い）
+
 /-- リポジトリ状態。幹（main）と、幹でないブランチと、作られ閉じられていないすべての Issue と、作られたすべての PR と、承認の記録を持つ。
 今の成果物も、Issue と PR の状態も持たず、履歴と承認から求める。状態を別に持つと、履歴と食い違い得るため。
 Issue の本文と PR の文書の内容も持つ。文書の決まり（`Issue.Leaf.Describes`・`PullRequest.Describes`）を、
 リポジトリの状態についての決まりとして書けるようにするため。内容は関数で持ち、どの Issue にも、どの PR にも、内容が一つだけある。PR の内容を承認された PR に限らないのは、
-承認と内容を一つの型に結びつけると、ほかのフィールドと形がそろわないため。持つのは今の内容だけで、書き換えの履歴とコメントは持たない。 -/
+承認と内容を一つの型に結びつけると、ほかのフィールドと形がそろわないため。持つのは今の内容だけで、書き換えの履歴とコメントは持たない。
+デプロイの記録も持つ。デプロイは、ブランチの出来事ではない。ブランチの成果物を変えず、幹は PR のマージ以外を持たない（`Branch.Protected`）ため。
+リポジトリから外へ向かう出来事なので、リポジトリが持つ。 -/
 structure Repository where
   main : Branch                              -- 幹
   branches : List Branch                     -- 幹でないブランチ
@@ -23,6 +35,7 @@ structure Repository where
   parentBranches : List (Issue × String)     -- 親 Issue と親のブランチの対応（親の PR より前から持つ）
   issueContent : Issue → Content             -- Issue の本文の今の内容
   pullRequestContent : AnyPullRequest → Content  -- PR の文書の今の内容（承認された PR の分も含む）
+  deployments : List Repository.Deployment   -- デプロイの記録（古い順）
 
 /-- 名前でブランチを引く。幹も含める。 -/
 def Repository.branch? (s : Repository) (name : String) : Option Branch :=
@@ -48,6 +61,11 @@ def Repository.modify (s : Repository) (name : String) (f : Branch → Branch) :
     (s.modify name f).pullRequestContent = s.pullRequestContent := by
   unfold Repository.modify; split <;> rfl
 
+/-- ブランチを変えても、デプロイの記録は変わらない。 -/
+@[simp] theorem Repository.deployments_modify (s : Repository) (name : String) (f : Branch → Branch) :
+    (s.modify name f).deployments = s.deployments := by
+  unfold Repository.modify; split <;> rfl
+
 /-! ## 決まり -/
 
 /-- 分かれ元から分かれている。幹でないブランチは、分かれ元のブランチがあり、その時点の成果物から分かれた。 -/
@@ -58,6 +76,11 @@ def Repository.Forked (s : Repository) (b : Branch) : Prop :=
 /-- PR の作った時点の成果物は、入れ先のその時点の成果物である。 -/
 def Repository.Based (s : Repository) (p : PullRequest) : Prop :=
   ∃ tb, s.branch? p.target = some tb ∧ p.point ≤ tb.history.length ∧ p.base = tb.artifactAt p.point
+
+/-- デプロイは幹から出す。どのデプロイの記録も、幹のある時点を指し、外に出した断面はその時点の幹の成果物である。
+環境の種類を持たないので、外は一つで、幹以外のブランチから外に出すことはない。 -/
+def Repository.DeployedFromMain (s : Repository) : Prop :=
+  ∀ d ∈ s.deployments, d.point ≤ s.main.history.length ∧ d.artifact = s.main.artifactAt d.point
 
 /-! ### 親の PR の出し元
 
@@ -133,14 +156,16 @@ def Repository.Paired (s : Repository) : Prop :=
 
 /-- 決まりに従う。幹は main 一つで、どのブランチも決まりに従い、分かれ元から分かれている。
 いつもの PR は、入れ先のその時点の成果物から作られている。親の PR は、名前で引いた出し元のブランチに合っている。
-親 Issue と親のブランチは一つずつ対応し、親の PR は、応える親 Issue に対応するブランチを出し元とする。 -/
+親 Issue と親のブランチは一つずつ対応し、親の PR は、応える親 Issue に対応するブランチを出し元とする。
+デプロイは幹から出す。 -/
 def Repository.WellFormed : Repository → Prop :=
   Accepts fun s =>
     s.main.role = .trunk ∧ s.main.WellFormed ∧
       (∀ b ∈ s.branches, b.role ≠ .trunk ∧ b.WellFormed ∧ s.Forked b) ∧
       (∀ p, .leaf p ∈ s.pullRequests → s.Based p) ∧
       (∀ pp, .parent pp ∈ s.pullRequests → s.Sourced pp) ∧
-      s.Paired ∧ ∀ pp, .parent pp ∈ s.pullRequests → s.ParentBranch pp.issue pp.source
+      s.Paired ∧ (∀ pp, .parent pp ∈ s.pullRequests → s.ParentBranch pp.issue pp.source) ∧
+      s.DeployedFromMain
 
 /-! ## ブランチの逸脱
 
@@ -249,6 +274,12 @@ def Repository.execute (s : Repository) (a : AnyPullRequest.Approved) : Reposito
 /-- 承認を実行しても、PR の文書の内容は変わらない。承認された PR の内容は、承認の前に書いたものが残る。 -/
 @[simp] theorem Repository.pullRequestContent_execute (s : Repository) (a : AnyPullRequest.Approved) :
     (s.execute a).pullRequestContent = s.pullRequestContent := by
+  unfold Repository.execute
+  cases s.incoming? a <;> simp
+
+/-- 承認を実行しても、デプロイの記録は変わらない。取り込みは、外に出すことではない。 -/
+@[simp] theorem Repository.deployments_execute (s : Repository) (a : AnyPullRequest.Approved) :
+    (s.execute a).deployments = s.deployments := by
   unfold Repository.execute
   cases s.incoming? a <;> simp
 

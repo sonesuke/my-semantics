@@ -6,6 +6,7 @@ tags: [development, project-manager, process]
 sources:
   - resource: ./Model.lean
   - resource: ../Split/Model.lean
+  - resource: ../Repository/Deploy.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ---
 
@@ -17,7 +18,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 `Model.lean` に、次の順で置いている。見張る決まりは、決まりの名前の順に一行ずつ並べ、括弧に受け持ちを書く。手当てを求める定理は、`ProjectManager` のあとに同じ順で置き、その決まりの行に書く。決まりを足すときは、名前で決まる場所に行を足す。
 
-- リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`
+- リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`（デプロイ `Repository.deploy` を含む）
 - 見張る決まりの型：`ProjectManager.Owner`・`ProjectManager.Norm`
 - 見張る決まり：
   - CI が通っていた（承認者）：`ProjectManager.Norm.ciPassed`・`ProjectManager.Watches.asks_approver_of_ci_not_passed`
@@ -26,11 +27,12 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
   - leaf の Issue の本文が Issue を表す（Requestor）：`ProjectManager.Norm.issueDescribes`・`ProjectManager.Watches.asks_requestor_of_no_zone`
   - 区域が重なる開いた Issue は、どちらかがもう一方を待つ（Requestor）：`Issue.Descends`・`Repository.IsRoot`・`Repository.Root`・`Repository.RootPrecedes`・`Repository.RootOrdered`・`Repository.WaitsFor`・`Repository.OverlapOrdered`・`ProjectManager.Norm.overlapOrdered`・`ProjectManager.Watches.asks_requestor_of_overlap`
   - いつもの PR の文書が PR を表す（承認者）：`ProjectManager.Norm.pullRequestDescribes`・`ProjectManager.Watches.asks_approver_of_no_estimate`
-  - 見込みが外れたら割り方を見直している（Requestor）：`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`ProjectManager.Watches.asks_requestor_of_cheaper_resplit`
+  - 見込みが外れたら割り方を見直している（Requestor）：`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`ProjectManager.Watches.asks_requestor_of_better_resplit`
   - 先にリファクタリングを置いている（Requestor）：`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`ProjectManager.Watches.asks_requestor_of_no_refactoring`
   - 引き受けなかった要件に行き先がある（Requestor）：`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`ProjectManager.Norm.rehomed`
   - 親のブランチは振り返っている（Requestor）：`Repository.Retrospected`・`ProjectManager.Norm.retrospected`
   - 逸脱の理由が妥当（承認者）：`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`ProjectManager.Watches.asks_approver_of_unsound`
+  - 範囲を絞って出している（開発者）：`ProjectManager.Norm.staged`・`ProjectManager.Watches.asks_developer_of_unstaged`
 - 少なくとも見張る決まり：`ProjectManager.Norm.base`
 - プロジェクトマネージャー：`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`
 - ルールの導入：`ProjectManager.introduce`・`ProjectManager.introduce_norms`・`Rule.Basis.InSpec`・`ProjectManager.RuleIssue`
@@ -44,6 +46,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 - プロジェクトマネージャーは、決まりが破れていても自分では直さず、受け持ちに手当てを求める。Requestor は、求められたら手当て（分解する・詰める・前提の Issue を立てる・書き換える・本文を書き直す）で Issue を直す（`Requestor.Responds`）。
 - 取り込みを事前に止めるのは承認者の仕事で、プロジェクトマネージャーは事後に見つけて手当てを求める。
 - Issue の書き換え（`Repository.rewrite`）と Issue を足すこと（`Repository.addIssue`）は、本文を変えない。書き換えたあとや足したあとに本文が合わなければ、プロジェクトマネージャーが事後に見つけ、Requestor が本文を書き直す（`Repository.describe`）。本文の書き直しは Issue を変えないので、確かめる時点（`Repository.Step`）にしない。
+- デプロイは確かめる時点（`Repository.Step`）にする。範囲を絞って出したか（`Repository.Staged`、[リポジトリ](../Repository/repository.md)）は、デプロイでだけ破れるためである。デプロイする役割はモデルにないので、変更を絞れる形で作り出し、外に出す開発者が受け持つ。
 
 ## リファクタリングのタイミング
 
@@ -53,11 +56,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 ## 見込みが外れたときの割り直し
 
-[割り方](../Split/split.md)の費用は、割る時点の見込みである。やってみて初めて分かることもあり、それを逸脱として正直に出すのは健全である。大事なのは、子の PR で分かったこと（`PullRequest.Unforeseen`）を、まだ開いている兄弟の割り方に返すことである。そこで、見込みを外れた子の PR を持つ親 Issue は、今の断面で割り方を見直し、もっと安い割り直し（`Task.Plan.Resplit`）がない状態にする。
+[割り方](../Split/split.md)の費用は、割る時点の見込みである。やってみて初めて分かることもあり、それを逸脱として正直に出すのは健全である。大事なのは、子の PR で分かったこと（`PullRequest.Unforeseen`）を、まだ開いている兄弟の割り方に返すことである。そこで、見込みを外れた子の PR を持つ親 Issue は、今の断面で割り方を見直し、辞書式に真に良い割り直し（`Task.Plan.Resplit`）がない状態にする。比べ方は[割り方](../Split/split.md)と同じく、外の巻き込み、中の巻き込み、人が払う費用の順である（`Task.Plan.SplitNoWorse`）。人が払う費用が下がらなくても、取り返しのつかなさを下げる割り直しが残っていれば、見直していない。重みをつけて足さないので、前の段を真に下げる割り直しは、後の段が上がっても、真に良い。
 
-比べる相手は、同じ親のどの健全な割り方でもなく、済んだ子を残す割り直しに限る。済んだ子は取り消せないので、それを捨てる割り方の費用には届かないことがあり、決まりを満たせなくなるためである。最も安い割り直しを当てれば、いつも満たせる（`Task.Plan.exists_resplit_least`）。
+比べる相手は、同じ親のどの健全な割り方でもなく、済んだ子を残す割り直しに限る。済んだ子は取り消せないので、それを捨てる割り方には届かないことがあり、決まりを満たせなくなるためである。辞書式に最小の割り直しを当てれば、いつも満たせる（`Task.Plan.exists_resplit_best`）。
 
-割り方の費用を測るため、プロジェクトマネージャーは、開発者たちの物差しのほかに、自動の証拠と要求の言葉を持つ。
+割り方を比べるため、プロジェクトマネージャーは、開発者たちの物差しのほかに、自動の証拠と要求の言葉を持つ。
 
 ## 区域が重なる Issue
 

@@ -1,11 +1,12 @@
 ---
 type: concept
 title: リポジトリ
-description: ブランチの集まり。main も幹というブランチで、どのブランチも役割・分かれ元・出来事の履歴を持ち、Issue に依存しない。ブランチへ入れるのも閉じるのも、PR の承認による。今の成果物も、Issue と PR の状態も、履歴と承認から求める。
-tags: [development, repository, branch]
+description: ブランチの集まり。main も幹というブランチで、どのブランチも役割・分かれ元・出来事の履歴を持ち、Issue に依存しない。ブランチへ入れるのも閉じるのも、PR の承認による。今の成果物も、Issue と PR の状態も、履歴と承認から求める。デプロイは、取り込みとは別に幹の断面を外に出す、戻せない出来事で、外から見える振る舞いの変更は、狭い範囲で出してから広げる。
+tags: [development, repository, branch, deploy]
 sources:
   - resource: ./Branch.lean
   - resource: ./Model.lean
+  - resource: ./Deploy.lean
   - resource: ../Deviation/Model.lean
   - resource: ../PullRequest/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
@@ -13,7 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 # リポジトリ
 
-リポジトリ（`Repository`）は、幹（main）と、幹でないブランチを持つ。作られ閉じられていないすべての Issue、作られたすべての PR、PR の承認の記録、親 Issue と親のブランチの対応、Issue の本文と PR の文書の今の内容も持つ。今の成果物も、Issue と PR の状態も、フィールドとしては持たず、main の履歴と承認の記録から求める。状態を別に持つと、履歴と食い違い得るためである。
+リポジトリ（`Repository`）は、幹（main）と、幹でないブランチを持つ。作られ閉じられていないすべての Issue、作られたすべての PR、PR の承認の記録、親 Issue と親のブランチの対応、Issue の本文と PR の文書の今の内容、デプロイの記録も持つ。今の成果物も、Issue と PR の状態も、フィールドとしては持たず、main の履歴と承認の記録から求める。状態を別に持つと、履歴と食い違い得るためである。
 
 ## Lean で読むもの
 
@@ -22,13 +23,20 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
   - 衝突の解消：`Branch.resolutions`・`Branch.ResolutionsSound`
   - ブランチの決まり：`Branch.Rooted`・`Branch.ClosedLast`・`Branch.Protected`・`Branch.WellFormed`
 - `Model.lean`（リポジトリ）
+  - デプロイの記録：`Repository.Deployment`・`Repository.deployments_modify`・`Repository.deployments_execute`
   - 文書の内容：`Repository.issueContent_modify`・`Repository.pullRequestContent_modify`・`Repository.issueContent_execute`・`Repository.pullRequestContent_execute`
-  - 決まり：`Repository.Forked`・`Repository.Based`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`
+  - 決まり：`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`
   - ブランチの逸脱：`Repository.Carries`・`Repository.carries_offParent_of_unpaired`・`Repository.not_carries_offParent`・`Repository.not_carries_offParent_of_parentless`・`Repository.Justified`・`Repository.BranchJustified`
   - 承認の実行と PR の一生：`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`
   - main から求めるもの：`Repository.artifact`・`Repository.Consistent`・`Repository.Resolved`・`Repository.OpenIssue`
   - Task のマージの記録：`Repository.RefactoringMerged`
   - 費用：`Repository.cost_le_default`
+- `Deploy.lean`（デプロイ）
+  - デプロイ：`Repository.deploy`
+  - 取り込みとの関係：`Repository.main_deploy`・`Repository.branches_deploy`・`Repository.issues_deploy`・`Repository.pullRequests_deploy`・`Repository.approvals_deploy`・`Repository.artifact_deploy`・`Repository.resolved_deploy_iff`・`Repository.deployedFromMain_deploy`
+  - 外に出したこと：`Repository.Live`・`Repository.Exposed`・`Repository.Live.exposed`・`Repository.live_deploy_iff`・`Repository.exposed_deploy_of_mem`・`Repository.Exposed.deploy`・`Repository.exposed_execute_iff`・`Repository.exposed_rollback`
+  - 外に出す範囲：`Repository.Deployment.LiveAt`・`Repository.Deployment.LiveAt.exists_mem`・`Repository.LiveAt`・`Repository.live_iff_liveAt_zero`・`Repository.ExposedAt`・`Repository.exposed_iff_exposedAt_zero`・`Repository.ExposedAt.mono`・`Repository.LiveAt.exposedAt`・`Repository.ExposedAt.deploy`・`Repository.exposedAt_execute_iff`・`Repository.exposedAt_deploy_iff`・`Repository.liveAt_deploy_of_le`・`Repository.liveAt_deploy_of_lt`・`Repository.scoped_rollback`
+  - 範囲を絞って出す決まり：`Repository.Deployment.TriedNarrower`・`Repository.Deployment.Staged`・`Repository.Staged`・`Repository.Deployment.Staged.snoc`・`Repository.staged_execute_iff`・`Repository.Staged.deploy_narrowest`・`Repository.Staged.widen`・`Repository.Staged.first_narrowest`
 
 ## ブランチの役割の使い分け
 
@@ -62,6 +70,38 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | --- | --- | --- |
 | 取り込み | 中身をマージする | 上への取り込みを積む。短命のブランチなら閉じる |
 | 破棄 | 変わらない | 閉じる |
+
+## 取り込みとデプロイ
+
+| 出来事 | 変えるもの | 戻せるか |
+| --- | --- | --- |
+| 取り込み（承認の実行） | ブランチと承認の記録。デプロイの記録は変えない | 戻せる。戻す変更を PR で入れる |
+| デプロイ | デプロイの記録だけ。ブランチ・Issue・PR・承認は変えない | 戻せない。戻した断面を出し直しても、外に出したことは残る |
+
+例：振る舞い「送る」を足した PR を取り込み、デプロイした。不具合が見つかり、「送る」を消す PR を取り込み、もう一度デプロイした。外に出ているもの（`Repository.Live`）から「送る」は消えるが、外に出したことがあるもの（`Repository.Exposed`）には残る。その間に送られたものは、利用者の側に残っているためである（`Repository.exposed_rollback`）。
+
+## 範囲を絞って出す
+
+外の巻き込みはなくせないので、量を絞る。デプロイは外に出す範囲を持つ。範囲は入れ子の輪で、広い範囲に出せば、それより狭い輪にも出る。段階的な公開も機能フラグも、狭い輪にだけ出すことと読む。
+
+| 段 | デプロイ | 輪 0 に出ている | 輪 1 に出ている |
+| --- | --- | --- | --- |
+| 1 | 「送る」を足した断面を、範囲 0 に出す | 送る | （前の断面） |
+| 2 | 同じ断面を、範囲 1 に出す | 送る | 送る |
+
+段 1 で不具合が見つかれば、「送る」のない断面を範囲 0 に出し直す。「送る」は輪 1 に出たことがないので、どの輪にも出ていない状態に戻る（`Repository.scoped_rollback`）。それでも、輪 0 に出したことは残る。巻き込んだのは、輪 0 の利用者だけである。
+
+段 2 のように、広い輪で外から見える振る舞いの有無を変えるのは、その輪の最後のデプロイより後に、狭い輪で同じものを出してからにする（`Repository.Staged`）。そうすると、外から見える振る舞いは、初めて外に出すとき、いちばん狭い輪に出る（`Repository.Staged.first_narrowest`）。いちばん狭い輪には、いつでも出せる（`Repository.Staged.deploy_narrowest`）。
+
+決まりが求めるのは、狭い輪で出したことまでである。狭い輪で確かめた結果（問題がなかったか）は持たない。結果を判断するのは人である。
+
+デプロイは、リポジトリが変わる一歩（`Repository.Step`）で、[プロジェクトマネージャー](../ProjectManager/project-manager.md)がこの決まりを見張る。デプロイは取り返しのつかなさが起きる地点そのもので、この決まりはデプロイでだけ破れるためである。
+
+## まだ決めていないこと
+
+- 範囲の最大（すべての利用者）と、環境の種類（ステージングなど）。今は範囲を入れ子の輪として持つだけで、どの輪がすべての利用者かを持たない。
+- デプロイする役割をモデルに持つか。今はデプロイする役割がなく、範囲を絞って出す決まりは開発者が受け持つ。
+- デプロイは戻せないので、プロジェクトマネージャーが事後に見つけて手当てを求めても、外に出たものは戻らない。取り込みを事前に止めるのが承認者であるように、戻せない出来事を事前に止める役割が要るか。
 
 ## ほかとのつながり
 

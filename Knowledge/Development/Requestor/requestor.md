@@ -6,7 +6,7 @@ tags: [development, requestor, issue]
 sources:
   - resource: ./Model.lean
   - resource: ../Split/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 ---
 
 # Requestor
@@ -21,7 +21,7 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 - 手当てと務め：`Requestor.Remedy`・`Repository.remedy`・`Repository.remedyAll`・`Requestor.split_not_leaf`・`Requestor`・`Requestor.Keeps`・`Requestor.Responds`
 - 割り直し：`Requestor.Resplits`・`Repository.resolved_with_issues`・`Repository.healthy_remedy_split`・`Repository.healthy_remedy_resplit`
 - 割り直しで閉じるもの：`Repository.Detached`・`Repository.Wanted`・`Repository.splitUnclosed`・`Repository.Orphaned`・`Repository.close`・`Repository.splitUnclosed_eq`・`Repository.remedy_split_eq`・`Repository.mem_remedy_split_iff`・`Repository.openIssue_remedy_split_iff`・`Repository.wanted_iff_remedy_split`・`Repository.not_openIssue_remedy_split`・`Repository.mem_remedy_split_of_parent`
-- 区域が重なる Issue を待たせる：`Task.Plan.precedes_of_kind`・`Task.Plan.healthyAt_of_kind`・`Task.Plan.acyclic_replace`・`Task.Plan.prerequisitesClosed_replace`・`Task.Plan.covered_replace`・`Task.Plan.healthyAt_replace`・`Task.Plan.acyclic_replace_after`・`Task.Plan.healthyAt_replace_after`・`Task.Plan.ordered_replace_after`・`Task.Plan.acyclic_replace_waitOn`・`Task.Plan.healthyAt_replace_waitOn`・`Task.Plan.ordered_replace_waitOn`・`Repository.healthy_remedy_replace`・`Requestor.resplits_replace_after`
+- 区域が重なる Issue を待たせる：`Task.Plan.precedes_of_kind`・`Task.Plan.healthyAt_of_kind`・`Task.Plan.acyclic_replace`・`Task.Plan.prerequisitesClosed_replace`・`Task.Plan.covered_replace`・`Task.Plan.healthyAt_replace`・`Task.Plan.acyclic_replace_after`・`Task.Plan.healthyAt_replace_after`・`Task.Plan.ordered_replace_after`・`Task.Plan.acyclic_replace_waitOn`・`Task.Plan.healthyAt_replace_waitOn`・`Task.Plan.ordered_replace_waitOn`・`Repository.healthy_remedy_replace`・`Requestor.splits_replace_after`
 - 根どうしで待たせる：`Repository.RootsAcyclic`・`Repository.healthy_remedy_rewrite`・`Issue.after`・`Repository.rootsAcyclic_rewrite_after`・`Repository.rootOrdered_rewrite_after`
 
 ## 開発の役割
@@ -49,7 +49,7 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 
 ## 割り直し
 
-割り方が下手な親 Issue には、割り直す（`Requestor.Resplits`）。新しい手当ては作らず、分解の手当て（`Remedy.split`）を、すでに子を持ち、済んでいない親 Issue に当てる。子を書き換えた計画は、親の要件を保ち、健全で、済んだ子を残し、[割り方](../Split/split.md)の費用を大きくしない（`Task.Plan.Resplit`）。元の構造が健全で、足す子のうち親になるものが健全なら、割り直したあとも Issue の構造は健全である（`Repository.healthy_remedy_resplit`）。
+割り方が下手な親 Issue には、割り直す（`Requestor.Resplits`）。新しい手当ては作らず、分解の手当て（`Remedy.split`）を、すでに子を持ち、済んでいない親 Issue に当てる。子を書き換えた計画は、親の要件を保ち、健全で、済んだ子を残し、[割り方](../Split/split.md)を、取り返しのつかなさ、人が払う費用の順に比べて悪くしない（`Task.Plan.Resplit`）。元の構造が健全で、足す子のうち親になるものが健全なら、割り直したあとも Issue の構造は健全である（`Repository.healthy_remedy_resplit`）。
 
 割り直しで新しい子に残らなかった元の子（外れた子）と、その子孫は、木から外れる（`Repository.Detached`）。そのうち、もう誰も求めていないものは、分解の手当ての中で閉じる。閉じなければ、もう誰も求めていない仕事が、親のない開いた Issue として、引き受け手を待つ仕事と見分けがつかなくなる。
 
@@ -80,7 +80,7 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 
 - 待たせ方は、`p` が提案する要件を `q` の前提に足す（`Task.Plan.after`）。`p` がリファクタリングなら、要件を提案しないので、`q` に `p` を待たせる（`Task.Plan.waitOn`）。要件を提案しない変更の子は、どちらの形でも待てないので扱わない。
 - 循環を生まないのは、違反している組が、どちらの向きにも順番をたどれないためである。足す待ちの元（`p`）が `q` の後に来ないので、`q` → … → `p` → `q` と戻らない（`Task.Plan.wellFounded_of_waits_added`）。
-- 同じ親の中の手当ては割り直しで、[割り方](../Split/split.md)の費用が真に下がる（`Requestor.resplits_replace_after`）。費用は自然数なので、くり返せば、いつか止まる。
+- 同じ親の中の手当ては、決まりを取り戻す分解の手当てで、同じ親の健全な割り方に書き換え、済んだ子を残し、[割り方](../Split/split.md)の費用が真に下がる（`Requestor.splits_replace_after`）。費用は自然数なので、くり返せば、いつか止まる。待たせた子は先の子の上に積まれるので、中の巻き込みは増えうる。条件の段の決まりを取り戻す手当ては、程度で比べる割り直し（`Task.Plan.Resplit`）より先に立つので、割り直しではなく、取り返しのつかなさを増やさない規則には縛られない。
 - 根どうしの手当てには、費用の裏づけがない（割り方の費用は一つの親の中だけを数える）。それでも、手当てのたびに、根どうしの順番のたどれる組が増え、減ることはないので、根の数が有限なら、くり返しはいつか止まると見込める。これは定理にしていない。
 - 示すのは、組一つの手当てである。決まり全体が満たされるまでの手当ての並びは示さない。
 - 子を持つ Issue の割り直しは、その祖先の Issue を書き換えない（`Repository.remedy`）。今のふるまいのまま使う。
