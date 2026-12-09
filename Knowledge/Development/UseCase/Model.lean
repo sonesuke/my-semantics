@@ -19,8 +19,11 @@ theorem Behavior.apply_self (b : Behavior) (c : Factor.Case b.factors) : b.apply
   simp [Behavior.apply]
 
 /-- ユースケース。使い方を表す。始まりの状態に、振る舞いの列を順に当てていき、期待値（終わりの状態）に着く。
-振る舞いと違い、因子を変数のまま扱わず、具体的な水準の列から始まる。列のどの振る舞いも、ユースケースと同じ因子の上の操作である。 -/
+振る舞いと違い、因子を変数のまま扱わず、具体的な水準の列から始まる。列のどの振る舞いも、ユースケースと同じ因子の上の操作である。
+使い方を表すので、使う者（主体）がいる。主体は、列の操作を当てる者で、ユースケースの起点として語られる（「john が」）。
+主体は、因子の水準である必要はない。システムは、主体が誰かを、主体が操作に渡した水準を通してしか知らない。 -/
 structure UseCase where
+  subject : Level                                   -- 主体（列の操作を当てる者）
   factors : List Factor                             -- 因子
   start : Factor.Case factors                       -- 始まりの状態
   behaviors : List Behavior                         -- 振る舞いの列（当てる順）

@@ -407,9 +407,10 @@ def Artifact.UseCasesLeveled : Artifact → Prop :=
 def Artifact.useCases (a : Artifact) : List UseCase :=
   a.needs.flatMap (·.useCases)
 
-/-- 断面のアクター。要求に登場するアクター。アクターは、要求に登場することで断面にあるので、成果物は別に持たない。 -/
+/-- 断面のアクター。要求のユースケースに、主体や対象として語られるアクター。アクターは、ユースケースに語られることで断面にあるので、
+成果物は別に持たない。 -/
 def Artifact.actors (a : Artifact) : List Actor :=
-  a.needs.map (·.actor)
+  a.needs.flatMap fun n => n.actor :: n.objects
 
 /-- 断面の仕様の項目（アクター・要求・ユースケース・期待される振る舞い・要件・制約・設計ルール）。 -/
 def Artifact.specItems (a : Artifact) : List Artifact.Spec.Item :=
