@@ -1,13 +1,14 @@
 ---
 type: concept
 title: 割り方
-description: Issue の割り方（計画の子の分け方）の費用を、子ごとの、人が確かめる費用と逸脱の費用の和として、割る時点の断面から見込む。割り方のうまさは、同じ親の別の健全な割り方と、この費用で比べる程度である。割り直しは、親の要件を保ったまま、この費用を大きくしない書き換えである。
+description: Issue の割り方（計画の子の分け方）の費用を、子ごとの、人が確かめる費用と逸脱の費用と、区域が重なる並行な子の衝突の費用の和として、割る時点の断面から見込む。割り方のうまさは、同じ親の別の健全な割り方と、この費用で比べる程度である。割り直しは、親の要件を保ったまま、この費用を大きくしない書き換えである。
 tags: [development, split, cost, issue]
 sources:
   - resource: ./Model.lean
   - resource: ../Developer/Model.lean
   - resource: ../PullRequest/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
+  - resource: ../../InformationArchitecture/Map/Zone.lean
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 ---
 
 # 割り方
@@ -20,10 +21,12 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 - 人が確かめる費用：`Evidence.Covers`・`Task.addedBehaviors`・`Task.checkCost`・`Task.checkCost_eq_zero_of_covers`・`Task.addedBehaviors_of_refactoring`・`Task.checkCost_of_refactoring`
 - 逸脱の費用：`Task.ForcedOutOfZone`・`Task.not_forcedOutOfZone_of_refactoring`・`Task.Plan.OverrunExpected`・`Task.Plan.not_overrunExpected_of_waits`・`Task.OffForm`・`Task.Plan.overrunCost`・`Task.Plan.deviationCost`・`Task.Plan.justify_le_deviationCost_of_offForm`・`Task.Plan.overrunCost_of_not_waits`・`Task.Plan.overrunCost_of_waits`・`Task.Plan.deviationCost_of_refactoring`
+- 衝突の費用：`Task.Plan.Ordered`・`Task.Plan.Parallel`・`Task.Plan.Conflicts`・`Task.Plan.Conflicts.symm`・`Task.Plan.conflictCount`・`Task.Plan.conflictCost`・`Task.Plan.Ordered.map`
 - 割り方の費用：`Task.Plan.refactoringCost`・`Task.Plan.childCost`・`Task.Plan.splitCost`・`Task.Plan.childCost_le_splitCost`・`Task.Plan.childCost_of_refactoring`
 - 割り方のうまさ：`Task.Plan.SplitRival`・`Task.Plan.leastSplitCost`・`Task.Plan.splitEntropy`・`Task.Plan.leastSplitCost_le`・`Task.Plan.leastSplitCost_attained`・`Task.Plan.splitRival_self`・`Task.Plan.splitEntropy_eq_zero_iff`・`Task.Plan.splitEntropy_pos_of_cheaper`
-- リファクタリングを先に置く費用：`Task.Plan.waitOn`・`Task.Plan.refactorFirst`・`Task.Plan.childCost_waitOn`・`Task.Plan.splitCost_refactorFirst`・`Task.Plan.splitCost_refactorFirst_lt`・`Task.Plan.splitCost_refactorFirst_single`
+- リファクタリングを先に置く費用：`Task.Plan.waitOn`・`Task.Plan.refactorFirst`・`Task.Plan.childCost_waitOn`・`Task.Plan.conflictCount_refactorFirst`・`Task.Plan.splitCost_refactorFirst`・`Task.Plan.splitCost_refactorFirst_lt`・`Task.Plan.splitCost_refactorFirst_single`
 - 割り直し：`Task.Plan.Resplit`・`Task.Plan.Resplit.healthyAt`・`Task.Plan.Resplit.done_mem`・`Task.Plan.Resplit.requirements_eq`・`Task.Plan.leastSplitCost_eq_of_rival`・`Task.Plan.Resplit.splitEntropy_le`・`Task.Plan.refactorFirst_healthyAt`・`Task.Plan.resplit_refactorFirst`・`Task.Plan.Resplit.trans`・`Task.Plan.exists_resplit_least`
+- 区域が重なる子を待たせる：`Task.Plan.splitCost_lt_of_ordered`・`Task.Plan.after`・`Task.Plan.childCost_after`・`Task.Plan.childCost_waitOn_le`・`Task.Plan.replace`・`Task.Plan.resplit_replace`・`Task.Plan.splitCost_replace_after_lt`・`Task.Plan.splitCost_replace_waitOn_lt`
 - 見込みと実績：`PullRequest.undertaken`・`PullRequest.checkedCost`・`PullRequest.checkedCost_of_not_rescoped`・`PullRequest.Unforeseen`・`PullRequest.unforeseen_of_checkedCost_ne`
 
 ## 正しさとうまさ
@@ -46,6 +49,18 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 逸脱のうち区域の外だけを数えると、層で割るほうが良く見える。既定の形と人が確かめる費用まで数えて、はじめて比べられる。
 
+## 区域が重なる並行な子の衝突
+
+並行して進めた子の区域が重なると、あとから入る子の PR で衝突を解く。子ごとの費用だけを数えると、区域の重なる子を並行させても、順番に並べても、同じ費用に見える。そこで、子の組ごとに衝突を数える。
+
+| 子の組 | 衝突の費用 |
+| --- | --- |
+| 区域が重なり（`Map.Zone.Overlaps`、[地図](../../InformationArchitecture/Map/map.md)）、どちらももう一方の後に来ない | あり |
+| 区域が重ならない | なし |
+| 一方がもう一方の後に来る（`Task.Plan.Precedes` をたどって） | なし |
+
+区域が重なる並行な二つの子の一方を、もう一方の後に来るように割り直すと、その組の衝突が消え、ほかの組の衝突は増えないので、割り方の費用は真に下がる。待たせ方は、先の子が変更なら、待たせる子の前提にその要件を足し（`Task.Plan.splitCost_replace_after_lt`）、先の子がリファクタリングなら、待つリファクタリングに足す（`Task.Plan.splitCost_replace_waitOn_lt`）。これが、[プロジェクトマネージャー](../ProjectManager/project-manager.md)の見張る、区域が重なる開いた Issue を待たせる決まりの、費用の裏づけになる。
+
 ## 見積もりの超過を読む費用で数える
 
 見積もりの超過は、理由を書いて読む費用ではなく、区域のエントロピー分の読む費用で数える。理由で数えると、超過の重さが区域の乱れ方によらず、リファクタリングの子の費用もただになるので、先にリファクタリングを置く効き目を大きく見積もりすぎる。読む費用で数えると、リファクタリングの子も区域を一度読む費用を払う。
@@ -58,6 +73,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 | k = 1 | 費用は変わらない（`Task.Plan.splitCost_refactorFirst_single`）。その子の PR で整えればよい |
 
 これが、[プロジェクトマネージャー](../ProjectManager/project-manager.md)の見張る、先にリファクタリングを置く決まり（`Issue.RefactoringFirst`）と、置かない理由の、費用の裏づけになる。
+
+先頭に足すリファクタリングは、衝突の費用を変えない場合に限って比べる（`Task.Plan.conflictCount_refactorFirst`）。区域 z に触れる子は k 個の子のすべてで、ほかの子の区域は z と重ならず、足すリファクタリングは今の子でなく、どの子もそれより先に来ない。ほかの子が z と重なれば、先頭のリファクタリングとその子が並行に重なり、衝突が本当に増える。
 
 ## 割り直し
 
@@ -83,4 +100,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 - 「同じ親」は、計画の根の作業（`task`）が同じことと読む。待つリファクタリングと子の分け方は、割り方の一部なので違ってよい。Issue の文書の違い（題や前提の書き方）は比べない。
 - 先にリファクタリングを置く費用は、k 個の子がリファクタリングと同じ区域に触れる場合に限って示した。区域が部分的に重なる場合は扱わない。
+- 衝突を解く費用を、理由を書いて読む費用（`Developer.justify`）と分けるか。今は、衝突をどう解いたかを書いて読むことを、理由一つを書いて読むことと同じ形と見て、同じ単位で数える。
+- 前提に要件を足して待たせる形（`Task.Plan.splitCost_replace_after_lt`）は、待たせる子がリファクタリングでない場合に限って示した。リファクタリングは、ほかの子の待つリファクタリングとして指されうるので、置き換えるとその順番が切れる。
 - 割り直しで閉じた Issue に応える PR も、解決済みのままリポジトリに残る親 Issue の子なら、その親について、親のブランチへ入れない逸脱を運ぶ。解決済みの親は開いた Issue ではないので、閉じるかを決めるときには数えない。閉じた Issue の PR とブランチの片づけと合わせて扱う。
