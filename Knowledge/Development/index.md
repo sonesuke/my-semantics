@@ -20,4 +20,5 @@
 - [Requestor](./Requestor/requestor.md)
 - [Task](./Task/task.md)
 - [要件](./Requirement/requirement.md)
+- [ユースケース](./UseCase/use-case.md)
 - [検証](./Verification/verification.md)
