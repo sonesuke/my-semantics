@@ -18,11 +18,11 @@ def Artifact.Spec.Reader.Question.who : Topic := ⟨"誰が成果物を使うの
 /-- 何をするのか（要求の行い） -/
 def Artifact.Spec.Reader.Question.act : Topic := ⟨"何をするのか"⟩
 
-/-- 何が結果を左右し、それぞれどの値をとるのか（期待される振る舞いの因子と水準） -/
-def Artifact.Spec.Reader.Question.factors : Topic := ⟨"何が結果を左右し、それぞれどの値をとるのか"⟩
+/-- 状態は何でできていて、それぞれどの値をとるのか（期待される振る舞いの因子と水準） -/
+def Artifact.Spec.Reader.Question.factors : Topic := ⟨"状態は何でできていて、それぞれどの値をとるのか"⟩
 
-/-- どの組み合わせで、何が期待されるのか（期待される振る舞いの期待値） -/
-def Artifact.Spec.Reader.Question.expected : Topic := ⟨"どの組み合わせで、何が期待されるのか"⟩
+/-- どの操作を、どの状態で動かすと、どの状態になると期待されるのか（期待される振る舞いの引数と期待値） -/
+def Artifact.Spec.Reader.Question.expected : Topic := ⟨"どの操作を、どの状態で動かすと、どの状態になると期待されるのか"⟩
 
 /-- どうなれば実現したと言えるのか（要件） -/
 def Artifact.Spec.Reader.Question.done : Topic := ⟨"どうなれば実現したと言えるのか"⟩
