@@ -1,12 +1,13 @@
 ---
 type: concept
 title: 検証
-description: 変更後の振る舞いの組み合わせごとに、観測が期待値と同じであることを確かめたか、確かめない理由を持つ。要件は、確かめた振る舞いから論証したか、示さない理由を持つ。足りない部分を書かずに済ませることはできない。確かめない部分がなければ、成果物は正しい。設計ルールへの適合は、別の検査が確かめる。
+description: 変更後の振る舞いの組み合わせごとに、観測が期待値と同じであることを確かめたか、確かめない理由を持つ。変更後のユースケースは、畳み込みの照合で必ず確かめる。要件は、確かめた振る舞いから論証したか、示さない理由を持つ。足りない部分を書かずに済ませることはできない。確かめない部分がなければ、成果物は正しい。設計ルールへの適合は、別の検査が確かめる。
 tags: [development, verification]
 sources:
   - resource: ./Model.lean
   - resource: ../Behavior/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
+  - resource: ../UseCase/Model.lean
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ---
 
 # 検証
@@ -19,12 +20,23 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 - 証拠と確かめた：`Evidence`・`Evidence.Observed`・`Evidence.Exercises`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`
 - 要件の論証：`Requirement.ArguedFrom`・`Argued`・`Argued.justifications`・`Argued.holds_of_justification_none`・`Argued.justification_none_of_justifications_nil`
-- 検証：`Behavior.Matches`・`Verification`・`Verification.behaviorJustifications`・`Verification.uncovered`
-- 定理：`Coverage.holds_of_justification_none`・`Coverage.justification_none_of_justifications_nil`・`Verification.behaviors_realized`・`Verification.requirements_hold`・`Verification.realizes_of_uncovered_nil`
+- 検証：`Behavior.Matches`・`UseCase.Matches`・`Verification`・`Verification.behaviorJustifications`・`Verification.uncovered`
+- 定理：`Coverage.holds_of_justification_none`・`Coverage.justification_none_of_justifications_nil`・`Verification.behaviors_realized`・`Verification.requirements_hold`・`Verification.realizes_of_uncovered_nil`・`Verification.useCases_realized`・`Verification.needs_useCaseRealized`
+
+## 振る舞いとユースケースの段
+
+| 対象 | 確かめ方 | 段 | 確かめないとき |
+| --- | --- | --- | --- |
+| 振る舞いの組み合わせ | 一回当てた照合（y = f1 x）でも、畳み込んだ照合（y = f1 (f2 x)）でもよい | 逸脱＋理由 | 理由を持てば出荷できる |
+| ユースケース | 畳み込みの照合 | 条件 | 出荷できない |
+
+- ユースケースは[要求](../Need/need.md)であり、満たさなければシステムは出荷できない。振る舞いは、要求を実現する手段の側にある。
+- 振る舞いの一部を理由つきで確かめずにおくと、f2 も f1 も確かめた組み合わせでは期待値どおりなのに、f2 x が f1 の確かめていない組み合わせに落ちることがある。このとき、使い方の道筋は確かめられていない。ユースケースを畳み込みの照合で必ず確かめるのは、このためでもある。
+- ユースケースを一回照合すると、その道筋で通った振る舞いの組み合わせの証拠にもなる。
 
 ## ほかとのつながり
 
 - 組み合わせは、因子ごとの水準を掛け合わせた一覧（`Factor.cases`）から取る。一覧にはどの組み合わせもあるので、一覧をすべて確かめれば、振る舞いは実現されている。組み合わせが多すぎて確かめないものは、理由を持つ。
 - 同じ証拠（e2e テストなど）を、いくつもの組み合わせの確かめたで使ってよい（[Issue](../Issue/issue.md) の「二つの検証」）。CI のように自動で確かめられた証拠は、書き写さずにすべてで使える。
-- 確かめない組み合わせも示さない要件もなければ、要件が成り立つ（`Verification.requirements_hold`）。これが要件の充足の根拠になる（[要件](../Requirement/requirement.md)）。要求の実現は、ユースケースの振る舞いの照合が根拠になる（`Artifact.Correct.useCaseRealized`、[要求](../Need/need.md)）。
+- 確かめない組み合わせも示さない要件もなければ、要件が成り立つ（`Verification.requirements_hold`）。これが要件の充足の根拠になる（[要件](../Requirement/requirement.md)）。要求の実現は、ユースケースの畳み込みの照合が根拠になり、確かめない理由の有無によらず検証から言える（[ユースケース](../UseCase/use-case.md)）。
 - 確かめない部分の理由は、PR の逸脱として承認の費用に加わる（[PR](../PullRequest/pull-request.md) の「既定路線と逸脱」）。
