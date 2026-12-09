@@ -146,16 +146,19 @@ def ProjectManager.Norm.pullRequestDescribes (c : Developer) : ProjectManager.No
   ⟨fun s => ∀ p, s.Approved (.leaf p) → p.Describes c (s.pullRequestContent (.leaf p)), .approver⟩
 
 /-- 見込みが外れたあと、割り方を見直した。子を持ち済んでいない親 Issue に、見込みを外れた（`PullRequest.Unforeseen`）
-マージされた子の PR があれば、今の断面で、その親の割り方には、割り方の費用が真に小さくなる割り直し（`Task.Plan.Resplit`）がない。
-割り方の費用は割る時点の見込みなので、子の PR で分かったことを、まだ開いている兄弟の割り方に返すため。
-比べる相手を、済んだ子を残す割り直しに限るのは、済んだ子は取り消せず、それを捨てる割り方の費用には届かないことがあるため。
-最も安い割り直しを当てれば、いつも満たせる（`Task.Plan.exists_resplit_least`）。 -/
+マージされた子の PR があれば、今の断面で、その親の割り方は、どの割り直し（`Task.Plan.Resplit`）よりも辞書式に悪くない
+（`Task.Plan.SplitNoWorse`）。割り直しはもともと辞書式に悪くならないので、外の巻き込み、中の巻き込み、人が払う費用の
+どの段でも真に下げる割り直しが残っていないことになる。取り返しのつかなさを人が払う費用より先に比べるので、
+後の段が上がっても、前の段を真に下げる割り直しが残っていれば、破れている。
+割り方は割る時点の見込みなので、子の PR で分かったことを、まだ開いている兄弟の割り方に返すため。
+比べる相手を、済んだ子を残す割り直しに限るのは、済んだ子は取り消せず、それを捨てる割り方には届かないことがあるため。
+辞書式に最小の割り直しを当てれば、いつも満たせる（`Task.Plan.exists_resplit_best`）。 -/
 def Repository.Reconsidered (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     (s : Repository) : Prop :=
   ∀ P ∈ s.issues, P.children ≠ [] → ¬P.DoneAt s.artifact s.RefactoringMerged →
     (∃ p, s.Merged p ∧ p.issue ∈ P.children ∧ p.Unforeseen c) →
-    ¬∃ j, P.taskPlan.Resplit c automated upper s.artifact (fun q => s.RefactoringMerged ⟨q⟩) j ∧
-      j.splitCost c automated upper s.artifact < P.taskPlan.splitCost c automated upper s.artifact
+    ∀ j, P.taskPlan.Resplit c automated upper s.artifact (fun q => s.RefactoringMerged ⟨q⟩) j →
+      P.taskPlan.SplitNoWorse c automated upper s.artifact j
 
 /-- 見込みが外れたら、割り方を見直している（Requestor が受け持つ。割り直しは、Requestor が Issue を直す手当て）。 -/
 def ProjectManager.Norm.reconsidered (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context) :
@@ -301,19 +304,18 @@ theorem ProjectManager.Watches.asks_approver_of_no_estimate {pm : ProjectManager
       obtain ⟨q, hq, hs, _⟩ := (hall p ha).complete .estimate (by simp [PullRequest.Approver.parts])
       exact ⟨q, hq, hs⟩
 
-/-- 見張っていれば、見込みを外れた子の PR を持つ、子を持ち済んでいない親 Issue に、割り方の費用が真に小さくなる割り直しがあるとき、
-Requestor に割り直しを求めている。 -/
-theorem ProjectManager.Watches.asks_requestor_of_cheaper_resplit {pm : ProjectManager} {s : Repository}
+/-- 見張っていれば、見込みを外れた子の PR を持つ、子を持ち済んでいない親 Issue に、辞書式に真に良い割り直しがあるとき
+（今の割り方が、その割り直しより悪くないとは言えないとき）、Requestor に割り直しを求めている。 -/
+theorem ProjectManager.Watches.asks_requestor_of_better_resplit {pm : ProjectManager} {s : Repository}
     (h : pm.Watches s) {P : Issue} (hP : P ∈ s.issues) (hc : P.children ≠ [])
     (hd : ¬P.DoneAt s.artifact s.RefactoringMerged) {p : PullRequest} (hm : s.Merged p) (hp : p.issue ∈ P.children)
     (hu : p.Unforeseen pm.developer) {j : Task.Plan}
     (hj : P.taskPlan.Resplit pm.developer pm.automated pm.upper s.artifact (fun q => s.RefactoringMerged ⟨q⟩) j)
-    (hlt : j.splitCost pm.developer pm.automated pm.upper s.artifact <
-      P.taskPlan.splitCost pm.developer pm.automated pm.upper s.artifact) :
+    (hn : ¬P.taskPlan.SplitNoWorse pm.developer pm.automated pm.upper s.artifact j) :
     pm.asked s .requestor :=
   h (ProjectManager.Norm.reconsidered pm.developer pm.automated pm.upper)
     (pm.base _ (by simp [ProjectManager.Norm.base]))
-    fun hall => hall P hP hc hd ⟨p, hm, hp, hu⟩ ⟨j, hj, hlt⟩
+    fun hall => hn (hall P hP hc hd ⟨p, hm, hp, hu⟩ j hj)
 
 /-- 見張っていれば、エントロピーがある区域の変更の Issue が、リファクタリングも置かない理由も持たないとき、
 Requestor に手当てを求めている。 -/
