@@ -13,7 +13,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 # リポジトリ
 
-リポジトリ（`Repository`）は、幹（main）と、幹でないブランチを持つ。作られ閉じられていないすべての Issue、作られたすべての PR、PR の承認の記録、親 Issue と親のブランチの対応も持つ。今の成果物も、Issue と PR の状態も、フィールドとしては持たず、main の履歴と承認の記録から求める。状態を別に持つと、履歴と食い違い得るためである。
+リポジトリ（`Repository`）は、幹（main）と、幹でないブランチを持つ。作られ閉じられていないすべての Issue、作られたすべての PR、PR の承認の記録、親 Issue と親のブランチの対応、Issue の本文と PR の文書の今の内容も持つ。今の成果物も、Issue と PR の状態も、フィールドとしては持たず、main の履歴と承認の記録から求める。状態を別に持つと、履歴と食い違い得るためである。
 
 ## Lean で読むもの
 
@@ -22,6 +22,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
   - 衝突の解消：`Branch.resolutions`・`Branch.ResolutionsSound`
   - ブランチの決まり：`Branch.Rooted`・`Branch.ClosedLast`・`Branch.Protected`・`Branch.WellFormed`
 - `Model.lean`（リポジトリ）
+  - 文書の内容：`Repository.issueContent_modify`・`Repository.pullRequestContent_modify`・`Repository.issueContent_execute`・`Repository.pullRequestContent_execute`
   - 決まり：`Repository.Forked`・`Repository.Based`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`
   - ブランチの逸脱：`Repository.Carries`・`Repository.Justified`・`Repository.BranchJustified`
   - 承認の実行と PR の一生：`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`
@@ -66,3 +67,4 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - 見積もりを超えない PR だけを積み重ねれば、リポジトリの費用は直前の PR の既定路線を超えない（[既定路線と逸脱](../Deviation/deviation.md)）。
 - マージの条件に正しさは求めない。逸脱があれば PR が理由を示し、受け入れるかは承認で判断する。
 - このモデルのブランチを GitHub でどう実現するかは、[このモデルと GitHub](../GitHub/github.md)で述べる。
+- Issue の本文の今の内容は、Issue とは別に持つ。Issue の書き換え（`Repository.rewrite`）と Issue を足すこと（`Repository.addIssue`）は本文を変えず、本文が Issue に合わなければ、Requestor が書き直す（`Repository.describe`、[Requestor](../Requestor/requestor.md)・[プロジェクトマネージャー](../ProjectManager/project-manager.md)）。

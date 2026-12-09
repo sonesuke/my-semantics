@@ -7,9 +7,13 @@ import Knowledge.Development.Repository.Branch
 namespace Knowledge.Development
 
 open Knowledge.Discipline (Admits NoWorse Accepts)
+open Knowledge.Documentation (Content)
 
 /-- リポジトリ状態。幹（main）と、幹でないブランチと、作られ閉じられていないすべての Issue と、作られたすべての PR と、承認の記録を持つ。
-今の成果物も、Issue と PR の状態も持たず、履歴と承認から求める。状態を別に持つと、履歴と食い違い得るため。 -/
+今の成果物も、Issue と PR の状態も持たず、履歴と承認から求める。状態を別に持つと、履歴と食い違い得るため。
+Issue の本文と PR の文書の内容も持つ。文書の決まり（`Issue.Leaf.Describes`・`PullRequest.Describes`）を、
+リポジトリの状態についての決まりとして書けるようにするため。内容は関数で持ち、どの Issue にも、どの PR にも、内容が一つだけある。PR の内容を承認された PR に限らないのは、
+承認と内容を一つの型に結びつけると、ほかのフィールドと形がそろわないため。持つのは今の内容だけで、書き換えの履歴とコメントは持たない。 -/
 structure Repository where
   main : Branch                              -- 幹
   branches : List Branch                     -- 幹でないブランチ
@@ -17,6 +21,8 @@ structure Repository where
   pullRequests : List AnyPullRequest         -- 作られたすべてのPR
   approvals : List AnyPullRequest.Approved   -- 承認の記録（古い順）
   parentBranches : List (Issue × String)     -- 親 Issue と親のブランチの対応（親の PR より前から持つ）
+  issueContent : Issue → Content             -- Issue の本文の今の内容
+  pullRequestContent : AnyPullRequest → Content  -- PR の文書の今の内容（承認された PR の分も含む）
 
 /-- 名前でブランチを引く。幹も含める。 -/
 def Repository.branch? (s : Repository) (name : String) : Option Branch :=
@@ -30,6 +36,16 @@ def Repository.modify (s : Repository) (name : String) (f : Branch → Branch) :
 /-- ブランチを変えても、承認の記録は変わらない。 -/
 @[simp] theorem Repository.approvals_modify (s : Repository) (name : String) (f : Branch → Branch) :
     (s.modify name f).approvals = s.approvals := by
+  unfold Repository.modify; split <;> rfl
+
+/-- ブランチを変えても、Issue の本文の内容は変わらない。 -/
+@[simp] theorem Repository.issueContent_modify (s : Repository) (name : String) (f : Branch → Branch) :
+    (s.modify name f).issueContent = s.issueContent := by
+  unfold Repository.modify; split <;> rfl
+
+/-- ブランチを変えても、PR の文書の内容は変わらない。 -/
+@[simp] theorem Repository.pullRequestContent_modify (s : Repository) (name : String) (f : Branch → Branch) :
+    (s.modify name f).pullRequestContent = s.pullRequestContent := by
   unfold Repository.modify; split <;> rfl
 
 /-! ## 決まり -/
@@ -213,6 +229,18 @@ def Repository.execute (s : Repository) (a : AnyPullRequest.Approved) : Reposito
   match m? with
   | some m => (s.modify a.1.target (·.record (.merge m))).modify a.1.source Branch.integrated
   | none => s.modify a.1.source (·.record .close)
+
+/-- 承認を実行しても、Issue の本文の内容は変わらない。 -/
+@[simp] theorem Repository.issueContent_execute (s : Repository) (a : AnyPullRequest.Approved) :
+    (s.execute a).issueContent = s.issueContent := by
+  unfold Repository.execute
+  cases s.incoming? a <;> simp
+
+/-- 承認を実行しても、PR の文書の内容は変わらない。承認された PR の内容は、承認の前に書いたものが残る。 -/
+@[simp] theorem Repository.pullRequestContent_execute (s : Repository) (a : AnyPullRequest.Approved) :
+    (s.execute a).pullRequestContent = s.pullRequestContent := by
+  unfold Repository.execute
+  cases s.incoming? a <;> simp
 
 /-! ## PR の一生
 
