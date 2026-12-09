@@ -1,4 +1,5 @@
 import Knowledge.Development.Repository.Model
+import Knowledge.Development.PullRequest.Writer
 import Knowledge.Development.Issue.Writer
 
 /-! # プロジェクトマネージャーのモデル
@@ -100,6 +101,12 @@ def ProjectManager.Norm.conforms : ProjectManager.Norm :=
 def ProjectManager.Norm.ciPassed : ProjectManager.Norm :=
   ⟨fun s => ∀ p, s.Integrated p → ∀ ci, p.ci? = some ci → ci.Passed, .approver⟩
 
+/-- 承認されたいつもの PR の文書の内容は、どれもその PR を表す（承認者が受け持つ）。見積もりなど、承認者が読む部分を述べずに
+取り込まれないようにする。CI が通っていたと同じく、取り込みを事前に止めるのは承認者の仕事なので、承認者が受け持つ。
+親の PR・破棄の PR の文書は問わない。 -/
+def ProjectManager.Norm.pullRequestDescribes (c : Developer) : ProjectManager.Norm :=
+  ⟨fun s => ∀ p, s.Approved (.leaf p) → p.Describes c (s.pullRequestContent (.leaf p)), .approver⟩
+
 /-- 承認された PR が持つ逸脱の理由。いつもの PR は PR の逸脱（`PullRequest.deviations`）、親の PR はブランチの逸脱の理由、
 破棄の PR は破棄の理由とブランチの逸脱の理由。見積もりを超えたかは開発者で決まるので、開発者 `c` を取る。 -/
 noncomputable def AnyPullRequest.reasons (c : Developer) : AnyPullRequest → List Justification
@@ -130,9 +137,10 @@ def ProjectManager.Norm.refactoringFirst (c : Developer) : ProjectManager.Norm :
 def ProjectManager.Norm.issueDescribes : ProjectManager.Norm :=
   ⟨fun s => ∀ i, s.OpenIssue i → i.Leaf → Issue.Leaf.Describes i (s.issueContent i), .requestor⟩
 
-/-- 少なくとも見張る決まり。逸脱の理由が妥当かと、エントロピーは、開発者たち `c` の物差しで問う。 -/
+/-- 少なくとも見張る決まり。PR の文書が PR を表すかと、逸脱の理由が妥当かと、エントロピーは、開発者たち `c` の物差しで問う。 -/
 def ProjectManager.Norm.base (c : Developer) : List ProjectManager.Norm :=
-  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed, .soundReasons c, .refactoringFirst c, .issueDescribes]
+  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed, .soundReasons c, .refactoringFirst c, .pullRequestDescribes c,
+    .issueDescribes]
 
 /-! ## プロジェクトマネージャー -/
 
@@ -167,6 +175,16 @@ theorem ProjectManager.Watches.asks_approver_of_ci_not_passed {pm : ProjectManag
     (hn : ¬ci.Passed) : pm.asked s .approver :=
   h ProjectManager.Norm.ciPassed (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => hn (hall p hi ci hc)
+
+/-- 見張っていれば、承認されたいつもの PR の文書が見積もりを述べないとき、承認者に手当てを求めている。
+見積もりは、承認者が読む部分（`PullRequest.Approver.parts`）にいつもあるため。 -/
+theorem ProjectManager.Watches.asks_approver_of_no_estimate {pm : ProjectManager} {s : Repository}
+    (h : pm.Watches s) {p : PullRequest} (ha : s.Approved (.leaf p))
+    (hn : ¬∃ q ∈ (s.pullRequestContent (.leaf p)).points, p.States .estimate q) : pm.asked s .approver :=
+  h (ProjectManager.Norm.pullRequestDescribes pm.developer) (pm.base _ (by simp [ProjectManager.Norm.base]))
+    fun hall => hn <| by
+      obtain ⟨q, hq, hs, _⟩ := (hall p ha).complete .estimate (by simp [PullRequest.Approver.parts])
+      exact ⟨q, hq, hs⟩
 
 /-- 見張っていれば、承認された PR の逸脱の理由に妥当でないものがあるとき、承認者に手当てを求めている。 -/
 theorem ProjectManager.Watches.asks_approver_of_unsound {pm : ProjectManager} {s : Repository}
