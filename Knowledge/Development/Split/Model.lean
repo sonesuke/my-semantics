@@ -35,20 +35,19 @@ noncomputable def Task.addedBehaviors (t : Task) (a : Artifact) : List Behavior 
   (t.changeRequest.applySpec a.spec).behaviors.filter fun b => decide (b ∉ a.behaviors)
 
 open Classical in
-/-- 人が確かめる費用（見込み）。仕様に加える振る舞いの組み合わせのうち、自動の証拠が含まないものを、人が確かめる費用の和。
-自動の証拠が含む組み合わせは、何度確かめても人の負荷にならないので数えない。 -/
+/-- 人が確かめる費用（見込み）。仕様に加える振る舞いの組み合わせのうち、外から見える振る舞いのものと、自動の証拠が含まないものを、
+人が確かめる費用の和。自動の証拠が含む組み合わせは、何度確かめても人の負荷にならないので、外から見えなければ数えない。
+外から見える振る舞いは、自動の証拠が含んでいても、人が実動作で確かめる（`Verification.trusted`）ので数える。
+外から見える振る舞いの変化は本番に出ると戻せないので、人の費用より確かめを優先する。 -/
 noncomputable def Task.checkCost (c : Developer) (automated : List Evidence) (a : Artifact) (t : Task) : Nat :=
   ((t.addedBehaviors a).map fun b =>
-    (((Factor.cases b.factors).filter fun x => decide ¬Evidence.Covers automated b x).map (c.check b)).sum).sum
+    (((Factor.cases b.factors).filter fun x => decide (b.Exposed ∨ ¬Evidence.Covers automated b x)).map (c.check b)).sum).sum
 
-/-- 自動の証拠が、仕様に加える振る舞いのどの組み合わせも含めば、人が確かめる費用は 0 である。 -/
-theorem Task.checkCost_eq_zero_of_covers (c : Developer) {automated : List Evidence} {a : Artifact} {t : Task}
-    (h : ∀ b ∈ t.addedBehaviors a, ∀ x, Evidence.Covers automated b x) : t.checkCost c automated a = 0 := by
-  unfold Task.checkCost
-  refine List.sum_eq_zero_iff_forall_eq_nat.mpr fun n hn => ?_
-  obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hn
-  rw [List.filter_eq_nil_iff.mpr (by simpa using fun x _ => h b hb x)]
-  rfl
+open Classical in
+/-- 外から見える振る舞いを人が確かめる費用（見込み）。仕様に加える外から見える振る舞いの、どの組み合わせも人が確かめる費用の和。
+自動の証拠によらない。 -/
+noncomputable def Task.exposedCheckCost (c : Developer) (a : Artifact) (t : Task) : Nat :=
+  (((t.addedBehaviors a).filter fun b => decide b.Exposed).map fun b => ((Factor.cases b.factors).map (c.check b)).sum).sum
 
 /-- リファクタリングは、仕様に振る舞いを加えない。仕様を変えないため。 -/
 theorem Task.addedBehaviors_of_refactoring {t : Task} (h : t.Refactoring) (a : Artifact) : t.addedBehaviors a = [] := by
@@ -313,6 +312,47 @@ theorem Task.exposedChanges_of_refactoring {t : Task} (h : t.Refactoring) (a : A
 /-- リファクタリングは、外を巻き込まない。 -/
 theorem Task.outerReach_of_refactoring {t : Task} (h : t.Refactoring) (a : Artifact) : t.outerReach a = 0 := by
   simp [Task.outerReach, Task.exposedChanges_of_refactoring h a]
+
+open Classical in
+/-- 仕様に加える振る舞いが外から見えれば、外を巻き込む。加える振る舞いは、外から見える振る舞いの変化（加える・変える）の後の側になるため。 -/
+theorem Task.outerReach_pos_of_exposed {t : Task} {a : Artifact} {b : Behavior} (hb : b ∈ t.addedBehaviors a)
+    (he : b.Exposed) : 0 < t.outerReach a := by
+  unfold Task.outerReach Task.exposedChanges Behavior.changes
+  refine List.length_pos_of_mem (a := match (a.behaviors.filter fun o => decide (o ∉ (t.changeRequest.applySpec a.spec).behaviors)).find?
+      (fun o => decide (o.name = b.name)) with
+    | some o => .modify o b
+    | none => .add b) (List.mem_filter.mpr ⟨List.mem_append_left _ (List.mem_map.mpr ⟨b, hb, rfl⟩), ?_⟩)
+  split <;> simp [Behavior.Change.Exposed, he]
+
+/-- 外を巻き込まず、自動の証拠が、仕様に加える振る舞いのどの組み合わせも含めば、人が確かめる費用は 0 である。
+外を巻き込まなければ、仕様に加える振る舞いはどれも外から見えないため（`Task.outerReach_pos_of_exposed`）。 -/
+theorem Task.checkCost_eq_zero_of_covers (c : Developer) {automated : List Evidence} {a : Artifact} {t : Task}
+    (ho : t.outerReach a = 0) (h : ∀ b ∈ t.addedBehaviors a, ∀ x, Evidence.Covers automated b x) :
+    t.checkCost c automated a = 0 := by
+  unfold Task.checkCost
+  refine List.sum_eq_zero_iff_forall_eq_nat.mpr fun n hn => ?_
+  obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hn
+  have hne : ¬b.Exposed := fun he => by have := Task.outerReach_pos_of_exposed hb he; omega
+  rw [List.filter_eq_nil_iff.mpr (by simpa [hne] using fun x _ => h b hb x)]
+  rfl
+
+open Classical in
+/-- 自動の証拠をどれだけ足しても、人が確かめる費用は、外から見える振る舞いを人が確かめる費用より小さくならない。 -/
+theorem Task.exposedCheckCost_le_checkCost (c : Developer) (automated : List Evidence) (a : Artifact) (t : Task) :
+    t.exposedCheckCost c a ≤ t.checkCost c automated a := by
+  unfold Task.exposedCheckCost Task.checkCost
+  induction t.addedBehaviors a with
+  | nil => simp
+  | cons b l ih =>
+    by_cases he : b.Exposed
+    · have hf : (Factor.cases b.factors).filter (fun x => decide (b.Exposed ∨ ¬Evidence.Covers automated b x)) =
+          Factor.cases b.factors := List.filter_eq_self.mpr fun x _ => by simp [he]
+      simp only [List.map_cons, List.sum_cons, hf]
+      simp only [List.filter_cons, he, decide_true, ite_true, List.map_cons, List.sum_cons]
+      omega
+    · simp only [List.filter_cons, he, decide_false, List.map_cons, List.sum_cons]
+      simp only [Bool.false_eq_true, ite_false]
+      omega
 
 /-- 割り方の外の巻き込み（見込み）。子ごとの外の巻き込みの和。子はどれも、マージされれば外に出うるので、
 途中の子が外に出した振る舞いを後の子が変え直す割り方は、そのぶん大きくなる。 -/
@@ -1126,7 +1166,7 @@ PR では変わらないので比べない。 -/
 def PullRequest.undertaken (p : PullRequest) : Task :=
   { p.task with kind := .change p.changeRequest }
 
-/-- 人が確かめた費用（実績）。PR が実際に加えた振る舞いの組み合わせのうち、PR の CI の証拠が含まないものを、人が確かめる費用の和。
+/-- 人が確かめた費用（実績）。PR が実際に加えた振る舞いの組み合わせのうち、外から見える振る舞いのものと、PR の CI の証拠が含まないものを、人が確かめる費用の和。
 見込み（`Task.checkCost`）と同じ証拠 `p.ci.results` で測るので、見込みとの差は、加えた振る舞いが見込みと違ったかを表す。
 割る時点の自動の証拠は、このモデルに残らないので使わない。 -/
 noncomputable def PullRequest.checkedCost (c : Developer) (p : PullRequest) : Nat :=
