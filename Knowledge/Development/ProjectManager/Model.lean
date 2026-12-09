@@ -1,4 +1,5 @@
 import Knowledge.Development.Repository.Model
+import Knowledge.Development.Issue.Writer
 
 /-! # プロジェクトマネージャーのモデル
 
@@ -11,6 +12,7 @@ import Knowledge.Development.Repository.Model
 namespace Knowledge.Development
 
 open Knowledge.Discipline (Admits Justification)
+open Knowledge.Documentation (Content)
 
 /-! ## 確かめる時点
 
@@ -24,6 +26,13 @@ noncomputable def Repository.rewrite (s : Repository) (i j : Issue) : Repository
 /-- Issue を足したリポジトリ。 -/
 def Repository.addIssue (s : Repository) (i : Issue) : Repository :=
   { s with issues := s.issues ++ [i] }
+
+/-- Issue の本文を書き直したリポジトリ。Issue `i` の本文の内容を `c` にする。Issue の書き換え（`Repository.rewrite`）と
+Issue を足すこと（`Repository.addIssue`）は本文を変えないので、本文を Issue に合わせるのは、これで行う。
+本文の書き直しは、リポジトリが変わる一歩（`Repository.Step`）にしない。Issue そのものは変わらないので、確かめる時点にする理由がない。 -/
+noncomputable def Repository.describe (s : Repository) (i : Issue) (c : Content) : Repository :=
+  open Classical in
+  { s with issueContent := fun k => if k = i then c else s.issueContent k }
 
 /-- リポジトリが変わる一歩。確かめる時点になる。 -/
 inductive Repository.Step : Repository → Repository → Prop
@@ -114,9 +123,16 @@ def Issue.RefactoringFirst (c : Developer) (a : Artifact) (i : Issue) : Prop :=
 def ProjectManager.Norm.refactoringFirst (c : Developer) : ProjectManager.Norm :=
   ⟨fun s => ∀ i, s.OpenIssue i → Issue.RefactoringFirst c s.artifact i, .requestor⟩
 
+/-- 開いている leaf の Issue の本文は、どれもその Issue を表す（Requestor が受け持つ。Issue の書き手は Requestor）。
+区域がないまま着手されると、先にリファクタリングを置いているか（`Issue.RefactoringFirst`）も、PR が区域の外に触れたか
+（`PullRequest.OutOfZone`）も問えないため。Issue を書き換えたあとや足したあとに本文が合わなければ、事後に見つけて手当てを求める。
+親 Issue の本文は問わない。 -/
+def ProjectManager.Norm.issueDescribes : ProjectManager.Norm :=
+  ⟨fun s => ∀ i, s.OpenIssue i → i.Leaf → Issue.Leaf.Describes i (s.issueContent i), .requestor⟩
+
 /-- 少なくとも見張る決まり。逸脱の理由が妥当かと、エントロピーは、開発者たち `c` の物差しで問う。 -/
 def ProjectManager.Norm.base (c : Developer) : List ProjectManager.Norm :=
-  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed, .soundReasons c, .refactoringFirst c]
+  [.healthy, .rehomed, .retrospected, .conforms, .ciPassed, .soundReasons c, .refactoringFirst c, .issueDescribes]
 
 /-! ## プロジェクトマネージャー -/
 
@@ -166,6 +182,14 @@ theorem ProjectManager.Watches.asks_requestor_of_no_refactoring {pm : ProjectMan
     pm.asked s .requestor :=
   h (ProjectManager.Norm.refactoringFirst pm.developer) (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => hn (hall i ho)
+
+/-- 見張っていれば、開いている leaf の Issue の本文が区域を述べないとき、Requestor に手当てを求めている。 -/
+theorem ProjectManager.Watches.asks_requestor_of_no_zone {pm : ProjectManager} {s : Repository}
+    (h : pm.Watches s) {i : Issue} (ho : s.OpenIssue i) (hl : i.Leaf)
+    (hn : ¬∃ q ∈ (s.issueContent i).points, i.States (.zone i.zone) q ∧ q.topic = Issue.Leaf.Reader.Question.zone) :
+    pm.asked s .requestor :=
+  h ProjectManager.Norm.issueDescribes (pm.base _ (by simp [ProjectManager.Norm.base]))
+    fun hall => hn (hall i ho hl).zone_mem
 
 /-! ## ルールの導入
 
