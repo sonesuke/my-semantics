@@ -25,8 +25,8 @@ Issue は、[Task](../Task/task.md) の計画を伝える文書である。要�
   - 計画の状態：`Issue.DoneAt`・`Issue.BlockedAt`・`Issue.StartableAt`・`Issue.HealthyAt`
   - 前提：`Issue.waitsFor`・`Issue.HasPrerequisites`
 - `Reader.lean`（読者）：`Issue.leafReader`・`Issue.parentReader`・`Issue.reader` と、読者の問い（`Issue.Leaf.Reader.Question.*`・`Issue.Reader.Question.*`）
-- `Genre.lean`（文書の種類）：`Issue.leafGenre`・`Issue.parentGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`・`Issue.parentDocument_no_progress`
-- `Writer.lean`（書き手）：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`・`Issue.Leaf.Describes.formReason_mem`・`Issue.Leaf.Describes.fulfilled`・`Issue.Leaf.Describes.fulfills`
+- `Genre.lean`（文書の種類）：`Issue.leafGenre`・`Issue.leafDocument_zone`・`Issue.parentGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`・`Issue.parentDocument_no_progress`
+- `Writer.lean`（書き手）：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`・`Issue.Leaf.Describes.zone_mem`・`Issue.Leaf.Describes.formReason_mem`・`Issue.Leaf.Describes.fulfilled`・`Issue.Leaf.Describes.fulfills`
 
 ## 変更の Issue とリファクタリングの Issue
 
@@ -41,10 +41,11 @@ Issue は、[Task](../Task/task.md) の計画を伝える文書である。要�
 
 ## 本文の書き方
 
-leaf の Issue の本文は、[情報伝達](../../Documentation/documentation.md)の考え方を当てはめた文書の種類（`Issue.leafGenre`）に従う。節は、なぜこの変更を求めるか・前提・変更要件・範囲の外の順に並べる。
+leaf の Issue の本文は、[情報伝達](../../Documentation/documentation.md)の考え方を当てはめた文書の種類（`Issue.leafGenre`）に従う。節は、なぜこの変更を求めるか・前提・変更要件・範囲の外・区域の順に並べる。
 
 - 要件は、一つずつ、満たされたかを判断できる形で、箇条書きで書く。要求が満たされたかは、振る舞いに置き換えずに、要求の言葉で書く。どの振る舞いで満たすかの案があれば、要件とは分けて、任意のものとして書く。
 - 前提と範囲の外は、変更要件の節の中の段落でなく、節として持つ。前提は、実装する人が始められるかを先に知れるよう、変更要件より前に置く。前提の節には、前提とする要件と、待つリファクタリングの Issue の両方を書く（`Issue.Leaf.parts`）。
+- 区域の節は省けない。Task はいつも区域を持ち、実装する人はどこまで整えてよいかを、承認者は PR が区域の外に触れたか（`PullRequest.OutOfZone`）を、[プロジェクトマネージャー](../ProjectManager/project-manager.md)は先にリファクタリングを置くべきか（`Issue.RefactoringFirst`）を、区域から知るためである。
 - 承認者の「Issueは何を求めているのか」は、PR の承認者の問いと同じ問い（`PullRequest.Approver.Question.requested`）を使う。答えの要件一つずつは、PR の範囲の表の行になる（[PR](../PullRequest/pull-request.md)）。
 - Issue と PR で同じ語を使い、言い直さない。
 
@@ -126,3 +127,5 @@ Issue は、一度書いたら終わりの文書ではない。本文は、な�
 ## まだ定めていないこと
 
 内容が親 Issue を表すことと、親 Issue の読者が目的を果たせることは、まだ定めていない。PR の側でも、親の PR と破棄の PR は内容が PR を表すことを持たないので、揃えるなら一緒に扱う。
+
+区域の節の書き方（パスで書くか、ディレクトリで書くか）と、親 Issue の区域の節、親の区域と子の区域の関係も、まだ定めていない。
