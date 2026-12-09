@@ -80,7 +80,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## まだ決めていないこと
 
-- デプロイを、リポジトリが変わる一歩（`Repository.Step`、[プロジェクトマネージャー](../ProjectManager/project-manager.md)）にするか。今の見張る決まりはデプロイで破れないので、確かめる時点にする理由がまだない。外に出す範囲を絞る決まり（[#349](https://github.com/sonesuke/my-semantics/issues/349)）で決める。
+- デプロイを、リポジトリが変わる一歩（`Repository.Step`、[プロジェクトマネージャー](../ProjectManager/project-manager.md)）にするか。今の見張る決まりはデプロイで破れないので、確かめる時点にする理由がまだない。外に出す範囲を絞る決まりと合わせて決める。
 - 外に出す範囲を絞ることと、環境の種類（ステージングなど）。今は外が一つで、断面のすべてを外に出す。
 
 ## ほかとのつながり
