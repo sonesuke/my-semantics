@@ -1,4 +1,5 @@
 import Knowledge.Development.Repository.Model
+import Knowledge.Development.Repository.Deploy
 import Knowledge.Development.PullRequest.Writer
 import Knowledge.Development.Issue.Writer
 import Knowledge.Development.Split.Model
@@ -18,7 +19,8 @@ open Knowledge.Documentation (Content)
 
 /-! ## 確かめる時点
 
-リポジトリが変わるとき。Requestor は、そのたびに Issue の構造を確かめる。 -/
+リポジトリが変わるとき。Requestor は、そのたびに Issue の構造を確かめる。デプロイも、リポジトリの記録を変えるので、確かめる時点にする。
+デプロイは、取り返しのつかなさが起きる地点そのもので、範囲を絞って出したか（`Repository.Staged`）は、デプロイでだけ破れるため。 -/
 
 /-- Issue を書き換えたリポジトリ。`i` を `j` に置き換える。 -/
 noncomputable def Repository.rewrite (s : Repository) (i j : Issue) : Repository :=
@@ -42,6 +44,8 @@ inductive Repository.Step : Repository → Repository → Prop
       Repository.Step s (s.execute a)                         -- PR の承認と実行（取り込み・破棄。範囲を変えた PR を含む）
   | rewrite (s : Repository) (i j : Issue) :
       Repository.Step s (s.rewrite i j)                       -- Issue の書き換え
+  | deploy (s : Repository) (n k : Nat) :
+      Repository.Step s (s.deploy n k)                        -- デプロイ（幹の時点 `n` の断面を範囲 `k` に外に出す）
 
 /-! ## 見張る決まり
 
@@ -210,6 +214,12 @@ noncomputable def AnyPullRequest.reasons (c : Developer) : AnyPullRequest → Li
 def ProjectManager.Norm.soundReasons (c : Developer) : ProjectManager.Norm :=
   ⟨fun s => ∀ p, s.Approved p → ∀ j ∈ p.reasons c, j.Sound, .approver⟩
 
+/-- 範囲を絞って出している（開発者が受け持つ）。外から見える振る舞いの変更は、狭い輪で出してから広げる。
+デプロイする役割はモデルになく、変更を絞れる形で作り出し、外に出すのは開発者と読む。デプロイは戻せないので、
+破れたと事後に見つけて手当てを求めても、広い輪に出たものは戻らない。それでも、次に広げるデプロイを正すために見張る。 -/
+def ProjectManager.Norm.staged : ProjectManager.Norm :=
+  ⟨Repository.Staged, .developer⟩
+
 /-- 少なくとも見張る決まり。PR の文書が PR を表すかと、逸脱の理由が妥当かと、エントロピーは、開発者たち `c` の物差しで問う。
 割り方の費用は、それに加えて、自動の証拠 `automated` と要求の言葉 `upper` で測る。 -/
 def ProjectManager.Norm.base (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context) :
@@ -226,6 +236,7 @@ def ProjectManager.Norm.base (c : Developer) (automated : List Evidence) (upper 
     .rehomed,
     .retrospected,
     .soundReasons c,
+    .staged,
   ]
 
 /-! ## プロジェクトマネージャー -/
@@ -318,6 +329,15 @@ theorem ProjectManager.Watches.asks_approver_of_unsound {pm : ProjectManager} {s
     (hn : ¬j.Sound) : pm.asked s .approver :=
   h (ProjectManager.Norm.soundReasons pm.developer) (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => hn (hall p ha j hj)
+
+/-- 見張っていれば、外から見える振る舞いの有無を、狭い輪で出さずに広い輪で変えたデプロイがあるとき、開発者に手当てを求めている。 -/
+theorem ProjectManager.Watches.asks_developer_of_unstaged {pm : ProjectManager} {s : Repository}
+    (h : pm.Watches s) {pre post : List Repository.Deployment} {d : Repository.Deployment}
+    (heq : s.deployments = pre ++ d :: post) (hk : 0 < d.scope) {b : Behavior} (hb : b.Exposed)
+    (hc : Repository.Deployment.LiveAt pre d.scope b ↔ b ∉ d.artifact.behaviors)
+    (hn : ¬Repository.Deployment.TriedNarrower pre d b) : pm.asked s .developer :=
+  h ProjectManager.Norm.staged (pm.base _ (by simp [ProjectManager.Norm.base]))
+    fun hall => hn (hall pre d post heq hk b hb hc)
 
 /-! ## ルールの導入
 
