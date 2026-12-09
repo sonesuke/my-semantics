@@ -73,7 +73,16 @@ theorem Argued.justification_none_of_justifications_nil {α : Type} {P : α → 
 def Behavior.Matches (b : Behavior) (impl : List Implementation) (c : Factor.Case b.factors) : Prop :=
   Implementation.observe impl b.name b.factors c = b.expected c
 
-/-- 検証。差分 `d` の変更後の振る舞いの組み合わせごとに、観測が期待値と同じであることを、確かめたか、確かめない理由を持つ。
+/-- ユースケースを照合した。実装全体 `impl` で、始まりの状態から列の操作を順に動かして着いた状態が、ユースケース `u` の期待値と同じ。 -/
+def UseCase.Matches (u : UseCase) (impl : List Implementation) : Prop :=
+  u.RealizedBy impl
+
+/-- 検証。差分 `d` の変更後の振る舞いの組み合わせごとに、観測が期待値と同じであることを、確かめたか、確かめない理由を持つ（逸脱の段）。
+振る舞いは、一回当てた照合（y = f1 x）で確かめても、畳み込んだ照合（y = f1 (f2 x)）で確かめてもよい。
+変更後のどのユースケースも、畳み込みの照合で確かめる。確かめない理由を持てない（条件の段）。ユースケースは要求であり、
+満たさなければシステムは出荷できない。振る舞いの一部を理由つきで確かめずにおくと、確かめた振る舞いを畳み込んだ道筋が、
+確かめていない状態を通ることがあり、振る舞いの照合からは使い方が確かめられないためでもある。
+ユースケースの照合の証拠は、その道筋で通った振る舞いの組み合わせの確かめたに使ってよい。
 要件は、検証が直接確かめる対象ではなく、確かめた振る舞いから論証したか、示さない理由を持つ。
 設計ルールへの適合は、期待と観測の照合ではないので、検証とは別の検査（`ConformanceCheck`）が確かめる。
 すべてについて持たせるのは、足りない部分を書かずに済ませられないようにするため。
@@ -83,6 +92,7 @@ structure Verification (d : Artifact.Diff) (automated : List Evidence) where
   requirements : ∀ r ∈ d.after.requirements, Argued (r.ArguedFrom d.after)                -- 変更後の要件ごと（振る舞いからの論証）
   behaviors : ∀ b ∈ d.after.behaviors, ∀ c ∈ Factor.cases b.factors,                       -- 変更後の振る舞いの組み合わせごと
     Coverage automated (b.Matches d.after.code c)
+  useCases : ∀ u ∈ d.after.useCases, Coverage.Checked automated (u.Matches d.after.code)  -- 変更後のユースケースごと（理由の欄がない）
 
 /-- 確かめない組み合わせの理由。変更後の振る舞いごとに、確かめなかった組み合わせの理由を並べる。 -/
 def Verification.behaviorJustifications {d : Artifact.Diff} {automated : List Evidence} (v : Verification d automated) :
@@ -136,5 +146,21 @@ theorem Verification.realizes_of_uncovered_nil {d : Artifact.Diff} {automated : 
   simp only [Verification.uncovered, List.append_eq_nil_iff] at h
   obtain ⟨hq, hb⟩ := h
   exact ⟨v.requirements_hold hs hb hq, v.behaviors_realized hs hb⟩
+
+/-- 自動で確かめられた証拠が観測されていれば、確かめない理由の有無によらず、変更後のどのユースケースも実現されている。
+ユースケースは、理由で済ませずに、畳み込みの照合で確かめるため。 -/
+theorem Verification.useCases_realized {d : Artifact.Diff} {automated : List Evidence}
+    (v : Verification d automated) (hs : ∀ e ∈ automated, e.Observed) :
+    ∀ u ∈ d.after.useCases, u.RealizedBy d.after.code := by
+  intro u hu
+  obtain ⟨es, o, s⟩ := v.useCases u hu
+  exact s fun e he => (List.mem_append.mp he).elim (hs e) (o e)
+
+/-- 自動で確かめられた証拠が観測されていれば、確かめない理由の有無によらず、変更後のどの要求のユースケースも実現されている。
+要求の実現（`Need.Realized`）は、あとは制約を満たすかだけで決まる。 -/
+theorem Verification.needs_useCaseRealized {d : Artifact.Diff} {automated : List Evidence}
+    (v : Verification d automated) (hs : ∀ e ∈ automated, e.Observed) :
+    ∀ n ∈ d.after.needs, n.UseCaseRealizedIn d.after :=
+  fun n hn u hu => v.useCases_realized hs u (List.mem_flatMap.mpr ⟨n, hn, hu⟩)
 
 end Knowledge.Development
