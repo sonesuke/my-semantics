@@ -7,6 +7,7 @@ sources:
   - resource: ./Model.lean
   - resource: ../Split/Model.lean
   - resource: ../Repository/Deploy.lean
+  - resource: ../Repository/DeployApprover.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ---
 
@@ -18,7 +19,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 `Model.lean` に、次の順で置いている。見張る決まりは、決まりの名前の順に一行ずつ並べ、括弧に受け持ちを書く。手当てを求める定理は、`ProjectManager` のあとに同じ順で置き、その決まりの行に書く。決まりを足すときは、名前で決まる場所に行を足す。
 
-- リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`（デプロイ `Repository.deploy` を含む）
+- リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`（承認されたデプロイ `Repository.deploy` を含む）
 - 見張る決まりの型：`ProjectManager.Owner`・`ProjectManager.Norm`
 - 見張る決まり：
   - CI が通っていた（承認者）：`ProjectManager.Norm.ciPassed`・`ProjectManager.Watches.asks_approver_of_ci_not_passed`
@@ -39,14 +40,14 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 ## 見張る決まりと受け持ち
 
-- 受け持ちは、[Requestor](../Requestor/requestor.md)・[開発者](../Developer/developer.md)・承認者（[PR](../PullRequest/pull-request.md)）のどれかである。
+- 受け持ちは、[Requestor](../Requestor/requestor.md)・[開発者](../Developer/developer.md)・承認者（[PR](../PullRequest/pull-request.md)・[デプロイ](../Repository/repository.md)）のどれかである。
 - 決まりは、設計ルール（ソースが従う決まり）と区別して、リポジトリの決まりと呼ぶ。
 - PR の文書は、承認者が一つずつ読んで確かめる。それでも見積もりのない文書が承認され続けたので、流れ全体でも見張る。見積もりの値が妥当かは問わず、承認者がその場で判断する。親の PR・破棄の PR の文書は、まだ見張らない。
 - 逸脱が理由を持つこと（`Admits`）は承認の前に問う。理由が妥当かは承認者がその場で判定するだけなので、プロジェクトマネージャーが取り込まれたあとにも問う。
 - プロジェクトマネージャーは、決まりが破れていても自分では直さず、受け持ちに手当てを求める。Requestor は、求められたら手当て（分解する・詰める・前提の Issue を立てる・書き換える・本文を書き直す）で Issue を直す（`Requestor.Responds`）。
-- 取り込みを事前に止めるのは承認者の仕事で、プロジェクトマネージャーは事後に見つけて手当てを求める。
+- 取り込みもデプロイも、事前に止めるのは承認者の仕事で、プロジェクトマネージャーは事後に見つけて手当てを求める。デプロイは戻せないので、承認されたデプロイだけが一歩（`Repository.Step`）になり、承認がないことは見張る決まりにしない。破れた状態を表せないためである。
 - Issue の書き換え（`Repository.rewrite`）と Issue を足すこと（`Repository.addIssue`）は、本文を変えない。書き換えたあとや足したあとに本文が合わなければ、プロジェクトマネージャーが事後に見つけ、Requestor が本文を書き直す（`Repository.describe`）。本文の書き直しは Issue を変えないので、確かめる時点（`Repository.Step`）にしない。
-- デプロイは確かめる時点（`Repository.Step`）にする。範囲を絞って出したか（`Repository.Staged`、[リポジトリ](../Repository/repository.md)）は、デプロイでだけ破れるためである。デプロイする役割はモデルにないので、変更を絞れる形で作り出し、外に出す開発者が受け持つ。
+- デプロイは確かめる時点（`Repository.Step`）にする。範囲を絞って出したか（`Repository.Staged`、[リポジトリ](../Repository/repository.md)）は、デプロイでだけ破れるためである。デプロイする役割はモデルにないので、変更を絞れる形で作り出し、外に出す開発者が受け持つ。決まりが問う振る舞いは、どれも、デプロイの承認者が出す前に読む（`Repository.Deployment.mem_added_or_removed`）ので、破れは、承認者が出す前に止められる。
 
 ## リファクタリングのタイミング
 

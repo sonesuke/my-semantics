@@ -12,42 +12,76 @@ import Knowledge.Development.Repository.Model
 
 巻き込みをなくせないなら、量を絞る。デプロイは外に出す範囲（入れ子の輪）を持ち、外から見える振る舞いの変更は、
 狭い輪で出してから広げる（`Repository.Staged`）。間違えても、巻き込むのは狭い輪の利用者だけで、その輪の中で戻して手当てできる
-（`Repository.scoped_rollback`）。 -/
+（`Repository.scoped_rollback`）。
+
+それでも、外に出したものは戻らないので、出す前に人が止められるようにする。取り込みが承認された PR だけを入れるように、
+デプロイは承認されたものだけを記録に積む（`Repository.Deployment.Approval`）。承認がなければ、デプロイできない。
+承認者が何を読んで判断するかは、デプロイの承認者（`Repository.Deployment.approver`）で定める。 -/
 
 namespace Knowledge.Development
 
-/-- 幹の時点 `n` の断面を、範囲 `k` に外に出したリポジトリ。デプロイの記録を一つ積む。ほかは何も変えない。
+/-- 幹の時点 `n` の断面を、範囲 `k` に出すデプロイ。承認を求める対象。 -/
+def Repository.deployRequest (s : Repository) (n k : Nat) : Repository.Deployment :=
+  ⟨n, s.main.artifactAt n, k⟩
+
+/-- 幹の時点 `n` の断面を、範囲 `k` に外に出したリポジトリ。そのデプロイの承認 `a` を取り、承認されたデプロイの記録を一つ積む。
+ほかは何も変えない。承認がなければ、デプロイできない。取り込み（`Repository.execute`）が、承認された PR を取るのと同じ形。
 幹の今の断面を出すなら `n` は幹の履歴の長さで、前の時点を出し直すこともできる。 -/
-def Repository.deploy (s : Repository) (n k : Nat) : Repository :=
-  { s with deployments := s.deployments ++ [⟨n, s.main.artifactAt n, k⟩] }
+def Repository.deploy (s : Repository) (n k : Nat) (a : Repository.Deployment.Approval (s.deployRequest n k)) :
+    Repository :=
+  { s with deployments := s.deployments ++ [⟨s.deployRequest n k, a⟩] }
+
+/-- デプロイすれば、外に出したデプロイの並びに、そのデプロイが一つ積まれる。 -/
+@[simp] theorem Repository.deployed_deploy (s : Repository) (n k : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) :
+    (s.deploy n k a).deployed = s.deployed ++ [s.deployRequest n k] := by
+  simp [Repository.deploy, Repository.deployed]
+
+/-- 承認を実行しても、外に出したデプロイの並びは変わらない。 -/
+@[simp] theorem Repository.deployed_execute (s : Repository) (a : AnyPullRequest.Approved) :
+    (s.execute a).deployed = s.deployed := by
+  simp [Repository.deployed]
+
+/-- 外に出したデプロイは、どれも承認されている。外に出したデプロイの並びのどのデプロイにも、デプロイの記録に承認がある。 -/
+theorem Repository.approved_of_mem_deployed {s : Repository} {d : Repository.Deployment} (h : d ∈ s.deployed) :
+    ∃ a : Repository.Deployment.Approval d, (⟨d, a⟩ : Repository.Deployment.Approved) ∈ s.deployments := by
+  simp only [Repository.deployed, List.mem_map] at h
+  obtain ⟨⟨d', a⟩, ha, rfl⟩ := h
+  exact ⟨a, ha⟩
 
 /-! ## 取り込みとの関係
 
 デプロイは、リポジトリの中身を変えない。取り込みは、デプロイの記録を変えない（`Repository.deployments_execute`）。 -/
 
 /-- デプロイしても、幹は変わらない。 -/
-@[simp] theorem Repository.main_deploy (s : Repository) (n k : Nat) : (s.deploy n k).main = s.main := rfl
+@[simp] theorem Repository.main_deploy (s : Repository) (n k : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) : (s.deploy n k a).main = s.main := rfl
 
 /-- デプロイしても、幹でないブランチは変わらない。 -/
-@[simp] theorem Repository.branches_deploy (s : Repository) (n k : Nat) : (s.deploy n k).branches = s.branches := rfl
+@[simp] theorem Repository.branches_deploy (s : Repository) (n k : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) : (s.deploy n k a).branches = s.branches := rfl
 
 /-- デプロイしても、Issue は変わらない。 -/
-@[simp] theorem Repository.issues_deploy (s : Repository) (n k : Nat) : (s.deploy n k).issues = s.issues := rfl
+@[simp] theorem Repository.issues_deploy (s : Repository) (n k : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) : (s.deploy n k a).issues = s.issues := rfl
 
 /-- デプロイしても、PR は変わらない。 -/
-@[simp] theorem Repository.pullRequests_deploy (s : Repository) (n k : Nat) :
-    (s.deploy n k).pullRequests = s.pullRequests := rfl
+@[simp] theorem Repository.pullRequests_deploy (s : Repository) (n k : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) :
+    (s.deploy n k a).pullRequests = s.pullRequests := rfl
 
 /-- デプロイしても、承認の記録は変わらない。 -/
-@[simp] theorem Repository.approvals_deploy (s : Repository) (n k : Nat) : (s.deploy n k).approvals = s.approvals := rfl
+@[simp] theorem Repository.approvals_deploy (s : Repository) (n k : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) : (s.deploy n k a).approvals = s.approvals := rfl
 
 /-- デプロイしても、今の成果物は変わらない。 -/
-@[simp] theorem Repository.artifact_deploy (s : Repository) (n k : Nat) : (s.deploy n k).artifact = s.artifact := rfl
+@[simp] theorem Repository.artifact_deploy (s : Repository) (n k : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) : (s.deploy n k a).artifact = s.artifact := rfl
 
 /-- デプロイしても、Issue が解決されたかは変わらない。解決は幹と親のブランチの対応から決まり、デプロイはどちらも変えないため。
 外に出すことは、Issue に応えることではない。 -/
-theorem Repository.resolved_deploy_iff (s : Repository) (n k : Nat) (i : Issue) :
-    (s.deploy n k).Resolved i ↔ s.Resolved i := by
+theorem Repository.resolved_deploy_iff (s : Repository) (n k : Nat) (a : Repository.Deployment.Approval (s.deployRequest n k)) (i : Issue) :
+    (s.deploy n k a).Resolved i ↔ s.Resolved i := by
   constructor
   · intro h
     induction h with
@@ -62,9 +96,10 @@ theorem Repository.resolved_deploy_iff (s : Repository) (n k : Nat) (i : Issue) 
 
 /-- 幹の時点を指してデプロイすれば、デプロイは幹から出すという決まりは保たれる。 -/
 theorem Repository.deployedFromMain_deploy {s : Repository} (h : s.DeployedFromMain) {n : Nat} (k : Nat)
-    (hn : n ≤ s.main.history.length) : (s.deploy n k).DeployedFromMain := by
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) (hn : n ≤ s.main.history.length) :
+    (s.deploy n k a).DeployedFromMain := by
   intro d hd
-  simp only [Repository.deploy, List.mem_append, List.mem_singleton] at hd
+  simp only [Repository.deployed_deploy, Repository.main_deploy, List.mem_append, List.mem_singleton] at hd ⊢
   rcases hd with hd | rfl
   · exact h d hd
   · exact ⟨hn, rfl⟩
@@ -77,13 +112,13 @@ theorem Repository.deployedFromMain_deploy {s : Repository} (h : s.DeployedFromM
 /-- 外に出している。最後のデプロイの断面に、振る舞い `b` がある。範囲を持つと、いちばん狭い輪に今出ていることになる
 （`Repository.live_iff_liveAt_zero`）。どの範囲のデプロイも、いちばん狭い輪には出るため。 -/
 def Repository.Live (s : Repository) (b : Behavior) : Prop :=
-  ∃ d, s.deployments.getLast? = some d ∧ b ∈ d.artifact.behaviors
+  ∃ d, s.deployed.getLast? = some d ∧ b ∈ d.artifact.behaviors
 
 /-- 外に出したことがある。どれかのデプロイの断面に、振る舞い `b` がある。
 外に出していた間の巻き込み（利用者の操作やデータ）は、このモデルでは持たない。外に出したことがあれば巻き込みがあり得て、
 それは戻せないと読む。そのため、この述語が、どの出来事でも減らないことを示す。 -/
 def Repository.Exposed (s : Repository) (b : Behavior) : Prop :=
-  ∃ d ∈ s.deployments, b ∈ d.artifact.behaviors
+  ∃ d ∈ s.deployed, b ∈ d.artifact.behaviors
 
 /-- 外に出しているものは、外に出したことがある。 -/
 theorem Repository.Live.exposed {s : Repository} {b : Behavior} (h : s.Live b) : s.Exposed b := by
@@ -91,20 +126,22 @@ theorem Repository.Live.exposed {s : Repository} {b : Behavior} (h : s.Live b) :
   exact ⟨d, List.mem_of_getLast? hd, hb⟩
 
 /-- デプロイした直後に外に出しているのは、そのデプロイの断面の振る舞いである。 -/
-theorem Repository.live_deploy_iff (s : Repository) (n k : Nat) (b : Behavior) :
-    (s.deploy n k).Live b ↔ b ∈ (s.main.artifactAt n).behaviors := by
-  simp [Repository.Live, Repository.deploy]
+theorem Repository.live_deploy_iff (s : Repository) (n k : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) (b : Behavior) :
+    (s.deploy n k a).Live b ↔ b ∈ (s.main.artifactAt n).behaviors := by
+  simp [Repository.Live, Repository.deployRequest]
 
 /-- 振る舞いを含む断面をデプロイすれば、その振る舞いは外に出たことになる。 -/
-theorem Repository.exposed_deploy_of_mem (s : Repository) {n : Nat} (k : Nat) {b : Behavior}
-    (h : b ∈ (s.main.artifactAt n).behaviors) : (s.deploy n k).Exposed b :=
-  ((s.live_deploy_iff n k b).mpr h).exposed
+theorem Repository.exposed_deploy_of_mem (s : Repository) {n : Nat} (k : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) {b : Behavior}
+    (h : b ∈ (s.main.artifactAt n).behaviors) : (s.deploy n k a).Exposed b :=
+  ((s.live_deploy_iff n k a b).mpr h).exposed
 
 /-- 外に出したことは、あとのデプロイで消えない。どの断面を出し直しても、外に出したことがあるまま。 -/
-theorem Repository.Exposed.deploy {s : Repository} {b : Behavior} (h : s.Exposed b) (n k : Nat) :
-    (s.deploy n k).Exposed b := by
+theorem Repository.Exposed.deploy {s : Repository} {b : Behavior} (h : s.Exposed b) (n k : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) : (s.deploy n k a).Exposed b := by
   obtain ⟨d, hd, hb⟩ := h
-  exact ⟨d, by simp [Repository.deploy, hd], hb⟩
+  exact ⟨d, by simp [hd], hb⟩
 
 /-- 取り込み・破棄は、外に出したことを変えない。PR で変更を戻しても、外に出したことは消えない。
 取り込んでも、デプロイしなければ、何も外に出ない。 -/
@@ -115,8 +152,8 @@ theorem Repository.exposed_execute_iff (s : Repository) (a : AnyPullRequest.Appr
 /-- 外に出した振る舞いは戻せない。外に出した振る舞い `b` を、あとの断面で戻して（`b` のない断面を）出し直すと、
 `b` は外に出ているものからは消えるが、外に出したことがあるものには残る。外に出していた間の巻き込みは残る。 -/
 theorem Repository.exposed_rollback {s : Repository} {b : Behavior} (h : s.Exposed b) {n : Nat} (k : Nat)
-    (hn : b ∉ (s.main.artifactAt n).behaviors) : ¬(s.deploy n k).Live b ∧ (s.deploy n k).Exposed b :=
-  ⟨fun hl => hn ((s.live_deploy_iff n k b).mp hl), h.deploy n k⟩
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) (hn : b ∉ (s.main.artifactAt n).behaviors) : ¬(s.deploy n k a).Live b ∧ (s.deploy n k a).Exposed b :=
+  ⟨fun hl => hn ((s.live_deploy_iff n k a b).mp hl), h.deploy n k a⟩
 
 /-! ## 外に出す範囲
 
@@ -138,16 +175,16 @@ theorem Repository.Deployment.LiveAt.exists_mem {ds : List Repository.Deployment
 
 /-- 輪 `k` に今出ている。 -/
 def Repository.LiveAt (s : Repository) (k : Nat) (b : Behavior) : Prop :=
-  Repository.Deployment.LiveAt s.deployments k b
+  Repository.Deployment.LiveAt s.deployed k b
 
 /-- 外に出していることは、いちばん狭い輪に今出ていることである。 -/
 theorem Repository.live_iff_liveAt_zero (s : Repository) (b : Behavior) : s.Live b ↔ s.LiveAt 0 b := by
   simp only [Repository.Live, Repository.LiveAt, Repository.Deployment.LiveAt, ← List.head?_reverse]
-  cases s.deployments.reverse <;> simp [List.find?]
+  cases s.deployed.reverse <;> simp [List.find?]
 
 /-- 輪 `k` に出したことがある。範囲が `k` 以上のどれかのデプロイの断面に、振る舞い `b` がある。 -/
 def Repository.ExposedAt (s : Repository) (k : Nat) (b : Behavior) : Prop :=
-  ∃ d ∈ s.deployments, k ≤ d.scope ∧ b ∈ d.artifact.behaviors
+  ∃ d ∈ s.deployed, k ≤ d.scope ∧ b ∈ d.artifact.behaviors
 
 /-- 外に出したことがあるのは、いちばん狭い輪に出したことがあることである。 -/
 theorem Repository.exposed_iff_exposedAt_zero (s : Repository) (b : Behavior) : s.Exposed b ↔ s.ExposedAt 0 b := by
@@ -164,10 +201,10 @@ theorem Repository.LiveAt.exposedAt {s : Repository} {k : Nat} {b : Behavior} (h
   Repository.Deployment.LiveAt.exists_mem h
 
 /-- 輪に出したことは、あとのデプロイで消えない。 -/
-theorem Repository.ExposedAt.deploy {s : Repository} {k : Nat} {b : Behavior} (h : s.ExposedAt k b) (n k' : Nat) :
-    (s.deploy n k').ExposedAt k b := by
+theorem Repository.ExposedAt.deploy {s : Repository} {k : Nat} {b : Behavior} (h : s.ExposedAt k b) (n k' : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k')) : (s.deploy n k' a).ExposedAt k b := by
   obtain ⟨d, hd, hs, hb⟩ := h
-  exact ⟨d, by simp [Repository.deploy, hd], hs, hb⟩
+  exact ⟨d, by simp [hd], hs, hb⟩
 
 /-- 取り込み・破棄は、輪に出したことを変えない。 -/
 theorem Repository.exposedAt_execute_iff (s : Repository) (a : AnyPullRequest.Approved) (k : Nat) (b : Behavior) :
@@ -175,30 +212,34 @@ theorem Repository.exposedAt_execute_iff (s : Repository) (a : AnyPullRequest.Ap
   simp [Repository.ExposedAt]
 
 /-- 範囲 `k` のデプロイは、`k` より広い輪に何も出さない。巻き込む利用者の量は、出す範囲で絞れる。 -/
-theorem Repository.exposedAt_deploy_iff (s : Repository) (n k k' : Nat) (b : Behavior) :
-    (s.deploy n k).ExposedAt k' b ↔ s.ExposedAt k' b ∨ (k' ≤ k ∧ b ∈ (s.main.artifactAt n).behaviors) := by
-  simp [Repository.ExposedAt, Repository.deploy, or_and_right, exists_or]
+theorem Repository.exposedAt_deploy_iff (s : Repository) (n k k' : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) (b : Behavior) :
+    (s.deploy n k a).ExposedAt k' b ↔ s.ExposedAt k' b ∨ (k' ≤ k ∧ b ∈ (s.main.artifactAt n).behaviors) := by
+  simp [Repository.ExposedAt, Repository.deployRequest, or_and_right, exists_or]
 
 /-- 範囲 `k` のデプロイの直後、`k` 以下の輪に今出ているのは、そのデプロイの断面の振る舞いである。 -/
-theorem Repository.liveAt_deploy_of_le (s : Repository) {n k k' : Nat} (hk : k' ≤ k) (b : Behavior) :
-    (s.deploy n k).LiveAt k' b ↔ b ∈ (s.main.artifactAt n).behaviors := by
-  simp [Repository.LiveAt, Repository.Deployment.LiveAt, Repository.deploy, hk]
+theorem Repository.liveAt_deploy_of_le (s : Repository) {n k k' : Nat}
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) (hk : k' ≤ k) (b : Behavior) :
+    (s.deploy n k a).LiveAt k' b ↔ b ∈ (s.main.artifactAt n).behaviors := by
+  simp [Repository.LiveAt, Repository.Deployment.LiveAt, Repository.deployRequest, hk]
 
 /-- 範囲 `k` のデプロイは、`k` より広い輪に今出ているものを変えない。 -/
-theorem Repository.liveAt_deploy_of_lt (s : Repository) {n k k' : Nat} (hk : k < k') (b : Behavior) :
-    (s.deploy n k).LiveAt k' b ↔ s.LiveAt k' b := by
-  simp [Repository.LiveAt, Repository.Deployment.LiveAt, Repository.deploy, Nat.not_le.mpr hk]
+theorem Repository.liveAt_deploy_of_lt (s : Repository) {n k k' : Nat}
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) (hk : k < k') (b : Behavior) :
+    (s.deploy n k a).LiveAt k' b ↔ s.LiveAt k' b := by
+  simp [Repository.LiveAt, Repository.Deployment.LiveAt, Repository.deployRequest, Nat.not_le.mpr hk]
 
 /-- 狭く出して間違えたら、その範囲の中で戻して手当てできる。振る舞い `b` が輪 `k + 1` 以上に出たことがなければ、
 `b` のない断面を範囲 `k` で出し直すと、どの輪にも `b` は出ていない。それでも、外に出したことは残る（`Repository.exposed_rollback`）。
 巻き込んだのは、輪 `k` までの利用者だけである。 -/
 theorem Repository.scoped_rollback {s : Repository} {b : Behavior} (h : s.Exposed b) {k : Nat}
-    (hk : ¬s.ExposedAt (k + 1) b) {n : Nat} (hn : b ∉ (s.main.artifactAt n).behaviors) :
-    (∀ k', ¬(s.deploy n k).LiveAt k' b) ∧ (s.deploy n k).Exposed b := by
-  refine ⟨fun k' hl => ?_, h.deploy n k⟩
+    (hk : ¬s.ExposedAt (k + 1) b) {n : Nat} (a : Repository.Deployment.Approval (s.deployRequest n k))
+    (hn : b ∉ (s.main.artifactAt n).behaviors) :
+    (∀ k', ¬(s.deploy n k a).LiveAt k' b) ∧ (s.deploy n k a).Exposed b := by
+  refine ⟨fun k' hl => ?_, h.deploy n k a⟩
   rcases Nat.lt_or_ge k k' with hlt | hle
-  · exact hk (((s.liveAt_deploy_of_lt hlt b).mp hl).exposedAt.mono hlt)
-  · exact hn ((s.liveAt_deploy_of_le hle b).mp hl)
+  · exact hk (((s.liveAt_deploy_of_lt a hlt b).mp hl).exposedAt.mono hlt)
+  · exact hn ((s.liveAt_deploy_of_le a hle b).mp hl)
 
 /-! ## 範囲を絞って出す決まり
 
@@ -223,7 +264,7 @@ def Repository.Deployment.Staged (ds : List Repository.Deployment) : Prop :=
 
 /-- 範囲を絞って出した。リポジトリのデプロイの記録が、範囲を絞って出したものである。 -/
 def Repository.Staged (s : Repository) : Prop :=
-  Repository.Deployment.Staged s.deployments
+  Repository.Deployment.Staged s.deployed
 
 /-- 決まりに従う並びに、決まりに従うデプロイを一つ積めば、決まりは保たれる。 -/
 theorem Repository.Deployment.Staged.snoc {ds : List Repository.Deployment} (h : Repository.Deployment.Staged ds)
@@ -246,21 +287,27 @@ theorem Repository.staged_execute_iff (s : Repository) (a : AnyPullRequest.Appro
   simp [Repository.Staged]
 
 /-- いちばん狭い輪へのデプロイは、いつでも決まりを保つ。 -/
-theorem Repository.Staged.deploy_narrowest {s : Repository} (h : s.Staged) (n : Nat) : (s.deploy n 0).Staged :=
-  Repository.Deployment.Staged.snoc h fun h0 => absurd h0 (Nat.lt_irrefl 0)
+theorem Repository.Staged.deploy_narrowest {s : Repository} (h : s.Staged) (n : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n 0)) : (s.deploy n 0 a).Staged := by
+  unfold Repository.Staged
+  rw [Repository.deployed_deploy]
+  exact Repository.Deployment.Staged.snoc h fun h0 => absurd h0 (Nat.lt_irrefl 0)
 
 /-- 狭い輪で出してから広げれば、決まりを保つ。最後のデプロイ `d` と同じ時点を、`d` より広い輪へ出し直す。 -/
 theorem Repository.Staged.widen {s : Repository} (h : s.Staged) (hw : s.DeployedFromMain)
-    {pre : List Repository.Deployment} {d : Repository.Deployment} (hl : s.deployments = pre ++ [d]) {k : Nat}
-    (hk : d.scope < k) : (s.deploy d.point k).Staged := by
+    {pre : List Repository.Deployment} {d : Repository.Deployment} (hl : s.deployed = pre ++ [d]) {k : Nat}
+    (hk : d.scope < k) (a : Repository.Deployment.Approval (s.deployRequest d.point k)) :
+    (s.deploy d.point k a).Staged := by
   have hart : d.artifact = s.main.artifactAt d.point := (hw d (by simp [hl])).2
+  unfold Repository.Staged
+  rw [Repository.deployed_deploy]
   refine Repository.Deployment.Staged.snoc h fun _ b _ _ => ⟨pre, d, [], hl, hk, by simp, ?_⟩
-  simp [hart]
+  simp [hart, Repository.deployRequest]
 
 /-- 外から見える振る舞いは、初めて外に出すとき、いちばん狭い輪に出す。範囲を絞って出したなら、外から見える振る舞い `b` を
 断面に持つデプロイ `d` の前に、`b` を持つデプロイがなければ、`d` の範囲は `0` である。 -/
 theorem Repository.Staged.first_narrowest {s : Repository} (h : s.Staged) {pre post : List Repository.Deployment}
-    {d : Repository.Deployment} (heq : s.deployments = pre ++ d :: post) {b : Behavior} (hb : b.Exposed)
+    {d : Repository.Deployment} (heq : s.deployed = pre ++ d :: post) {b : Behavior} (hb : b.Exposed)
     (hm : b ∈ d.artifact.behaviors) (hnew : ∀ e ∈ pre, b ∉ e.artifact.behaviors) : d.scope = 0 := by
   refine Nat.eq_zero_of_not_pos fun hpos => ?_
   have hlive : ¬Repository.Deployment.LiveAt pre d.scope b := fun hl =>

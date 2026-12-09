@@ -1,5 +1,5 @@
 import Knowledge.Development.Repository.Model
-import Knowledge.Development.Repository.Deploy
+import Knowledge.Development.Repository.DeployApprover
 import Knowledge.Development.PullRequest.Writer
 import Knowledge.Development.Issue.Writer
 import Knowledge.Development.Split.Model
@@ -9,7 +9,7 @@ import Knowledge.Development.Split.Model
 プロジェクトマネージャーは、リポジトリに正しい変更が入っているか、仕事が正しいプロセスで行われているかを見張る。
 承認者が一つの PR をその時点で受け入れるかを判断するのに対し、プロジェクトマネージャーは、リポジトリが変わる一歩ごとに、
 リポジトリについての決まりが保たれているかを確かめる。破れていれば自分では直さず、その決まりを受け持つ役割に手当てを求める。
-取り込みを事前に止めるのは承認者の仕事で、プロジェクトマネージャーは事後に見つけて手当てを求める。
+取り込みもデプロイも、事前に止めるのは承認者の仕事で、プロジェクトマネージャーは事後に見つけて手当てを求める。
 必要なルール（プロセスの決まりと設計ルール）を導入するのも、プロジェクトマネージャーである。 -/
 
 namespace Knowledge.Development
@@ -44,8 +44,8 @@ inductive Repository.Step : Repository → Repository → Prop
       Repository.Step s (s.execute a)                         -- PR の承認と実行（取り込み・破棄。範囲を変えた PR を含む）
   | rewrite (s : Repository) (i j : Issue) :
       Repository.Step s (s.rewrite i j)                       -- Issue の書き換え
-  | deploy (s : Repository) (n k : Nat) :
-      Repository.Step s (s.deploy n k)                        -- デプロイ（幹の時点 `n` の断面を範囲 `k` に外に出す）
+  | deploy (s : Repository) (n k : Nat) (a : Repository.Deployment.Approval (s.deployRequest n k)) :
+      Repository.Step s (s.deploy n k a)                      -- 承認されたデプロイ（幹の時点 `n` の断面を範囲 `k` に外に出す）
 
 /-! ## 見張る決まり
 
@@ -57,7 +57,7 @@ inductive Repository.Step : Repository → Repository → Prop
 inductive ProjectManager.Owner where
   | requestor  -- Requestor：Issue の構造を直す
   | developer  -- 開発者：PR とソースを直す
-  | approver   -- 承認者：承認の判断を正す
+  | approver   -- 承認者：PR とデプロイの承認の判断を正す
   deriving DecidableEq
 
 /-- リポジトリの決まり。リポジトリの状態について成り立つべきことと、それを受け持つ役割。
@@ -219,7 +219,9 @@ def ProjectManager.Norm.soundReasons (c : Developer) : ProjectManager.Norm :=
 
 /-- 範囲を絞って出している（開発者が受け持つ）。外から見える振る舞いの変更は、狭い輪で出してから広げる。
 デプロイする役割はモデルになく、変更を絞れる形で作り出し、外に出すのは開発者と読む。デプロイは戻せないので、
-破れたと事後に見つけて手当てを求めても、広い輪に出たものは戻らない。それでも、次に広げるデプロイを正すために見張る。 -/
+破れたと事後に見つけて手当てを求めても、広い輪に出たものは戻らない。それでも、次に広げるデプロイを正すために見張る。
+出す前に止めるのは、デプロイの承認者（`Repository.Deployment.approver`）で、承認者は、決まりが問う振る舞いをどれも読む
+（`Repository.Deployment.mem_added_or_removed`）。 -/
 def ProjectManager.Norm.staged : ProjectManager.Norm :=
   ⟨Repository.Staged, .developer⟩
 
@@ -335,7 +337,7 @@ theorem ProjectManager.Watches.asks_approver_of_unsound {pm : ProjectManager} {s
 /-- 見張っていれば、外から見える振る舞いの有無を、狭い輪で出さずに広い輪で変えたデプロイがあるとき、開発者に手当てを求めている。 -/
 theorem ProjectManager.Watches.asks_developer_of_unstaged {pm : ProjectManager} {s : Repository}
     (h : pm.Watches s) {pre post : List Repository.Deployment} {d : Repository.Deployment}
-    (heq : s.deployments = pre ++ d :: post) (hk : 0 < d.scope) {b : Behavior} (hb : b.Exposed)
+    (heq : s.deployed = pre ++ d :: post) (hk : 0 < d.scope) {b : Behavior} (hb : b.Exposed)
     (hc : Repository.Deployment.LiveAt pre d.scope b ↔ b ∉ d.artifact.behaviors)
     (hn : ¬Repository.Deployment.TriedNarrower pre d b) : pm.asked s .developer :=
   h ProjectManager.Norm.staged (pm.base _ (by simp [ProjectManager.Norm.base]))

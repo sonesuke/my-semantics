@@ -19,13 +19,21 @@ structure Repository.Deployment where
   artifact : Artifact -- 外に出した断面
   scope : Nat         -- 外に出す範囲（大きいほど広い。0 がいちばん狭い）
 
+/-- デプロイの承認。人間が、デプロイを外に出してよいと判断すること。外に出したものは戻らない（`Repository.exposed_rollback`）ので、
+事後に見つけて手当てを求めても遅い。そこで、取り込みの承認（`PullRequest.Approval`）と同じく、型の段で持ち、
+承認されたデプロイだけが記録に入るようにする。何を読んで判断するかは、デプロイの承認者（`Repository.Deployment.approver`）が定める。 -/
+opaque Repository.Deployment.Approval : Repository.Deployment → Type
+
+/-- 承認されたデプロイ -/
+abbrev Repository.Deployment.Approved := (d : Repository.Deployment) × Repository.Deployment.Approval d
+
 /-- リポジトリ状態。幹（main）と、幹でないブランチと、作られ閉じられていないすべての Issue と、作られたすべての PR と、承認の記録を持つ。
 今の成果物も、Issue と PR の状態も持たず、履歴と承認から求める。状態を別に持つと、履歴と食い違い得るため。
 Issue の本文と PR の文書の内容も持つ。文書の決まり（`Issue.Leaf.Describes`・`PullRequest.Describes`）を、
 リポジトリの状態についての決まりとして書けるようにするため。内容は関数で持ち、どの Issue にも、どの PR にも、内容が一つだけある。PR の内容を承認された PR に限らないのは、
 承認と内容を一つの型に結びつけると、ほかのフィールドと形がそろわないため。持つのは今の内容だけで、書き換えの履歴とコメントは持たない。
 デプロイの記録も持つ。デプロイは、ブランチの出来事ではない。ブランチの成果物を変えず、幹は PR のマージ以外を持たない（`Branch.Protected`）ため。
-リポジトリから外へ向かう出来事なので、リポジトリが持つ。 -/
+リポジトリから外へ向かう出来事なので、リポジトリが持つ。デプロイの記録は、承認の記録と同じく、承認されたものの並びで持つ。 -/
 structure Repository where
   main : Branch                              -- 幹
   branches : List Branch                     -- 幹でないブランチ
@@ -35,7 +43,12 @@ structure Repository where
   parentBranches : List (Issue × String)     -- 親 Issue と親のブランチの対応（親の PR より前から持つ）
   issueContent : Issue → Content             -- Issue の本文の今の内容
   pullRequestContent : AnyPullRequest → Content  -- PR の文書の今の内容（承認された PR の分も含む）
-  deployments : List Repository.Deployment   -- デプロイの記録（古い順）
+  deployments : List Repository.Deployment.Approved  -- デプロイの記録（古い順。承認されたデプロイだけ）
+
+/-- 外に出したデプロイの並び（古い順）。デプロイの記録から承認を外したもの。外に出したことと範囲の決まりは、承認によらず、
+何をどこに出したかだけで読むため。 -/
+def Repository.deployed (s : Repository) : List Repository.Deployment :=
+  s.deployments.map (·.1)
 
 /-- 名前でブランチを引く。幹も含める。 -/
 def Repository.branch? (s : Repository) (name : String) : Option Branch :=
@@ -80,7 +93,7 @@ def Repository.Based (s : Repository) (p : PullRequest) : Prop :=
 /-- デプロイは幹から出す。どのデプロイの記録も、幹のある時点を指し、外に出した断面はその時点の幹の成果物である。
 環境の種類を持たないので、外は一つで、幹以外のブランチから外に出すことはない。 -/
 def Repository.DeployedFromMain (s : Repository) : Prop :=
-  ∀ d ∈ s.deployments, d.point ≤ s.main.history.length ∧ d.artifact = s.main.artifactAt d.point
+  ∀ d ∈ s.deployed, d.point ≤ s.main.history.length ∧ d.artifact = s.main.artifactAt d.point
 
 /-! ### 親の PR の出し元
 

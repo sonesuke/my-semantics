@@ -1,12 +1,13 @@
 ---
 type: concept
 title: リポジトリ
-description: ブランチの集まり。main も幹というブランチで、どのブランチも役割・分かれ元・出来事の履歴を持ち、Issue に依存しない。ブランチへ入れるのも閉じるのも、PR の承認による。今の成果物も、Issue と PR の状態も、履歴と承認から求める。デプロイは、取り込みとは別に幹の断面を外に出す、戻せない出来事で、外から見える振る舞いの変更は、狭い範囲で出してから広げる。
+description: ブランチの集まり。main も幹というブランチで、どのブランチも役割・分かれ元・出来事の履歴を持ち、Issue に依存しない。ブランチへ入れるのも閉じるのも、PR の承認による。今の成果物も、Issue と PR の状態も、履歴と承認から求める。デプロイは、取り込みとは別に幹の断面を外に出す、戻せない出来事で、承認されたものだけが外に出る。外から見える振る舞いの変更は、狭い範囲で出してから広げる。
 tags: [development, repository, branch, deploy]
 sources:
   - resource: ./Branch.lean
   - resource: ./Model.lean
   - resource: ./Deploy.lean
+  - resource: ./DeployApprover.lean
   - resource: ../Deviation/Model.lean
   - resource: ../PullRequest/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
@@ -23,7 +24,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
   - 衝突の解消：`Branch.resolutions`・`Branch.ResolutionsSound`
   - ブランチの決まり：`Branch.Rooted`・`Branch.ClosedLast`・`Branch.Protected`・`Branch.WellFormed`
 - `Model.lean`（リポジトリ）
-  - デプロイの記録：`Repository.Deployment`・`Repository.deployments_modify`・`Repository.deployments_execute`
+  - デプロイの記録：`Repository.Deployment`・`Repository.Deployment.Approval`・`Repository.Deployment.Approved`・`Repository.deployed`・`Repository.deployments_modify`・`Repository.deployments_execute`
   - 文書の内容：`Repository.issueContent_modify`・`Repository.pullRequestContent_modify`・`Repository.issueContent_execute`・`Repository.pullRequestContent_execute`
   - 決まり：`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`
   - ブランチの逸脱：`Repository.Carries`・`Repository.carries_offParent_of_unpaired`・`Repository.not_carries_offParent`・`Repository.not_carries_offParent_of_parentless`・`Repository.Justified`・`Repository.BranchJustified`
@@ -32,11 +33,16 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
   - Task のマージの記録：`Repository.RefactoringMerged`
   - 費用：`Repository.cost_le_default`
 - `Deploy.lean`（デプロイ）
-  - デプロイ：`Repository.deploy`
+  - デプロイ：`Repository.deployRequest`・`Repository.deploy`・`Repository.deployed_deploy`・`Repository.deployed_execute`・`Repository.approved_of_mem_deployed`
   - 取り込みとの関係：`Repository.main_deploy`・`Repository.branches_deploy`・`Repository.issues_deploy`・`Repository.pullRequests_deploy`・`Repository.approvals_deploy`・`Repository.artifact_deploy`・`Repository.resolved_deploy_iff`・`Repository.deployedFromMain_deploy`
   - 外に出したこと：`Repository.Live`・`Repository.Exposed`・`Repository.Live.exposed`・`Repository.live_deploy_iff`・`Repository.exposed_deploy_of_mem`・`Repository.Exposed.deploy`・`Repository.exposed_execute_iff`・`Repository.exposed_rollback`
   - 外に出す範囲：`Repository.Deployment.LiveAt`・`Repository.Deployment.LiveAt.exists_mem`・`Repository.LiveAt`・`Repository.live_iff_liveAt_zero`・`Repository.ExposedAt`・`Repository.exposed_iff_exposedAt_zero`・`Repository.ExposedAt.mono`・`Repository.LiveAt.exposedAt`・`Repository.ExposedAt.deploy`・`Repository.exposedAt_execute_iff`・`Repository.exposedAt_deploy_iff`・`Repository.liveAt_deploy_of_le`・`Repository.liveAt_deploy_of_lt`・`Repository.scoped_rollback`
   - 範囲を絞って出す決まり：`Repository.Deployment.TriedNarrower`・`Repository.Deployment.Staged`・`Repository.Staged`・`Repository.Deployment.Staged.snoc`・`Repository.staged_execute_iff`・`Repository.Staged.deploy_narrowest`・`Repository.Staged.widen`・`Repository.Staged.first_narrowest`
+- `DeployApprover.lean`（デプロイの承認者）
+  - 範囲で変わる振る舞い：`Repository.Deployment.liveBehaviors`・`Repository.Deployment.mem_liveBehaviors_iff`・`Repository.Deployment.added`・`Repository.Deployment.removed`・`Repository.Deployment.mem_added_iff`・`Repository.Deployment.mem_removed_iff`・`Repository.Deployment.mem_added_or_removed`
+  - 承認者の問いと部分：`Repository.Deployment.Approver.Question.*`・`Repository.Deployment.Approver.Part`・`Repository.Deployment.Approver.Part.topic`・`Repository.Deployment.Approver.parts`
+  - 承認者：`Repository.Deployment.Approver.purpose`・`Repository.Deployment.approver`
+  - 外に出るものは、承認者が読んでいる：`Repository.Deployment.Approver.reads_added`・`Repository.Deployment.Approver.reads_removed`・`Repository.Deployment.Approver.reads_of_exposedAt_deploy`
 
 ## ブランチの役割の使い分け
 
@@ -73,12 +79,27 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## 取り込みとデプロイ
 
-| 出来事 | 変えるもの | 戻せるか |
-| --- | --- | --- |
-| 取り込み（承認の実行） | ブランチと承認の記録。デプロイの記録は変えない | 戻せる。戻す変更を PR で入れる |
-| デプロイ | デプロイの記録だけ。ブランチ・Issue・PR・承認は変えない | 戻せない。戻した断面を出し直しても、外に出したことは残る |
+| 出来事 | 変えるもの | 戻せるか | 事前に止める人 |
+| --- | --- | --- | --- |
+| 取り込み（承認の実行） | ブランチと承認の記録。デプロイの記録は変えない | 戻せる。戻す変更を PR で入れる | PR の承認者 |
+| デプロイ | デプロイの記録だけ。ブランチ・Issue・PR・承認は変えない | 戻せない。戻した断面を出し直しても、外に出したことは残る | デプロイの承認者 |
 
 例：振る舞い「送る」を足した PR を取り込み、デプロイした。不具合が見つかり、「送る」を消す PR を取り込み、もう一度デプロイした。外に出ているもの（`Repository.Live`）から「送る」は消えるが、外に出したことがあるもの（`Repository.Exposed`）には残る。その間に送られたものは、利用者の側に残っているためである（`Repository.exposed_rollback`）。
+
+## 出す前に止める
+
+取り返しのつかなさは、人が払う費用より優先する。戻せる取り込みに事前に止める人がいるなら、戻せないデプロイにもいる。デプロイの承認は、取り込みの承認と同じく型の段で持ち、承認されたデプロイだけが記録に入る。プロジェクトマネージャーが事後に見張る決まりにしないのは、事後に見つけても外に出たものは戻らないためである。
+
+取り込みの承認とデプロイの承認は別のものである。取り込んでも外には出ないので、PR を承認しても、外に出してよいことにはならない。承認する人は、PR の承認者と同じ人でよい。
+
+| 承認者が読む部分 | 例 |
+| --- | --- |
+| 出す断面 | 幹の、「送る」を足した PR を取り込んだ時点 |
+| 出す範囲 | 輪 0 |
+| その範囲で加わる、外から見える振る舞い | 送る |
+| その範囲で出なくなる、外から見える振る舞い | なし |
+
+振る舞いを変えると、古い振る舞いが出なくなり、新しい振る舞いが加わる。除くことも、利用者から見えていたものを取り上げるので、加えることと同じく読む。比べる相手は、その範囲に今出ているもので、範囲を絞って出す決まりと同じ読みである。そのため、決まりが問う振る舞いは、どれも承認者が読む部分にある（`Repository.Deployment.mem_added_or_removed`）。
 
 ## 範囲を絞って出す
 
@@ -101,7 +122,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 - 範囲の最大（すべての利用者）と、環境の種類（ステージングなど）。今は範囲を入れ子の輪として持つだけで、どの輪がすべての利用者かを持たない。
 - デプロイする役割をモデルに持つか。今はデプロイする役割がなく、範囲を絞って出す決まりは開発者が受け持つ。
-- デプロイは戻せないので、プロジェクトマネージャーが事後に見つけて手当てを求めても、外に出たものは戻らない。取り込みを事前に止めるのが承認者であるように、戻せない出来事を事前に止める役割が要るか。
+- デプロイの依頼の文書。デプロイの承認者が読む部分と役割は定めたが、PR の文書にあたる、デプロイの依頼の文書とその書き手は、まだ持たない。
+- 狭い範囲で出した結果の良し悪しを、承認者がどう判断するか。
 
 ## ほかとのつながり
 
