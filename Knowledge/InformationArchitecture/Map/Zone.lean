@@ -140,6 +140,15 @@ theorem Zone.SameOutside.mono {z z' : Zone} (hs : z.Sub z') {m m' : Map F} (h : 
   simp only [Zone.SameOutside] at h ⊢
   rw [key m, key m', h]
 
+/-- 区域が重なる。二つの区域が、ともに含む名前の道がある。二つの作業がどちらもその道の下のファイルに触れてよいので、
+並行して進めると、同じファイルを書き換えて衝突しうる。 -/
+def Zone.Overlaps (z z' : Zone) : Prop :=
+  ∃ p, z.Contains p ∧ z'.Contains p
+
+/-- 区域が重なることは、対称である。 -/
+theorem Zone.Overlaps.symm {z z' : Zone} (h : z.Overlaps z') : z'.Overlaps z :=
+  let ⟨p, h1, h2⟩ := h; ⟨p, h2, h1⟩
+
 /-- 区域の外で一致することは、同値関係である。 -/
 theorem Zone.SameOutside.refl (z : Zone) (m : Map F) : z.SameOutside m m := rfl
 

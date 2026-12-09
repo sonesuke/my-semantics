@@ -49,12 +49,6 @@ inductive Requestor.Remedy where
   | rewrite (i j : Issue)                                -- そのほかの書き換え（親から要件を外すなど）
   | describe (i : Issue) (c : Content)                   -- 本文を書き直す：本文を Issue に合わせる（書き換えたり足したりした Issue を含む）
 
-/-- 子孫。`k` は `j` の子か、`j` の子孫の子である。関数で木をたどらず、述語の最小のものとして定めるので、止まることを示す必要がない。
-計画（`Task.Plan`）は有限の木で、子は親より構造的に小さいので、子孫は有限で、Issue は自分の子孫にならない。 -/
-inductive Issue.Descends : Issue → Issue → Prop
-  | child {k j : Issue} : k ∈ j.children → Issue.Descends k j                          -- 子
-  | trans {k m j : Issue} : k ∈ m.children → Issue.Descends m j → Issue.Descends k j  -- 子孫の子
-
 /-- 木から外れた。親 Issue `i` の元の子のうち新しい子 `cs` に残らなかったもの（外れた子）か、その子孫で、
 手当ての前のリポジトリ `s` でまだ解決されていないもの。割り直し（済んでいない親への分解）で生まれる。
 leaf への最初の分解では、元の子がないので生まれない。解決されたものは、閉じなくても開いた Issue ではないので含めない。 -/
@@ -224,10 +218,11 @@ theorem Repository.mem_remedy_split_of_parent (s : Repository) {i k P : Issue} {
   (Repository.mem_remedy_split_iff s i cs k).mpr
     ⟨hk, fun h => h.2 ((Repository.wanted_iff_remedy_split s i cs k).mpr ⟨P, hP, hc⟩)⟩
 
-/-- 割り直したあとも、Issue の構造は健全である。元の構造が健全で、足す子のうち、子を持ち済んでいないものが健全であれば成り立つ。
-Issue を足し、書き換え、閉じるだけでは、成果物も、取り込まれたリファクタリングも変わらないため。 -/
-theorem Repository.healthy_remedy_resplit {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
-    {s : Repository} {i : Issue} {cs : List Issue} (hs : s.Healthy) (h : Requestor.Resplits c automated upper s i cs)
+/-- 分解したあとも、Issue の構造は健全である。元の構造が健全で、子を書き換えた計画が今の成果物で健全で、足す子のうち、
+子を持ち済んでいないものが健全であれば成り立つ。Issue を足し、書き換え、閉じるだけでは、成果物も、取り込まれたリファクタリングも変わらないため。 -/
+theorem Repository.healthy_remedy_split {s : Repository} {i : Issue} {cs : List Issue} (hs : s.Healthy)
+    (hh : ({ i.taskPlan with children := cs.map Issue.taskPlan } : Task.Plan).HealthyAt s.artifact
+      (fun p => s.RefactoringMerged ⟨p⟩))
     (hc : ∀ k ∈ cs, k.children ≠ [] → ¬k.DoneAt s.artifact s.RefactoringMerged →
       k.HealthyAt s.artifact s.RefactoringMerged) :
     (s.remedy (.split i cs)).Healthy := by
@@ -239,10 +234,413 @@ theorem Repository.healthy_remedy_resplit {c : Developer} {automated : List Evid
   by_cases he : k0 = i
   · simp only [he, ite_true]
     intro _ _
-    exact h.2.2.2.1.2
+    exact hh
   · simp only [he, ite_false]
     rcases hk0 with hk0 | hk0
     · exact hs k0 hk0
     · exact hc k0 hk0
+
+/-- 割り直したあとも、Issue の構造は健全である。元の構造が健全で、足す子のうち、子を持ち済んでいないものが健全であれば成り立つ。
+割り直した計画は健全だからである（`Task.Plan.Resplit`）。 -/
+theorem Repository.healthy_remedy_resplit {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    {s : Repository} {i : Issue} {cs : List Issue} (hs : s.Healthy) (h : Requestor.Resplits c automated upper s i cs)
+    (hc : ∀ k ∈ cs, k.children ≠ [] → ¬k.DoneAt s.artifact s.RefactoringMerged →
+      k.HealthyAt s.artifact s.RefactoringMerged) :
+    (s.remedy (.split i cs)).Healthy :=
+  Repository.healthy_remedy_split hs h.2.2.2.1.2 hc
+
+/-! ## 区域が重なる Issue を待たせる
+
+区域が重なる開いた Issue の組（`Repository.OverlapOrdered`）への手当て。新しい手当ては作らず、一方を待たせる書き換えとして読む。
+- 同じ親の中：親 Issue を分解し直し（`Requestor.Remedy.split`）、子の一方 `q` を、もう一方 `p` の後に来るように置き換える。
+  `p` が提案する要件を `q` の前提に足す（`Task.Plan.after`）か、`p` がリファクタリングなら、`q` に `p` を待たせる（`Task.Plan.waitOn`）。
+  要件を提案しない変更の子は、どちらの形でも待てないので、ここでは扱わない。
+- 根どうし：`q` の木の根 `R` を、`p` の木の根が提案する要件を前提とするように書き換える（`Requestor.Remedy.rewrite`）。
+どちらも、Issue の構造の健全さ（`Repository.Healthy`）を崩さず、待つ順番に循環を生まない。ここで示すのは、組一つの手当てである。 -/
+
+/-- 作業の種類が同じで、リファクタリングでない計画からの「先に済んでいなければならない」は、同じである。
+「先に済んでいなければならない」は、元の側では、提案する要件と、リファクタリングかだけによるため。 -/
+theorem Task.Plan.precedes_of_kind {x x' b : Task.Plan} (hk : x'.task.kind = x.task.kind) (hx : ¬x.task.Refactoring)
+    (h : x'.Precedes b) : x.Precedes b := by
+  have hreq : x'.task.requirements = x.task.requirements := by simp [Task.requirements, Task.changeRequest, hk]
+  rcases h with ⟨s, hs, hs'⟩ | ⟨hr, _⟩
+  · exact .inl ⟨s, hs, hreq ▸ hs'⟩
+  · obtain ⟨j, hj⟩ := hr
+    exact absurd ⟨j, hk ▸ hj⟩ hx
+
+/-- 作業の種類と子が同じ計画は、健全さも同じである。健全さは、要件の葉と、子だけによるため。 -/
+theorem Task.Plan.healthyAt_of_kind {q q' : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop}
+    (hk : q'.task.kind = q.task.kind) (hc : q'.children = q.children) (h : q.HealthyAt a merged) :
+    q'.HealthyAt a merged := by
+  obtain ⟨hcov, hprog⟩ := h
+  have hat : q'.atoms = q.atoms := by simp [Task.Plan.atoms, Task.changeRequest, hk]
+  refine ⟨fun x hx => ?_, ?_⟩
+  · rw [hat] at hx
+    rw [hc]
+    exact hcov x hx
+  · unfold Task.Plan.ProgressingAt
+    rw [hc]
+    exact hprog
+
+section replace
+
+variable {i q q' : Task.Plan}
+
+open Classical in
+private theorem mem_replace {x : Task.Plan} (hq : q ∈ i.children) (hx : x ∈ (i.replace q q').children) :
+    (if x = q' then q else x) ∈ i.children := by
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+  by_cases hyq : y = q
+  · subst hyq; simp [hy]
+  · simp only [hyq, ite_false]
+    split
+    · exact hq
+    · exact hy
+
+open Classical in
+private theorem mem_replace_of_ne {x : Task.Plan} (hx : x ∈ (i.replace q q').children) (hne : x ≠ q') :
+    x ∈ i.children := by
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+  by_cases hyq : y = q
+  · simp [hyq] at hne
+  · simpa [hyq] using hy
+
+open Classical in
+private theorem mem_replace_of_mem {x : Task.Plan} (hx : x ∈ i.children) :
+    (if x = q then q' else x) ∈ (i.replace q q').children :=
+  List.mem_map_of_mem hx
+
+open Classical in
+private theorem kind_replace (hk : q'.task.kind = q.task.kind) (x : Task.Plan) :
+    (if x = q then q' else x).task.kind = x.task.kind := by
+  split
+  · subst_vars; exact hk
+  · rfl
+
+/-- 子を置き換えても、子の順番に循環を生まない。置き換える子 `q` がリファクタリングでなく、置き換えた子 `q'` の作業の種類が同じで、
+`q'` を待つ子は、もともと `q` を待つか、`q` の後に来ない別の子なら成り立つ。新しい待ちは、`q` の後に来ない子から `q` への待ちだけになるため
+（`Task.Plan.wellFounded_of_waits_added`）。 -/
+theorem Task.Plan.acyclic_replace (ha : i.Acyclic) (hq : q ∈ i.children) (hk : q'.task.kind = q.task.kind)
+    (hqr : ¬q.task.Refactoring)
+    (hnew : ∀ x ∈ i.children, x.Precedes q' → x.Precedes q ∨ (x ≠ q ∧ ¬i.Ordered q x)) :
+    (i.replace q q').Acyclic := by
+  classical
+  let h : Task.Plan → Task.Plan := fun x => if x = q' then q else x
+  have hsrc : ∀ x b, x.Precedes b → (h x).Precedes b := fun x b hx => by
+    simp only [h]; split
+    · subst_vars; exact Task.Plan.precedes_of_kind hk hqr hx
+    · exact hx
+  refine Task.Plan.wellFounded_of_waits_added ha h (v := q) (S := fun x => x ≠ q ∧ ¬i.Ordered q x)
+    (fun _ hx => hx) fun a b ⟨hav, hbv, hab⟩ => ?_
+  have ham := mem_replace hq hav
+  by_cases hb : b = q'
+  · subst hb
+    have hhb : h b = q := ite_eq_left rfl
+    rw [hhb]
+    rcases hnew _ ham (hsrc a _ hab) with hp | hs
+    · exact .inl ⟨ham, hq, hp⟩
+    · exact .inr ⟨rfl, hs⟩
+  · have hhb : h b = b := ite_eq_right hb
+    rw [hhb]
+    exact .inl ⟨ham, mem_replace_of_ne hbv hb, hsrc a b hab⟩
+
+/-- 子を置き換えても、前提が閉じたまま。`q'` の前提は、`q` の前提か子の提案する要件で、`q'` が待つものは、`q` が待つものか子である。 -/
+theorem Task.Plan.prerequisitesClosed_replace {a : Artifact} {merged : Task.Plan → Prop}
+    (hc : i.PrerequisitesClosed a merged) (hq : q ∈ i.children) (hk : q'.task.kind = q.task.kind)
+    (hqr : ¬q.task.Refactoring)
+    (hpre : ∀ s ∈ q'.task.prerequisites, s ∈ q.task.prerequisites ∨ ∃ c ∈ i.children, s ∈ c.requirements)
+    (hw : ∀ w ∈ q'.waitsFor, w ∈ q.waitsFor ∨ w ∈ i.children) :
+    (i.replace q q').PrerequisitesClosed a merged := by
+  classical
+  have hreq : ∀ c ∈ i.children, ∀ s ∈ c.requirements, ∃ c' ∈ (i.replace q q').children, s ∈ c'.requirements :=
+    fun c hc s hs => ⟨_, mem_replace_of_mem hc, by
+      have : (if c = q then q' else c).requirements = c.requirements := by
+        simp [Task.Plan.requirements, Task.requirements, Task.changeRequest, kind_replace hk c]
+      exact this ▸ hs⟩
+  have hwm : ∀ w ∈ i.children, w.task.Refactoring → w ∈ (i.replace q q').children := fun w hw hr => by
+    have hne : w ≠ q := fun e => hqr (e ▸ hr)
+    simp only [Task.Plan.replace]; exact List.mem_map.mpr ⟨w, hw, ite_eq_right hne⟩
+  refine ⟨fun c' hc' s hs => ?_, fun c' hc' w hwc hwr => ?_⟩
+  · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hc'
+    by_cases hyq : y = q
+    · simp only [hyq, ite_true] at hs
+      rcases hpre s hs with hs | ⟨c, hc', hsc⟩
+      · rcases hc.1 q hq s hs with ha | ⟨c, hc', hsc⟩
+        · exact .inl ha
+        · exact .inr (hreq c hc' s hsc)
+      · exact .inr (hreq c hc' s hsc)
+    · simp only [hyq, ite_false] at hs
+      rcases hc.1 y hy s hs with ha | ⟨c, hc', hsc⟩
+      · exact .inl ha
+      · exact .inr (hreq c hc' s hsc)
+  · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hc'
+    by_cases hyq : y = q
+    · simp only [hyq, ite_true] at hwc
+      rcases hw w hwc with hwc | hwi
+      · rcases hc.2 q hq w hwc hwr with hm | hwi
+        · exact .inl hm
+        · exact .inr (hwm w hwi hwr)
+      · exact .inr (hwm w hwi hwr)
+    · simp only [hyq, ite_false] at hwc
+      rcases hc.2 y hy w hwc hwr with hm | hwi
+      · exact .inl hm
+      · exact .inr (hwm w hwi hwr)
+
+/-- 子を置き換えても、子は親の要件を覆ったまま。`q'` の要件の葉は、`q` と同じであるため。 -/
+theorem Task.Plan.covered_replace (hc : i.Covered) (hk : q'.task.kind = q.task.kind) : (i.replace q q').Covered := by
+  classical
+  intro x hx
+  obtain ⟨c, hc', hxc⟩ := hc x hx
+  refine ⟨_, mem_replace_of_mem hc', ?_⟩
+  have : (if c = q then q' else c).atoms = c.atoms := by
+    simp [Task.Plan.atoms, Task.changeRequest, kind_replace hk c]
+  exact this ▸ hxc
+
+/-- 子を置き換えた計画は、元の計画の子の順番に循環がなく、前提が閉じ、子が親の要件を覆っていれば、健全である。 -/
+theorem Task.Plan.healthyAt_replace {a : Artifact} {merged : Task.Plan → Prop} (ha : i.Acyclic)
+    (hc : i.PrerequisitesClosed a merged) (hcov : i.Covered) (hq : q ∈ i.children) (hk : q'.task.kind = q.task.kind)
+    (hqr : ¬q.task.Refactoring)
+    (hnew : ∀ x ∈ i.children, x.Precedes q' → x.Precedes q ∨ (x ≠ q ∧ ¬i.Ordered q x))
+    (hpre : ∀ s ∈ q'.task.prerequisites, s ∈ q.task.prerequisites ∨ ∃ c ∈ i.children, s ∈ c.requirements)
+    (hw : ∀ w ∈ q'.waitsFor, w ∈ q.waitsFor ∨ w ∈ i.children) :
+    (i.replace q q').HealthyAt a merged :=
+  ⟨Task.Plan.covered_replace hcov hk,
+    Task.Plan.progressingAt_of_acyclic (Task.Plan.acyclic_replace ha hq hk hqr hnew)
+      (Task.Plan.prerequisitesClosed_replace hc hq hk hqr hpre hw)⟩
+
+end replace
+
+/-- 前提とする要件を足しても、子の順番に循環を生まない。足す要件 `r` を提案する子が、どれも `q` でなく、`q` の後に来なければ成り立つ。 -/
+theorem Task.Plan.acyclic_replace_after {i q : Task.Plan} {r : Requirement} (ha : i.Acyclic) (hq : q ∈ i.children)
+    (hqr : ¬q.task.Refactoring) (hr : ∀ x ∈ i.children, r ∈ x.requirements → x ≠ q ∧ ¬i.Ordered q x) :
+    (i.replace q (q.after r)).Acyclic := by
+  refine Task.Plan.acyclic_replace ha hq rfl hqr fun x hx h => ?_
+  rcases h with ⟨s, hs, hsx⟩ | ⟨h1, h2⟩
+  · rcases List.mem_cons.mp hs with rfl | hs
+    · exact .inr (hr x hx hsx)
+    · exact .inl (.inl ⟨s, hs, hsx⟩)
+  · exact .inl (.inr ⟨h1, h2⟩)
+
+/-- 前提とする要件を足した計画は、健全である。元の計画の子の順番に循環がなく、前提が閉じ、子が親の要件を覆い、
+足す要件 `r` を子 `p` が提案し、`r` を提案する子が、どれも `q` でなく、`q` の後に来なければ成り立つ。 -/
+theorem Task.Plan.healthyAt_replace_after {i p q : Task.Plan} {r : Requirement} {a : Artifact}
+    {merged : Task.Plan → Prop} (ha : i.Acyclic) (hc : i.PrerequisitesClosed a merged) (hcov : i.Covered)
+    (hp : p ∈ i.children) (hq : q ∈ i.children) (hqr : ¬q.task.Refactoring) (hrp : r ∈ p.requirements)
+    (hr : ∀ x ∈ i.children, r ∈ x.requirements → x ≠ q ∧ ¬i.Ordered q x) :
+    (i.replace q (q.after r)).HealthyAt a merged := by
+  refine Task.Plan.healthyAt_replace ha hc hcov hq rfl hqr (fun x hx h => ?_) (fun s hs => ?_) (fun w hw => .inl hw)
+  · rcases h with ⟨s, hs, hsx⟩ | ⟨h1, h2⟩
+    · rcases List.mem_cons.mp hs with rfl | hs
+      · exact .inr (hr x hx hsx)
+      · exact .inl (.inl ⟨s, hs, hsx⟩)
+    · exact .inl (.inr ⟨h1, h2⟩)
+  · rcases List.mem_cons.mp hs with rfl | hs
+    · exact .inr ⟨p, hp, hrp⟩
+    · exact .inl hs
+
+/-- 前提とする要件を足すと、`q` は `p` の後に来る。区域が重なっていた組は、もう並行しない。 -/
+theorem Task.Plan.ordered_replace_after {i p q : Task.Plan} {r : Requirement} (hp : p ∈ i.children)
+    (hq : q ∈ i.children) (hne : p ≠ q) (hrp : r ∈ p.requirements) :
+    (i.replace q (q.after r)).Ordered p (q.after r) := by
+  classical
+  refine .single ⟨?_, ?_, .inl ⟨r, List.mem_cons_self, hrp⟩⟩
+  · simp only [Task.Plan.replace]; exact List.mem_map.mpr ⟨p, hp, ite_eq_right hne⟩
+  · simp only [Task.Plan.replace]; exact List.mem_map.mpr ⟨q, hq, ite_eq_left rfl⟩
+
+/-- リファクタリングを待たせても、子の順番に循環を生まない。待たせるリファクタリング `p` が子で、`q` でなく、`q` の後に来なければ成り立つ。 -/
+theorem Task.Plan.acyclic_replace_waitOn {i p q : Task.Plan} (ha : i.Acyclic) (hq : q ∈ i.children)
+    (hqr : ¬q.task.Refactoring) (hpq : p ≠ q ∧ ¬i.Ordered q p) :
+    (i.replace q (p.waitOn q)).Acyclic := by
+  refine Task.Plan.acyclic_replace ha hq rfl hqr fun x _ h => ?_
+  rcases h with h | ⟨h1, h2⟩
+  · exact .inl (.inl h)
+  · rcases List.mem_cons.mp h2 with rfl | h2
+    · exact .inr hpq
+    · exact .inl (.inr ⟨h1, h2⟩)
+
+/-- リファクタリングを待たせた計画は、健全である。元の計画の子の順番に循環がなく、前提が閉じ、子が親の要件を覆い、
+待たせるリファクタリング `p` が子で、`q` でなく、`q` の後に来なければ成り立つ。 -/
+theorem Task.Plan.healthyAt_replace_waitOn {i p q : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop}
+    (ha : i.Acyclic) (hc : i.PrerequisitesClosed a merged) (hcov : i.Covered) (hp : p ∈ i.children)
+    (hq : q ∈ i.children) (hqr : ¬q.task.Refactoring) (hpq : p ≠ q ∧ ¬i.Ordered q p) :
+    (i.replace q (p.waitOn q)).HealthyAt a merged := by
+  refine Task.Plan.healthyAt_replace ha hc hcov hq rfl hqr (fun x _ h => ?_) (fun s hs => .inl hs) (fun w hw => ?_)
+  · rcases h with h | ⟨h1, h2⟩
+    · exact .inl (.inl h)
+    · rcases List.mem_cons.mp h2 with rfl | h2
+      · exact .inr hpq
+      · exact .inl (.inr ⟨h1, h2⟩)
+  · rcases List.mem_cons.mp hw with rfl | hw
+    · exact .inr hp
+    · exact .inl hw
+
+/-- リファクタリングを待たせると、`q` は `p` の後に来る。区域が重なっていた組は、もう並行しない。 -/
+theorem Task.Plan.ordered_replace_waitOn {i p q : Task.Plan} (hp : p ∈ i.children) (hq : q ∈ i.children)
+    (hne : p ≠ q) (hpr : p.task.Refactoring) :
+    (i.replace q (p.waitOn q)).Ordered p (p.waitOn q) := by
+  classical
+  refine .single ⟨?_, ?_, .inr ⟨hpr, List.mem_cons_self⟩⟩
+  · simp only [Task.Plan.replace]; exact List.mem_map.mpr ⟨p, hp, ite_eq_right hne⟩
+  · simp only [Task.Plan.replace]; exact List.mem_map.mpr ⟨q, hq, ite_eq_left rfl⟩
+
+/-- 同じ親の中で待たせても、Issue の構造は健全である。親 Issue `P` の子 `q` を、作業の種類と子が同じ `q'` に置き換えて分解し直す。
+元の構造が健全で、置き換えた計画が健全で、`P` の子のうち、子を持ち済んでいないものが健全であれば成り立つ。 -/
+theorem Repository.healthy_remedy_replace {s : Repository} {P : Issue} {q q' : Task.Plan} (hs : s.Healthy)
+    (hq : q ∈ P.taskPlan.children) (hk : q'.task.kind = q.task.kind) (hcq : q'.children = q.children)
+    (hqr : ¬q.task.Refactoring)
+    (hh : (P.taskPlan.replace q q').HealthyAt s.artifact (fun p => s.RefactoringMerged ⟨p⟩))
+    (hc : ∀ k ∈ P.children, k.children ≠ [] → ¬k.DoneAt s.artifact s.RefactoringMerged →
+      k.HealthyAt s.artifact s.RefactoringMerged) :
+    (s.remedy (.split P ((P.taskPlan.replace q q').children.map Issue.mk))).Healthy := by
+  classical
+  refine Repository.healthy_remedy_split hs ?_ fun k hk' hkc hkd => ?_
+  · have : ((P.taskPlan.replace q q').children.map Issue.mk).map Issue.taskPlan = (P.taskPlan.replace q q').children := by
+      simp [List.map_map, Function.comp_def]
+    rw [this]
+    exact hh
+  · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hk'
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+    have hxP : (⟨x⟩ : Issue) ∈ P.children := List.mem_map_of_mem hx
+    by_cases hxq : x = q
+    · subst hxq
+      simp only [ite_true] at hkc hkd ⊢
+      have hreq : q'.task.requirements = x.task.requirements := by
+        simp [Task.requirements, Task.changeRequest, hk]
+      have hkc' : (⟨x⟩ : Issue).children ≠ [] := by
+        simpa [Issue.children, hcq] using hkc
+      have hkd' : ¬(⟨x⟩ : Issue).DoneAt s.artifact s.RefactoringMerged := fun hd =>
+        hkd ⟨hreq ▸ hd.1, fun hr => absurd (by obtain ⟨j, hj⟩ := hr; exact ⟨j, hk ▸ hj⟩) hqr⟩
+      exact Task.Plan.healthyAt_of_kind hk hcq (hc _ hxP hkc' hkd')
+    · simp only [hxq, ite_false] at hkc hkd ⊢
+      exact hc _ hxP hkc hkd
+
+/-- 同じ親の中で、区域が重なる並行な子の一方に前提を足して待たせる手当ては、割り直し（`Requestor.Resplits`）で、割り方の費用は真に下がる
+（`Task.Plan.splitCost_replace_after_lt`）。くり返せば、費用が下がり続けるので、いつか止まる。 -/
+theorem Requestor.resplits_replace_after {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    {s : Repository} {P : Issue} {p q : Task.Plan} {r : Requirement} (hP : P ∈ s.issues) (hne : P.children ≠ [])
+    (hd : ¬P.DoneAt s.artifact s.RefactoringMerged)
+    (hh : (P.taskPlan.replace q (q.after r)).HealthyAt s.artifact (fun x => s.RefactoringMerged ⟨x⟩))
+    (hqd : ¬q.DoneAt s.artifact (fun x => s.RefactoringMerged ⟨x⟩))
+    (hs : List.Sublist [p, q] P.taskPlan.children ∨ List.Sublist [q, p] P.taskPlan.children)
+    (hc : P.taskPlan.Conflicts p q) (hrp : r ∈ p.requirements) (hqr : ¬q.task.Refactoring) (hjus : 0 < c.justify) :
+    Requestor.Resplits c automated upper s P ((P.taskPlan.replace q (q.after r)).children.map Issue.mk) ∧
+      (P.taskPlan.replace q (q.after r)).splitCost c automated upper s.artifact <
+        P.taskPlan.splitCost c automated upper s.artifact := by
+  have hlt := Task.Plan.splitCost_replace_after_lt c automated upper s.artifact hs hc hrp hqr hjus
+  have heq : ({ P.taskPlan with
+      children := ((P.taskPlan.replace q (q.after r)).children.map Issue.mk).map Issue.taskPlan } : Task.Plan) =
+      P.taskPlan.replace q (q.after r) := by
+    simp [List.map_map, Function.comp_def, Task.Plan.replace]
+  refine ⟨⟨hP, hne, hd, ?_⟩, hlt⟩
+  rw [heq]
+  exact Task.Plan.resplit_replace hh hqd (Nat.le_of_lt hlt)
+
+/-! ### 根どうしで待たせる -/
+
+/-- 根どうしの順番に循環がない。根どうしの「先に済んでいなければならない」をたどっても、同じ根に戻らない。
+二つの木が互いに相手の根を待つと、どちらの根の親の PR も `main` に入れなくなるため。 -/
+def Repository.RootsAcyclic (s : Repository) : Prop :=
+  WellFounded s.RootPrecedes
+
+/-- 根を書き換えても、Issue の構造は健全である。書き換えた Issue `R'` の作業の種類と子が `R` と同じで、`R` がリファクタリングでなければ成り立つ。
+健全さは、子を持つ Issue の子と要件の葉と済んだかだけにより、前提にはよらないため。 -/
+theorem Repository.healthy_remedy_rewrite {s : Repository} {R R' : Issue} (hs : s.Healthy)
+    (hk : R'.taskPlan.task.kind = R.taskPlan.task.kind) (hc : R'.taskPlan.children = R.taskPlan.children)
+    (hr : ¬R.Refactoring) :
+    (s.remedy (.rewrite R R')).Healthy := by
+  classical
+  intro k hk'
+  change k.children ≠ [] → ¬k.DoneAt s.artifact s.RefactoringMerged → k.HealthyAt s.artifact s.RefactoringMerged
+  obtain ⟨k0, hk0, rfl⟩ := List.mem_map.mp hk'
+  by_cases he : k0 = R
+  · subst he
+    simp only [ite_true]
+    intro hkc hkd
+    have hreq : R'.taskPlan.task.requirements = k0.taskPlan.task.requirements := by
+      simp [Task.requirements, Task.changeRequest, hk]
+    have hkc' : k0.children ≠ [] := by simpa [Issue.children, hc] using hkc
+    have hkd' : ¬k0.DoneAt s.artifact s.RefactoringMerged := fun hd =>
+      hkd ⟨hreq ▸ hd.1, fun h => absurd (by obtain ⟨j, hj⟩ := h; exact ⟨j, hk ▸ hj⟩) hr⟩
+    exact Task.Plan.healthyAt_of_kind hk hc (hs k0 hk0 hkc' hkd')
+  · simp only [he, ite_false]
+    exact hs k0 hk0
+
+/-- 前提とする要件を足した根。 -/
+def Issue.after (R : Issue) (r : Requirement) : Issue :=
+  ⟨R.taskPlan.after r⟩
+
+open Classical in
+private theorem isRoot_rewrite_after {s : Repository} {R : Issue} {r : Requirement} (hR : s.IsRoot R) {x : Issue}
+    (hx : (s.remedy (.rewrite R (R.after r))).IsRoot x) : s.IsRoot (if x = R.after r then R else x) := by
+  obtain ⟨hxm, hxn⟩ := hx
+  obtain ⟨k, hk, rfl⟩ := List.mem_map.mp hxm
+  have hch : ∀ P ∈ s.issues, (if P = R then R.after r else P).children = P.children := fun P _ => by
+    split
+    · subst_vars; rfl
+    · rfl
+  have hnot : ∀ P ∈ s.issues, (if k = R then R.after r else k) ∉ P.children := fun P hP => by
+    rw [← hch P hP]
+    exact hxn _ (List.mem_map_of_mem hP)
+  by_cases hkR : k = R
+  · subst hkR
+    simp only [ite_true]
+    exact hR
+  · simp only [hkR, ite_false] at hnot ⊢
+    split
+    · exact hR
+    · exact ⟨hk, hnot⟩
+
+/-- 根どうしで待たせても、根どうしの順番に循環を生まない。根 `R` の前提に要件 `r` を足す。`R` がリファクタリングでなく、
+`r` を提案する根が、どれも `R` でなく、`R` の後に来なければ成り立つ。違反している組は、どちらの向きにも順番をたどれないので、
+相手の根だけが `r` を提案するなら、これを満たす。 -/
+theorem Repository.rootsAcyclic_rewrite_after {s : Repository} {R : Issue} {r : Requirement} (ha : s.RootsAcyclic)
+    (hR : s.IsRoot R) (hrf : ¬R.Refactoring)
+    (hr : ∀ x, s.IsRoot x → r ∈ x.taskPlan.requirements → x ≠ R ∧ ¬s.RootOrdered R x) :
+    (s.remedy (.rewrite R (R.after r))).RootsAcyclic := by
+  classical
+  let h : Issue → Issue := fun x => if x = R.after r then R else x
+  refine Task.Plan.wellFounded_of_waits_added ha h (v := R) (S := fun x => x ≠ R ∧ ¬s.RootOrdered R x)
+    (fun _ hx => hx) fun a b ⟨har, hbr, hab⟩ => ?_
+  have ha' := isRoot_rewrite_after hR har
+  have hb' := isRoot_rewrite_after hR hbr
+  have hsrc : (h a).taskPlan.Precedes b.taskPlan := by
+    simp only [h]; split
+    · subst_vars; exact Task.Plan.precedes_of_kind (x' := (R.after r).taskPlan) rfl hrf hab
+    · exact hab
+  by_cases hb : b = R.after r
+  · subst hb
+    have hhb : h (R.after r) = R := ite_eq_left rfl
+    rw [hhb]
+    rcases hsrc with ⟨s', hs, hsx⟩ | ⟨h1, h2⟩
+    · rcases List.mem_cons.mp hs with rfl | hs
+      · exact .inr ⟨rfl, hr _ ha' hsx⟩
+      · exact .inl ⟨ha', hR, .inl ⟨s', hs, hsx⟩⟩
+    · exact .inl ⟨ha', hR, .inr ⟨h1, h2⟩⟩
+  · have hhb : h b = b := ite_eq_right hb
+    rw [hhb]
+    have hb'' : s.IsRoot b := by simpa [hb] using hb'
+    exact .inl ⟨ha', hb'', by simpa [hhb] using hsrc⟩
+
+/-- 根どうしで待たせると、根 `R` は根 `Q` の後に来る。`Q` が提案する要件 `r` を、`R` の前提に足す。
+足した根がリポジトリのどの Issue の子でもなければ、書き換えたあとも根である。 -/
+theorem Repository.rootOrdered_rewrite_after {s : Repository} {Q R : Issue} {r : Requirement} (hQ : s.IsRoot Q)
+    (hR : s.IsRoot R) (hne : Q ≠ R) (hrq : r ∈ Q.taskPlan.requirements)
+    (hfresh : ∀ P ∈ s.issues, R.after r ∉ P.children) :
+    (s.remedy (.rewrite R (R.after r))).RootOrdered Q (R.after r) := by
+  classical
+  have hch : ∀ P ∈ s.issues, (if P = R then R.after r else P).children = P.children := fun P _ => by
+    split
+    · subst_vars; rfl
+    · rfl
+  have hnot : ∀ x, (∀ P ∈ s.issues, x ∉ P.children) →
+      ∀ P' ∈ (s.remedy (.rewrite R (R.after r))).issues, x ∉ P'.children := fun x hx P' hP' => by
+    obtain ⟨P, hP, rfl⟩ := List.mem_map.mp hP'
+    rw [hch P hP]
+    exact hx P hP
+  have hQm : Q ∈ (s.remedy (.rewrite R (R.after r))).issues := by
+    simp only [Repository.remedy, Repository.rewrite]; exact List.mem_map.mpr ⟨Q, hQ.1, ite_eq_right hne⟩
+  have hRm : R.after r ∈ (s.remedy (.rewrite R (R.after r))).issues := by
+    simp only [Repository.remedy, Repository.rewrite]; exact List.mem_map.mpr ⟨R, hR.1, ite_eq_left rfl⟩
+  exact .single ⟨⟨hQm, hnot Q hQ.2⟩, ⟨hRm, hnot _ hfresh⟩, .inl ⟨r, List.mem_cons_self, hrq⟩⟩
 
 end Knowledge.Development

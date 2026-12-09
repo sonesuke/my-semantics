@@ -171,6 +171,36 @@ def Task.Plan.ProgressingAt (i : Task.Plan) (a : Artifact) (refactoringMerged : 
 def Task.Plan.Acyclic (i : Task.Plan) : Prop :=
   WellFounded fun a b => a ∈ i.children ∧ b ∈ i.children ∧ a.Precedes b
 
+/-- 待ちを足しても、循環は生まれない。整礎な順番 `R` に、`v` の後に来ないもの（`S`）から `v` への待ちを足した順番は、整礎である。
+写し `h` で引き戻した形で述べる。足したあとの順番 `R'` の前後は、`h` で写すと、元の前後か、足した待ちになる。
+`v` の後に来るものが `v` を待つと、`v` → … → `x` → `v` と戻るので、足す待ちの元を `v` の後に来ないものに限る。 -/
+theorem Task.Plan.wellFounded_of_waits_added {α : Type} {R R' : α → α → Prop} (hR : WellFounded R) (h : α → α)
+    {v : α} {S : α → Prop} (hS : ∀ x, S x → x ≠ v ∧ ¬Relation.TransGen R v x)
+    (hR' : ∀ a b, R' a b → R (h a) (h b) ∨ (h b = v ∧ S (h a))) : WellFounded R' := by
+  let R₁ : α → α → Prop := fun a b => R a b ∨ (b = v ∧ S a)
+  -- `v` の後に来ないものは、足したあとの順番でも、さかのぼると止まる
+  have hfree : ∀ y, ¬(y = v ∨ Relation.TransGen R v y) → Acc R₁ y := by
+    intro y
+    induction y using hR.induction with
+    | _ y ih =>
+      intro hy
+      refine ⟨_, fun a hab => ?_⟩
+      rcases hab with hab | ⟨rfl, _⟩
+      · refine ih a hab fun hv => hy ?_
+        rcases hv with rfl | hv
+        · exact .inr (.single hab)
+        · exact .inr (.tail hv hab)
+      · exact absurd (.inl rfl) hy
+  have h₁ : WellFounded R₁ := ⟨fun x => by
+    induction x using hR.induction with
+    | _ x ih =>
+      refine ⟨_, fun a hab => ?_⟩
+      rcases hab with hab | ⟨_, hs⟩
+      · exact ih a hab
+      · obtain ⟨hne, hn⟩ := hS a hs
+        exact hfree a fun hv => hv.elim hne hn⟩
+  exact Subrelation.wf (fun {a b} hab => hR' a b hab) (InvImage.wf h h₁)
+
 /-- 前提が閉じている。どの子の前提とする要件も、成果物に取り込まれているか、子のどれかが提案している。
 どの子が待つリファクタリングも、取り込まれているか、子のどれかである。計画の外の Task を待つ子がいない。 -/
 def Task.Plan.PrerequisitesClosed (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop) : Prop :=

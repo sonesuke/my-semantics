@@ -19,7 +19,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ## Lean で読むもの
 
 - `Shape.lean`（形）：`Map`・`Map.name`・`Map.children`・`Map.files`・`Map.nodes`・`Map.child?`・`Map.select` など
-- `Zone.lean`（節の並びとしての区域）：`Map.leaves`・`Map.Zone`・`Map.Zone.Contains`・`Map.Zone.files`・`Map.Zone.outsideFiles`・`Map.Zone.SameOutside`・`Map.Zone.Sub`・`Map.Zone.whole` など
+- `Zone.lean`（節の並びとしての区域）：`Map.leaves`・`Map.Zone`・`Map.Zone.Contains`・`Map.Zone.files`・`Map.Zone.outsideFiles`・`Map.Zone.SameOutside`・`Map.Zone.Sub`・`Map.Zone.Overlaps`・`Map.Zone.whole` など
 - `Search.lean`（探す費用）：`Map.Searcher`・`Map.Searcher.narrowCost`・`Map.Searcher.zoneCost`・`Map.Summarizes`・`Map.Searcher.searchCost`・`Map.Along` など
 - `Uses.lean`（外部の振る舞い）：`Map.seen`・`Map.face`・`Map.seenFaces`・`Map.UsesSeen`・`Map.Searcher.findCost`・`Map.Searcher.understandCost` など
 - `Model.lean`（よく地図になっていること）：`Map.WellMapped`・`Map.Everywhere`・`Map.Says`・`Map.Exhaustive`・`Map.Searcher.search_of_wellMapped`

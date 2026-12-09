@@ -19,8 +19,10 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 
 - 流れ：`Repository.Ready`・`Repository.Flowing`・`Repository.not_ready_cases`
 - 手当てと務め：`Requestor.Remedy`・`Repository.remedy`・`Repository.remedyAll`・`Requestor.split_not_leaf`・`Requestor`・`Requestor.Keeps`・`Requestor.Responds`
-- 割り直し：`Requestor.Resplits`・`Repository.resolved_with_issues`・`Repository.healthy_remedy_resplit`
-- 割り直しで閉じるもの：`Issue.Descends`・`Repository.Detached`・`Repository.Wanted`・`Repository.splitUnclosed`・`Repository.Orphaned`・`Repository.close`・`Repository.splitUnclosed_eq`・`Repository.remedy_split_eq`・`Repository.mem_remedy_split_iff`・`Repository.openIssue_remedy_split_iff`・`Repository.wanted_iff_remedy_split`・`Repository.not_openIssue_remedy_split`・`Repository.mem_remedy_split_of_parent`
+- 割り直し：`Requestor.Resplits`・`Repository.resolved_with_issues`・`Repository.healthy_remedy_split`・`Repository.healthy_remedy_resplit`
+- 割り直しで閉じるもの：`Repository.Detached`・`Repository.Wanted`・`Repository.splitUnclosed`・`Repository.Orphaned`・`Repository.close`・`Repository.splitUnclosed_eq`・`Repository.remedy_split_eq`・`Repository.mem_remedy_split_iff`・`Repository.openIssue_remedy_split_iff`・`Repository.wanted_iff_remedy_split`・`Repository.not_openIssue_remedy_split`・`Repository.mem_remedy_split_of_parent`
+- 区域が重なる Issue を待たせる：`Task.Plan.precedes_of_kind`・`Task.Plan.healthyAt_of_kind`・`Task.Plan.acyclic_replace`・`Task.Plan.prerequisitesClosed_replace`・`Task.Plan.covered_replace`・`Task.Plan.healthyAt_replace`・`Task.Plan.acyclic_replace_after`・`Task.Plan.healthyAt_replace_after`・`Task.Plan.ordered_replace_after`・`Task.Plan.acyclic_replace_waitOn`・`Task.Plan.healthyAt_replace_waitOn`・`Task.Plan.ordered_replace_waitOn`・`Repository.healthy_remedy_replace`・`Requestor.resplits_replace_after`
+- 根どうしで待たせる：`Repository.RootsAcyclic`・`Repository.healthy_remedy_rewrite`・`Issue.after`・`Repository.rootsAcyclic_rewrite_after`・`Repository.rootOrdered_rewrite_after`
 
 ## 開発の役割
 
@@ -66,6 +68,22 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 | 分解の手当ての中で、子から外したものとその子孫だけ閉じる | 取る。閉じられるのは、Requestor が子から外した Issue と、それに連なる Issue に限られる |
 
 リポジトリは Issue の状態を持たないので、閉じることは、リポジトリの Issue から外すこと（`Repository.close`）になる。解決は Issue の並びによらないので、すでに解決された元の子は、解決されたまま残る（`Repository.resolved_with_issues`）。
+
+## 区域が重なる Issue を待たせる
+
+区域が重なり、どちらももう一方を待たない開いた leaf の Issue の組があると、[プロジェクトマネージャー](../ProjectManager/project-manager.md)に手当てを求められる（`Repository.OverlapOrdered`）。新しい手当ては作らず、一方を待たせる書き換えとして読む。
+
+| 組 | 手当て | 健全さ | 循環 |
+| --- | --- | --- | --- |
+| 同じ親の中 | 親を分解し直し、子 `q` を、子 `p` の後に来るものに置き換える（`Remedy.split`） | `Repository.healthy_remedy_replace` | `Task.Plan.acyclic_replace_after`・`Task.Plan.acyclic_replace_waitOn` |
+| 親が違う | `q` の木の根を、`p` の木の根の要件を前提とするものに書き換える（`Remedy.rewrite`） | `Repository.healthy_remedy_rewrite` | `Repository.rootsAcyclic_rewrite_after` |
+
+- 待たせ方は、`p` が提案する要件を `q` の前提に足す（`Task.Plan.after`）。`p` がリファクタリングなら、要件を提案しないので、`q` に `p` を待たせる（`Task.Plan.waitOn`）。要件を提案しない変更の子は、どちらの形でも待てないので扱わない。
+- 循環を生まないのは、違反している組が、どちらの向きにも順番をたどれないためである。足す待ちの元（`p`）が `q` の後に来ないので、`q` → … → `p` → `q` と戻らない（`Task.Plan.wellFounded_of_waits_added`）。
+- 同じ親の中の手当ては割り直しで、[割り方](../Split/split.md)の費用が真に下がる（`Requestor.resplits_replace_after`）。費用は自然数なので、くり返せば、いつか止まる。
+- 根どうしの手当てには、費用の裏づけがない（割り方の費用は一つの親の中だけを数える）。それでも、手当てのたびに、根どうしの順番のたどれる組が増え、減ることはないので、根の数が有限なら、くり返しはいつか止まると見込める。これは定理にしていない。
+- 示すのは、組一つの手当てである。決まり全体が満たされるまでの手当ての並びは示さない。
+- 子を持つ Issue の割り直しは、その祖先の Issue を書き換えない（`Repository.remedy`）。今のふるまいのまま使う。
 
 ## 扱わないこと
 

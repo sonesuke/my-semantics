@@ -5,8 +5,9 @@ import Knowledge.Development.PullRequest.Model
 /-! # 割り方のモデル
 
 Issue の割り方（計画の子の分け方）は、子の PR で人が払う認知負荷を決める。割り方が下手だと、子の PR に逸脱が増え、
-人が確かめる検証の費用が重なる。そこで、割り方の費用を、子ごとの、人が確かめる費用と逸脱の費用の和とする。
-割り方を比べるには、子の PR が出る前に測れなければならないので、どちらも割る時点の断面から見込む。
+人が確かめる検証の費用が重なる。並行する子の区域が重なれば、あとの子の PR で衝突を解く費用もかかる。
+そこで、割り方の費用を、子ごとの、人が確かめる費用と逸脱の費用に、区域が重なる並行な子の組ごとの衝突の費用を足したものとする。
+割り方を比べるには、子の PR が出る前に測れなければならないので、どれも割る時点の断面から見込む。
 
 二つの費用は、逆を向くことがある。一つの操作をレイヤーで割ると、子は区域に沿うので区域の外に触れにくいが、
 子の要件は内部の言葉になり、既定の形から外れる（`Task.GoodForm`）。操作そのものは、それを仕様に加える子でしか確かめられない。
@@ -128,6 +129,127 @@ theorem Task.Plan.deviationCost_of_refactoring (c : Developer) (upper : DomainMo
   have h3 : ¬p.task.OffForm upper := fun hn => hn.1 h
   simp [Task.Plan.deviationCost, Task.Plan.overrunCost, h1, h2, h3]
 
+/-! ## 衝突の費用
+
+並行して進めた子の区域が重なると、あとから入る子の PR で、先に入った子の変更との衝突を解く。衝突をどう解いたかは、
+解いた人が PR の文書に書き、承認者が読む。これは逸脱の理由一つを書いて読む費用と同じ形なので、同じ単位（`Developer.justify`）で数える。
+衝突は、区域と子どうしの順番だけで決まるので、割る時点の断面と計画から、子の PR が出る前に見込める。 -/
+
+/-- 先に来る。子 `p` から子 `q` まで、子どうしの「先に済んでいなければならない」（`Task.Plan.Precedes`）をたどれる。
+直接の前後だけを見ると、`p` → `m` → `q` と並ぶ `p` と `q` を並行と見誤るので、たどる。 -/
+def Task.Plan.Ordered (i p q : Task.Plan) : Prop :=
+  Relation.TransGen (fun a b => a ∈ i.children ∧ b ∈ i.children ∧ a.Precedes b) p q
+
+/-- 並行して進められる。どちらの子も、もう一方の後に来ない。 -/
+def Task.Plan.Parallel (i p q : Task.Plan) : Prop :=
+  ¬i.Ordered p q ∧ ¬i.Ordered q p
+
+/-- 衝突する。二つの子の区域が重なり（`Map.Zone.Overlaps`）、並行して進められる。
+一方がもう一方の後に来る組は、あとの子が先の子の変更の上で作るので、衝突を解かない。区域が重ならない組は、同じファイルに触れない。 -/
+def Task.Plan.Conflicts (i p q : Task.Plan) : Prop :=
+  p.task.zone.Overlaps q.task.zone ∧ i.Parallel p q
+
+/-- 衝突することは、対称である。 -/
+theorem Task.Plan.Conflicts.symm {i p q : Task.Plan} (h : i.Conflicts p q) : i.Conflicts q p :=
+  ⟨h.1.symm, h.2.2, h.2.1⟩
+
+open Classical in
+/-- 並びの、位置の違う二つの要素の組のうち、`P` を満たすものの数。前の要素を `x`、後の要素を `y` として `P x y` を問う。 -/
+private noncomputable def pairCount {α : Type} (P : α → α → Prop) : List α → Nat
+  | [] => 0
+  | x :: xs => (xs.filter fun y => decide (P x y)).length + pairCount P xs
+
+private theorem pairCount_map {α β : Type} (P : α → α → Prop) (f : β → α) (l : List β) :
+    pairCount P (l.map f) = pairCount (fun a b => P (f a) (f b)) l := by
+  induction l with
+  | nil => rfl
+  | cons x l ih => simp [pairCount, ih, List.filter_map, Function.comp_def]
+
+private theorem length_filter_le {α : Type} {P Q : α → Prop} {l : List α} (h : ∀ y ∈ l, Q y → P y) :
+    open Classical in (l.filter fun y => decide (Q y)).length ≤ (l.filter fun y => decide (P y)).length := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    have ih := ih fun y hy => h y (List.mem_cons_of_mem _ hy)
+    by_cases hq : Q x
+    · simp [hq, h x List.mem_cons_self hq, ih]
+    · by_cases hp : P x <;> simp [hq, hp] <;> omega
+
+private theorem length_filter_lt {α : Type} {P Q : α → Prop} {l : List α} (h : ∀ y ∈ l, Q y → P y) {b : α}
+    (hb : b ∈ l) (hp : P b) (hq : ¬Q b) :
+    open Classical in (l.filter fun y => decide (Q y)).length < (l.filter fun y => decide (P y)).length := by
+  induction l with
+  | nil => simp at hb
+  | cons x l ih =>
+    have h' : ∀ y ∈ l, Q y → P y := fun y hy => h y (List.mem_cons_of_mem _ hy)
+    rcases List.mem_cons.mp hb with rfl | hb
+    · have := length_filter_le h'
+      simp [hp, hq]
+      omega
+    · have := ih h' hb
+      by_cases hqx : Q x
+      · simp [hqx, h x List.mem_cons_self hqx, this]
+      · by_cases hpx : P x <;> simp [hqx, hpx] <;> omega
+
+private theorem pairCount_le {α : Type} {P Q : α → α → Prop} {l : List α}
+    (h : ∀ x ∈ l, ∀ y ∈ l, Q x y → P x y) : pairCount Q l ≤ pairCount P l := by
+  induction l with
+  | nil => exact Nat.le_refl _
+  | cons x l ih =>
+    have h1 := length_filter_le (l := l) (P := P x) (Q := Q x)
+      fun y hy => h x List.mem_cons_self y (List.mem_cons_of_mem _ hy)
+    have h2 := ih fun a ha b hb => h a (List.mem_cons_of_mem _ ha) b (List.mem_cons_of_mem _ hb)
+    simp only [pairCount]
+    omega
+
+private theorem pairCount_lt {α : Type} {P Q : α → α → Prop} {l : List α}
+    (h : ∀ x ∈ l, ∀ y ∈ l, Q x y → P x y) {a b : α} (hs : List.Sublist [a, b] l) (hp : P a b) (hq : ¬Q a b) :
+    pairCount Q l < pairCount P l := by
+  induction l with
+  | nil => simp at hs
+  | cons x l ih =>
+    have h' : ∀ a ∈ l, ∀ b ∈ l, Q a b → P a b := fun a ha b hb => h a (List.mem_cons_of_mem _ ha) b (List.mem_cons_of_mem _ hb)
+    have hx : ∀ y ∈ l, Q x y → P x y := fun y hy => h x List.mem_cons_self y (List.mem_cons_of_mem _ hy)
+    simp only [pairCount]
+    rcases List.sublist_cons_iff.mp hs with hs | ⟨r, hr, hs⟩
+    · have := ih h' hs
+      have := length_filter_le hx
+      omega
+    · obtain ⟨rfl, rfl⟩ := List.cons.inj hr
+      have := length_filter_lt hx (hs.subset List.mem_cons_self) hp hq
+      have := pairCount_le h'
+      omega
+
+private theorem pairCount_congr {α : Type} {P Q : α → α → Prop} {l : List α}
+    (h : ∀ x ∈ l, ∀ y ∈ l, Q x y ↔ P x y) : pairCount Q l = pairCount P l :=
+  Nat.le_antisymm (pairCount_le fun x hx y hy => (h x hx y hy).mp)
+    (pairCount_le fun x hx y hy => (h x hx y hy).mpr)
+
+private theorem pairCount_cons_of_none {α : Type} {P : α → α → Prop} {x : α} {l : List α}
+    (h : ∀ y ∈ l, ¬P x y) : pairCount P (x :: l) = pairCount P l := by
+  simp only [pairCount]
+  rw [List.filter_eq_nil_iff.mpr (by simpa using h)]
+  simp
+
+/-- 衝突する組の数。子の並びの、位置の違う二つの子の組のうち、衝突するもの。
+同じ計画が並びに二度あれば、区域が空でなく順番に循環がないかぎり、自分自身と衝突する組として数える。 -/
+noncomputable def Task.Plan.conflictCount (i : Task.Plan) : Nat :=
+  pairCount i.Conflicts i.children
+
+/-- 衝突の費用（見込み）。衝突する組ごとに、衝突をどう解いたかを書いて読む費用がかかる。 -/
+noncomputable def Task.Plan.conflictCost (c : Developer) (i : Task.Plan) : Nat :=
+  c.justify * i.conflictCount
+
+/-- 順番を保つ写しは、先に来ることを保つ。子を `f` で写し、写した子がどれも新しい計画の子で、
+子どうしの「先に済んでいなければならない」を保てば、たどった順番も保たれる。 -/
+theorem Task.Plan.Ordered.map {i j : Task.Plan} {f : Task.Plan → Task.Plan}
+    (hm : ∀ x ∈ i.children, f x ∈ j.children)
+    (hp : ∀ x ∈ i.children, ∀ y ∈ i.children, x.Precedes y → (f x).Precedes (f y)) {x y : Task.Plan}
+    (h : i.Ordered x y) : j.Ordered (f x) (f y) := by
+  induction h with
+  | single e => exact .single ⟨hm _ e.1, hm _ e.2.1, hp _ e.1 _ e.2.1 e.2.2⟩
+  | tail _ e ih => exact .tail ih ⟨hm _ e.1, hm _ e.2.1, hp _ e.1 _ e.2.1 e.2.2⟩
+
 /-! ## 割り方の費用 -/
 
 open Classical in
@@ -141,16 +263,17 @@ noncomputable def Task.Plan.childCost (c : Developer) (automated : List Evidence
     (a : Artifact) (p : Task.Plan) : Nat :=
   p.task.checkCost c automated a + p.deviationCost c upper a + p.refactoringCost c a
 
-/-- 割り方の費用（見込み）。計画の子ごとの費用の和。割る時点の断面 `a` から見込むので、子の PR が出る前に、割り方どうしを比べられる。 -/
+/-- 割り方の費用（見込み）。計画の子ごとの費用と、並行する子の区域が重なって起きる衝突の費用の和。
+割る時点の断面 `a` と計画から見込むので、子の PR が出る前に、割り方どうしを比べられる。 -/
 noncomputable def Task.Plan.splitCost (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     (a : Artifact) (i : Task.Plan) : Nat :=
-  (i.children.map (·.childCost c automated upper a)).sum
+  (i.children.map (·.childCost c automated upper a)).sum + i.conflictCost c
 
 /-- 子の費用は、割り方の費用に含まれる。 -/
 theorem Task.Plan.childCost_le_splitCost (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     (a : Artifact) {i p : Task.Plan} (hp : p ∈ i.children) :
     p.childCost c automated upper a ≤ i.splitCost c automated upper a :=
-  Knowledge.InformationArchitecture.le_sum_of_mem (List.mem_map.mpr ⟨p, hp, rfl⟩)
+  Nat.le_trans (Knowledge.InformationArchitecture.le_sum_of_mem (List.mem_map.mpr ⟨p, hp, rfl⟩)) (Nat.le_add_right _ _)
 
 /-- 正しく、設計ルールに適合する断面では、リファクタリングの子の費用は、区域のエントロピーである。振る舞いを加えず、区域の外に触れず、
 見積もりの超過も既定の形も問われず、区域の乱れを読む費用だけがかかるため。 -/
@@ -237,7 +360,9 @@ theorem Task.Plan.splitEntropy_pos_of_cheaper (c : Developer) (automated : List 
 
 エントロピーがある区域に k 個の変更の子が触れるとき、先頭にリファクタリングを足して k 個がそれを待つと、
 k 個の子はそれぞれ区域の乱れを読まずに済み、代わりにリファクタリングの子が一度だけ読む。
-割り方の費用は、区域のエントロピーの (k - 1) 倍だけ下がる。`Issue.RefactoringFirst` の費用の裏づけである。 -/
+割り方の費用は、区域のエントロピーの (k - 1) 倍だけ下がる。`Issue.RefactoringFirst` の費用の裏づけである。
+衝突の費用は変えない前提を置く。区域 `z` に触れる子は `ks` のすべてで、ほかの子 `os` の区域は `z` と重ならない。
+足す `r` は今の子でなく、どの子も `r` より先に来ない。`r` が `os` と並行で区域が重なれば、衝突が本当に増えるため。 -/
 
 /-- リファクタリング `r` を待たせた計画。 -/
 def Task.Plan.waitOn (r p : Task.Plan) : Task.Plan :=
@@ -264,15 +389,137 @@ theorem Task.Plan.childCost_waitOn (c : Developer) (automated : List Evidence) (
   unfold Task.Plan.childCost
   omega
 
+/-- 子を組 `L` で対応させた二つの計画で、対応する子どうしの「先に済んでいなければならない」が一致し、
+新しい計画の子のうち対応のないものには前の子がなければ、対応する子どうしの「先に来る」も一致する。 -/
+private theorem ordered_iff_of_pairs {i j : Task.Plan} {L : List (Task.Plan × Task.Plan)}
+    (h1 : ∀ z ∈ L, z.1 ∈ i.children ∧ z.2 ∈ j.children) (hi : ∀ x ∈ i.children, ∃ z ∈ L, z.1 = x)
+    (hj : ∀ x ∈ j.children, (∃ z ∈ L, z.2 = x) ∨ ∀ y ∈ j.children, ¬y.Precedes x)
+    (he : ∀ z ∈ L, ∀ w ∈ L, (z.2.Precedes w.2 ↔ z.1.Precedes w.1)) {z w : Task.Plan × Task.Plan}
+    (hz : z ∈ L) (hw : w ∈ L) : j.Ordered z.2 w.2 ↔ i.Ordered z.1 w.1 := by
+  constructor
+  · suffices ∀ b, j.Ordered z.2 b → ∀ w ∈ L, w.2 = b → i.Ordered z.1 w.1 from fun h => this _ h w hw rfl
+    intro b h
+    induction h with
+    | single e =>
+      intro w hw hwb; subst hwb
+      exact .single ⟨(h1 z hz).1, (h1 w hw).1, (he z hz w hw).mp e.2.2⟩
+    | @tail m _ hab e ih =>
+      intro w hw hwb; subst hwb
+      rcases hj m e.1 with ⟨zm, hzm, rfl⟩ | hn
+      · exact .tail (ih zm hzm rfl) ⟨(h1 zm hzm).1, (h1 w hw).1, (he zm hzm w hw).mp e.2.2⟩
+      · cases hab with
+        | single e' => exact absurd e'.2.2 (hn _ e'.1)
+        | tail _ e' => exact absurd e'.2.2 (hn _ e'.1)
+  · suffices ∀ b, i.Ordered z.1 b → ∀ w ∈ L, w.1 = b → j.Ordered z.2 w.2 from fun h => this _ h w hw rfl
+    intro b h
+    induction h with
+    | single e =>
+      intro w hw hwb; subst hwb
+      exact .single ⟨(h1 z hz).2, (h1 w hw).2, (he z hz w hw).mpr e.2.2⟩
+    | @tail m _ _ e ih =>
+      intro w hw hwb; subst hwb
+      obtain ⟨zm, hzm, rfl⟩ := hi _ e.1
+      exact .tail (ih zm hzm rfl) ⟨(h1 zm hzm).2, (h1 w hw).2, (he zm hzm w hw).mpr e.2.2⟩
+
+/-- 計画は、自分の待つリファクタリングの一つではない。 -/
+private theorem not_mem_waitsFor_self (r : Task.Plan) : r ∉ r.waitsFor := fun h => by
+  have := List.sizeOf_lt_of_mem h
+  cases r
+  simp at this
+  omega
+
+/-- 先にリファクタリングを置いても、衝突する組の数は変わらない。区域 `z` のリファクタリング `r` が今の子でなく、
+どの子も `r` より先に来ず、ほかの子 `os` の区域が `z` と重ならなければ成り立つ。`r` を待つ子 `ks` は `r` の後に来るので、
+`r` と衝突しない。`os` は区域が `z` と重ならないので、`r` と衝突しない。`r` の前の子がないので、`r` を通る新しい順番は、
+今の子どうしの並行を変えない。 -/
+theorem Task.Plan.conflictCount_refactorFirst {i r : Task.Plan} {ks os : List Task.Plan} {z : Map.Zone}
+    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
+    (hk : ∀ p ∈ ks, ¬p.task.Refactoring) (hos : ∀ o ∈ os, ¬z.Overlaps o.task.zone)
+    (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) :
+    (i.refactorFirst r ks os).conflictCount = i.conflictCount := by
+  let j := i.refactorFirst r ks os
+  let L := ks.map (fun p => (p, r.waitOn p)) ++ os.map (fun o => (o, o))
+  have hj : j.children = r :: L.map Prod.snd := by
+    simp [j, L, Task.Plan.refactorFirst, List.map_append, List.map_map, Function.comp_def]
+  have hiL : i.children = L.map Prod.fst := by
+    simp [L, hi, List.map_append, List.map_map, Function.comp_def]
+  have hL : ∀ z ∈ L, z.2.task = z.1.task ∧ (z.2.waitsFor = z.1.waitsFor ∨ z.2.waitsFor = r :: z.1.waitsFor) ∧
+      (z.1.task.Refactoring → z.2 = z.1) := by
+    intro z hz
+    simp only [L, List.mem_append, List.mem_map] at hz
+    rcases hz with ⟨p, hp, rfl⟩ | ⟨o, _, rfl⟩
+    · exact ⟨rfl, .inr rfl, fun h => absurd h (hk p hp)⟩
+    · exact ⟨rfl, .inl rfl, fun _ => rfl⟩
+  have hL1 : ∀ z ∈ L, z.1 ∈ i.children := fun z hz => by
+    rw [hiL]; exact List.mem_map_of_mem hz
+  have hL2 : ∀ z ∈ L, z.2 ∈ j.children := fun z hz => by
+    rw [hj]; exact List.mem_cons_of_mem _ (List.mem_map_of_mem hz)
+  -- 対応する子どうしの「先に済んでいなければならない」は一致する
+  have hpre : ∀ z ∈ L, ∀ w : Task.Plan, ∀ w' : Task.Plan, w'.task = w.task →
+      (w'.waitsFor = w.waitsFor ∨ w'.waitsFor = r :: w.waitsFor) → (z.2.Precedes w' ↔ z.1.Precedes w) := by
+    intro z hz w w' ht hw
+    obtain ⟨hzt, _, hzr⟩ := hL z hz
+    have hne : z.1 ≠ r := fun h => hrn.1 (h ▸ hL1 z hz)
+    simp only [Task.Plan.Precedes, hzt, ht]
+    constructor
+    · rintro (h | ⟨h1, h2⟩)
+      · exact .inl h
+      · rw [hzr h1] at h2
+        rcases hw with hw | hw
+        · rw [hw] at h2; exact .inr ⟨h1, h2⟩
+        · rw [hw] at h2
+          exact .inr ⟨h1, (List.mem_cons.mp h2).resolve_left hne⟩
+    · rintro (h | ⟨h1, h2⟩)
+      · exact .inl h
+      · rw [hzr h1]
+        rcases hw with hw | hw
+        · exact .inr ⟨h1, hw ▸ h2⟩
+        · exact .inr ⟨h1, hw ▸ List.mem_cons_of_mem _ h2⟩
+  have hnr : ∀ y ∈ j.children, ¬y.Precedes r := by
+    intro y hy
+    rw [hj] at hy
+    rcases List.mem_cons.mp hy with hyr | hy
+    · rw [hyr]
+      rintro (⟨q, hq, hqr⟩ | ⟨_, hrr⟩)
+      · obtain ⟨jr, hjr⟩ := r.task.changeRequest_of_refactoring hr
+        simp [Task.requirements, hjr, Artifact.ChangeRequest.keep] at hqr
+      · exact not_mem_waitsFor_self r hrr
+    · obtain ⟨zz, hzz, rfl⟩ := List.mem_map.mp hy
+      exact fun h => hrn.2 _ (hL1 zz hzz) ((hpre zz hzz r r rfl (.inl rfl)).mp h)
+  have hord : ∀ z ∈ L, ∀ w ∈ L, (j.Ordered z.2 w.2 ↔ i.Ordered z.1 w.1) := fun z hz w hw =>
+    ordered_iff_of_pairs (fun z hz => ⟨hL1 z hz, hL2 z hz⟩)
+      (fun x hx => by rw [hiL] at hx; exact List.mem_map.mp hx)
+      (fun x hx => by
+        rw [hj] at hx
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact .inr hnr
+        · exact .inl (List.mem_map.mp hx))
+      (fun z hz w hw => hpre z hz w.1 w.2 (hL w hw).1 (hL w hw).2.1) hz hw
+  have hnone : ∀ y ∈ L.map Prod.snd, ¬j.Conflicts r y := by
+    intro y hy ⟨hov, hpar⟩
+    simp only [L, List.map_append, List.map_map, Function.comp_def, List.mem_append, List.mem_map] at hy
+    rcases hy with ⟨p, hp, rfl⟩ | ⟨o, ho, rfl⟩
+    · refine hpar.1 (.single ⟨by rw [hj]; exact List.mem_cons_self, ?_, .inr ⟨hr, List.mem_cons_self⟩⟩)
+      rw [hj]
+      exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨(p, r.waitOn p), List.mem_append_left _ (List.mem_map_of_mem hp), rfl⟩)
+    · exact hos o ho (hrz ▸ hov)
+  show pairCount j.Conflicts j.children = pairCount i.Conflicts i.children
+  rw [hj, pairCount_cons_of_none hnone, hiL, pairCount_map, pairCount_map]
+  refine pairCount_congr fun z hz w hw => ?_
+  simp only [Task.Plan.Conflicts, Task.Plan.Parallel, (hL z hz).1, (hL w hw).1, hord z hz w hw, hord w hw z hz]
+
 /-- 先にリファクタリングを置いた割り方の費用。区域 `z` にエントロピー `e` がある断面で、区域 `z` に触れる、どのリファクタリングも
 待たない変更の子 `ks`（k 個）に、区域 `z` のリファクタリング `r` を待たせて先頭に足すと、割り方の費用は、
 k 個の子がそれぞれ読んでいた `e` が消え、`r` が読む `e` が一つ加わる。 -/
 theorem Task.Plan.splitCost_refactorFirst (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     {a : Artifact} (hc : a.Correct) (hf : a.Conforms) {i r : Task.Plan} {ks os : List Task.Plan} {z : Map.Zone}
     (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
-    (hk : ∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring) :
+    (hk : ∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
+    (hos : ∀ o ∈ os, ¬z.Overlaps o.task.zone) (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) :
     (i.refactorFirst r ks os).splitCost c automated upper a + ks.length * a.entropy c z =
       i.splitCost c automated upper a + a.entropy c z := by
+  have hcc := Task.Plan.conflictCount_refactorFirst hi hr hrz (fun p hp => (hk p hp).1) hos hrn
+  rw [Task.Plan.splitCost, Task.Plan.splitCost, Task.Plan.conflictCost, Task.Plan.conflictCost, hcc]
   have hrc := Task.Plan.childCost_of_refactoring c automated upper hr hc hf
   rw [hrz] at hrc
   have hks : ∀ ks : List Task.Plan,
@@ -290,7 +537,7 @@ theorem Task.Plan.splitCost_refactorFirst (c : Developer) (automated : List Evid
       simp only [List.map_cons, List.sum_cons, List.length_cons, Nat.add_mul, Nat.one_mul]
       omega
   have := hks ks hk
-  simp only [Task.Plan.splitCost, Task.Plan.refactorFirst, hi, List.map_cons, List.sum_cons, List.map_append,
+  simp only [Task.Plan.refactorFirst, hi, List.map_cons, List.sum_cons, List.map_append,
     List.sum_append, hrc]
   omega
 
@@ -299,9 +546,10 @@ theorem Task.Plan.splitCost_refactorFirst_lt (c : Developer) (automated : List E
     {a : Artifact} (hc : a.Correct) (hf : a.Conforms) {i r : Task.Plan} {ks os : List Task.Plan} {z : Map.Zone}
     (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
     (hk : ∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
+    (hos : ∀ o ∈ os, ¬z.Overlaps o.task.zone) (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r)
     (h2 : 2 ≤ ks.length) (he : 0 < a.entropy c z) :
     (i.refactorFirst r ks os).splitCost c automated upper a < i.splitCost c automated upper a := by
-  have h := Task.Plan.splitCost_refactorFirst c automated upper hc hf hi hr hrz hk
+  have h := Task.Plan.splitCost_refactorFirst c automated upper hc hf hi hr hrz hk hos hrn
   have : 2 * a.entropy c z ≤ ks.length * a.entropy c z := Nat.mul_le_mul_right _ h2
   omega
 
@@ -310,9 +558,10 @@ theorem Task.Plan.splitCost_refactorFirst_lt (c : Developer) (automated : List E
 theorem Task.Plan.splitCost_refactorFirst_single (c : Developer) (automated : List Evidence)
     (upper : DomainModeling.Context) {a : Artifact} (hc : a.Correct) (hf : a.Conforms) {i r p : Task.Plan}
     {os : List Task.Plan} {z : Map.Zone} (hi : i.children = [p] ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
-    (hp : ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring) :
+    (hp : ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
+    (hos : ∀ o ∈ os, ¬z.Overlaps o.task.zone) (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) :
     (i.refactorFirst r [p] os).splitCost c automated upper a = i.splitCost c automated upper a := by
-  have h := Task.Plan.splitCost_refactorFirst c automated upper hc hf hi hr hrz (by simpa using hp)
+  have h := Task.Plan.splitCost_refactorFirst c automated upper hc hf hi hr hrz (by simpa using hp) hos hrn
   simp only [List.length_singleton, Nat.one_mul] at h
   omega
 
@@ -417,7 +666,8 @@ theorem Task.Plan.resplit_refactorFirst (c : Developer) (automated : List Eviden
     {ks os : List Task.Plan} {z : Map.Zone} (hi : i.children = ks ++ os) (h : i.HealthyAt a merged)
     (hr : r.task.Refactoring) (hrz : r.task.zone = z) (hrb : ¬r.BlockedAt a merged)
     (hk : ∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
-    (hkd : ∀ p ∈ ks, ¬p.DoneAt a merged) (h1 : ks ≠ []) :
+    (hkd : ∀ p ∈ ks, ¬p.DoneAt a merged) (h1 : ks ≠ []) (hos : ∀ o ∈ os, ¬z.Overlaps o.task.zone)
+    (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) :
     i.Resplit c automated upper a merged (i.refactorFirst r ks os) := by
   refine ⟨⟨rfl, Task.Plan.refactorFirst_healthyAt hi h hr hrb fun p hp => (hk p hp).1⟩, ?_, ?_⟩
   · intro p hp hd
@@ -425,11 +675,160 @@ theorem Task.Plan.resplit_refactorFirst (c : Developer) (automated : List Eviden
     rcases hp with hp | hp
     · exact absurd hd (hkd p hp)
     · simp [Task.Plan.refactorFirst, hp]
-  have he := Task.Plan.splitCost_refactorFirst c automated upper hc hf hi hr hrz hk
+  have he := Task.Plan.splitCost_refactorFirst c automated upper hc hf hi hr hrz hk hos hrn
   have : 1 * a.entropy c z ≤ ks.length * a.entropy c z :=
     Nat.mul_le_mul_right _ (List.length_pos_iff.mpr h1)
   show (i.refactorFirst r ks os).splitCost c automated upper a ≤ i.splitCost c automated upper a
   omega
+
+/-! ## 区域が重なる子を待たせる
+
+区域が重なる並行な二つの子の一方を、もう一方の後に来るように割り直すと、その組は衝突しなくなる。子どうしの順番を保つかぎり、
+ほかの組は並行でなくなることはあっても、新しく並行にはならないので、衝突は増えない。子の費用を大きくしなければ、
+割り方の費用は真に下がる。待たせ方は、待たせる子の前提に、先の子が提案する要件を足す（`Task.Precedes`）か、先の子が
+リファクタリングなら、待つリファクタリングに足す（`Task.Plan.waitOn`）。区域が重なる開いた Issue を待たせる決まりの、費用の裏づけである。 -/
+
+private theorem sum_map_le {f g : Task.Plan → Nat} {l : List Task.Plan} (h : ∀ x ∈ l, f x ≤ g x) :
+    (l.map f).sum ≤ (l.map g).sum := by
+  induction l with
+  | nil => exact Nat.le_refl _
+  | cons x l ih =>
+    have := ih fun y hy => h y (List.mem_cons_of_mem _ hy)
+    have := h x List.mem_cons_self
+    simp only [List.map_cons, List.sum_cons]
+    omega
+
+/-- 衝突していた組を順番に並べると、割り方の費用は真に下がる。子を `f` で写して割り直し、写しが子の費用を大きくせず、
+区域を変えず、子どうしの「先に済んでいなければならない」を保ち、衝突していた二つの子 `p`・`q` について `p` の写しが
+`q` の写しより先に来るなら成り立つ。衝突の組は増えず、`p`・`q` の組が一つ減るため。 -/
+theorem Task.Plan.splitCost_lt_of_ordered (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    (a : Artifact) {i j : Task.Plan} {f : Task.Plan → Task.Plan} (hj : j.children = i.children.map f)
+    (hcost : ∀ x ∈ i.children, (f x).childCost c automated upper a ≤ x.childCost c automated upper a)
+    (hz : ∀ x ∈ i.children, (f x).task.zone = x.task.zone)
+    (hp : ∀ x ∈ i.children, ∀ y ∈ i.children, x.Precedes y → (f x).Precedes (f y)) {p q : Task.Plan}
+    (hs : List.Sublist [p, q] i.children ∨ List.Sublist [q, p] i.children) (hc : i.Conflicts p q) (hpq : (f p).Precedes (f q))
+    (hjus : 0 < c.justify) : j.splitCost c automated upper a < i.splitCost c automated upper a := by
+  have hm : ∀ x ∈ i.children, f x ∈ j.children := fun x hx => hj ▸ List.mem_map_of_mem hx
+  have hpm : p ∈ i.children ∧ q ∈ i.children := by
+    rcases hs with hs | hs
+    · exact ⟨hs.subset (by simp), hs.subset (by simp)⟩
+    · exact ⟨hs.subset (by simp), hs.subset (by simp)⟩
+  have hle : ∀ x ∈ i.children, ∀ y ∈ i.children, j.Conflicts (f x) (f y) → i.Conflicts x y :=
+    fun x hx y hy h => ⟨by rw [← hz x hx, ← hz y hy]; exact h.1,
+      fun ho => h.2.1 (Task.Plan.Ordered.map hm hp ho), fun ho => h.2.2 (Task.Plan.Ordered.map hm hp ho)⟩
+  have hn : ¬j.Conflicts (f p) (f q) := fun h => h.2.1 (.single ⟨hm p hpm.1, hm q hpm.2, hpq⟩)
+  have hlt : j.conflictCount < i.conflictCount := by
+    unfold Task.Plan.conflictCount
+    rw [hj, pairCount_map]
+    rcases hs with hs | hs
+    · exact pairCount_lt hle hs hc hn
+    · exact pairCount_lt hle hs hc.symm fun h => hn h.symm
+  have hsum : (j.children.map (·.childCost c automated upper a)).sum ≤
+      (i.children.map (·.childCost c automated upper a)).sum := by
+    rw [hj, List.map_map]
+    exact sum_map_le hcost
+  have := Nat.mul_lt_mul_of_pos_left hlt hjus
+  unfold Task.Plan.splitCost Task.Plan.conflictCost
+  omega
+
+/-- 前提とする要件 `r` を足した計画。`r` を提案する子の後に来る。 -/
+def Task.Plan.after (q : Task.Plan) (r : Requirement) : Task.Plan :=
+  { q with task := { q.task with prerequisites := r :: q.task.prerequisites } }
+
+/-- 前提とする要件を足しても、子の費用は変わらない。子の費用は、変更要件と区域と待つリファクタリングで決まり、前提によらないため。 -/
+theorem Task.Plan.childCost_after (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    (a : Artifact) (q : Task.Plan) (r : Requirement) :
+    (q.after r).childCost c automated upper a = q.childCost c automated upper a :=
+  rfl
+
+/-- リファクタリングを待たせても、子の費用は大きくならない。見積もりを超える見込みがなくなることはあっても、ほかは変わらないため。 -/
+theorem Task.Plan.childCost_waitOn_le (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    (a : Artifact) {r : Task.Plan} (hr : r.task.Refactoring) (q : Task.Plan) :
+    (r.waitOn q).childCost c automated upper a ≤ q.childCost c automated upper a := by
+  have h1 : (r.waitOn q).overrunCost c a = 0 := Task.Plan.overrunCost_of_waits c a ⟨r, List.mem_cons_self, hr⟩
+  have hd : (r.waitOn q).deviationCost c upper a ≤ q.deviationCost c upper a := by
+    unfold Task.Plan.deviationCost
+    rw [h1]
+    exact Nat.le_add_right _ _
+  exact Nat.add_le_add_right (Nat.add_le_add_left hd _) _
+
+open Classical in
+/-- 子 `q` を `q'` に置き換えた割り方。ほかの子はそのまま。 -/
+noncomputable def Task.Plan.replace (i q q' : Task.Plan) : Task.Plan :=
+  { i with children := i.children.map fun x => if x = q then q' else x }
+
+/-- 子を置き換えることは、置き換えた子が済んでいず、置き換えた割り方が健全で、費用が大きくならなければ、割り直しである。 -/
+theorem Task.Plan.resplit_replace {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    {a : Artifact} {merged : Task.Plan → Prop} {i q q' : Task.Plan} (hh : (i.replace q q').HealthyAt a merged)
+    (hd : ¬q.DoneAt a merged)
+    (hle : (i.replace q q').splitCost c automated upper a ≤ i.splitCost c automated upper a) :
+    i.Resplit c automated upper a merged (i.replace q q') := by
+  refine ⟨⟨rfl, hh⟩, fun x hx hxd => ?_, hle⟩
+  have hne : x ≠ q := fun h => hd (h ▸ hxd)
+  exact List.mem_map.mpr ⟨x, hx, ite_eq_right hne⟩
+
+/-- 区域が重なる並行な二つの子の一方 `q` の前提に、もう一方 `p` が提案する要件 `r` を足して、`p` の後に来るように割り直すと、
+割り方の費用は真に下がる。子の費用は変わらない（`Task.Plan.childCost_after`）。`q` はリファクタリングでない子に限る。
+リファクタリングは、ほかの子の待つリファクタリングとして指されているので、置き換えるとその順番が切れるため。 -/
+theorem Task.Plan.splitCost_replace_after_lt (c : Developer) (automated : List Evidence)
+    (upper : DomainModeling.Context) (a : Artifact) {i p q : Task.Plan} {r : Requirement}
+    (hs : List.Sublist [p, q] i.children ∨ List.Sublist [q, p] i.children) (hc : i.Conflicts p q) (hr : r ∈ p.requirements)
+    (hq : ¬q.task.Refactoring) (hjus : 0 < c.justify) :
+    (i.replace q (q.after r)).splitCost c automated upper a < i.splitCost c automated upper a := by
+  classical
+  let f : Task.Plan → Task.Plan := fun x => if x = q then q.after r else x
+  have hreq : ∀ x, (f x).task.requirements = x.task.requirements := fun x => by
+    simp only [f]; split <;> (subst_vars; rfl)
+  have hpre : ∀ y, ∀ s ∈ y.task.prerequisites, s ∈ (f y).task.prerequisites := fun y s hmem => by
+    simp only [f]; split
+    · subst_vars; exact List.mem_cons_of_mem _ hmem
+    · exact hmem
+  have hwf : ∀ y, (f y).waitsFor = y.waitsFor := fun y => by
+    simp only [f]; split <;> (subst_vars; rfl)
+  refine Task.Plan.splitCost_lt_of_ordered c automated upper a (f := f) rfl (fun x _ => ?_) (fun x _ => ?_)
+    (fun x _ y _ h => ?_) hs hc ?_ hjus
+  · simp only [f]; split
+    · subst_vars; exact Nat.le_of_eq (Task.Plan.childCost_after c automated upper a _ r)
+    · exact Nat.le_refl _
+  · simp only [f]; split <;> (subst_vars; rfl)
+  · rcases h with ⟨s, hs1, hs2⟩ | ⟨h1, h2⟩
+    · exact .inl ⟨s, hpre y s hs1, (hreq x).symm ▸ hs2⟩
+    · have hne : x ≠ q := fun h => hq (h ▸ h1)
+      have hfx : f x = x := ite_eq_right hne
+      exact .inr ⟨by rw [hfx]; exact h1, by rw [hfx, hwf]; exact h2⟩
+  · have hfq : f q = q.after r := ite_eq_left rfl
+    exact .inl ⟨r, by rw [hfq]; exact List.mem_cons_self, (hreq p).symm ▸ hr⟩
+
+/-- 区域が重なる並行な二つの子の一方 `q` を、もう一方のリファクタリング `p` を待つように割り直すと、割り方の費用は真に下がる。
+子の費用は大きくならない（`Task.Plan.childCost_waitOn_le`）。リファクタリングは要件を提案しないので、前提に要件を足す形では待たせられない。 -/
+theorem Task.Plan.splitCost_replace_waitOn_lt (c : Developer) (automated : List Evidence)
+    (upper : DomainModeling.Context) (a : Artifact) {i p q : Task.Plan}
+    (hs : List.Sublist [p, q] i.children ∨ List.Sublist [q, p] i.children) (hc : i.Conflicts p q) (hp : p.task.Refactoring)
+    (hq : ¬q.task.Refactoring) (hjus : 0 < c.justify) :
+    (i.replace q (p.waitOn q)).splitCost c automated upper a < i.splitCost c automated upper a := by
+  classical
+  let f : Task.Plan → Task.Plan := fun x => if x = q then p.waitOn q else x
+  have htask : ∀ x, (f x).task = x.task := fun x => by
+    simp only [f]; split <;> (subst_vars; rfl)
+  have hwf : ∀ y, ∀ w ∈ y.waitsFor, w ∈ (f y).waitsFor := fun y w hw => by
+    simp only [f]; split
+    · subst_vars; exact List.mem_cons_of_mem _ hw
+    · exact hw
+  refine Task.Plan.splitCost_lt_of_ordered c automated upper a (f := f) rfl (fun x _ => ?_) (fun x _ => by rw [htask])
+    (fun x _ y _ h => ?_) hs hc ?_ hjus
+  · simp only [f]; split
+    · subst_vars; exact Task.Plan.childCost_waitOn_le c automated upper a hp _
+    · exact Nat.le_refl _
+  · rcases h with h | ⟨h1, h2⟩
+    · exact .inl (by rw [htask, htask]; exact h)
+    · have hne : x ≠ q := fun h => hq (h ▸ h1)
+      have hfx : f x = x := ite_eq_right hne
+      exact .inr ⟨by rw [hfx]; exact h1, by rw [hfx]; exact hwf y x h2⟩
+  · have hne : p ≠ q := fun h => hq (h ▸ hp)
+    have hfp : f p = p := ite_eq_right hne
+    have hfq : f q = p.waitOn q := ite_eq_left rfl
+    rw [hfp, hfq]
+    exact .inr ⟨hp, List.mem_cons_self⟩
 
 /-! ## 見込みと実績
 
