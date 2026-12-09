@@ -61,4 +61,40 @@ structure Behavior where
 /-- 振る舞いの抽象度。大きいほど抽象的。事実の抽象度（`Fact.level`）と同じ物差しで測る。 -/
 opaque Behavior.level : Behavior → Nat
 
+/-! ## 外から見える振る舞いの変化
+
+外から見える振る舞いの変化は、本番に出ると、利用者の操作やデータが残るので戻せない。割り方の取り返しのつかなさ（外の巻き込み）は、
+これを数えて見込む。 -/
+
+/-- 外から見える。振る舞いが、成果物の外の利用者から観測できる。どの振る舞いが外から見えるかは、人が判定する。
+内部の振る舞い（層で割った子が加える、実装に近い高さのもの）は、外から見えないことがある。 -/
+opaque Behavior.Exposed : Behavior → Prop
+
+/-- 振る舞いの変化。操作の名前で前後を対応づけ、加える・除く・変えるに分ける。 -/
+inductive Behavior.Change where
+  | add (b : Behavior)              -- 加える（前に同じ名前の振る舞いがない）
+  | remove (b : Behavior)           -- 除く（後に同じ名前の振る舞いがない）
+  | modify (old new : Behavior)     -- 変える（同じ名前の振る舞いの期待値か因子が変わる）
+
+/-- 外から見える変化。変化の前か後の振る舞いが、外から見える。 -/
+def Behavior.Change.Exposed : Behavior.Change → Prop
+  | .add b => b.Exposed
+  | .remove b => b.Exposed
+  | .modify old new => old.Exposed ∨ new.Exposed
+
+open Classical in
+/-- 振る舞いの並び `before` から `after` への変化。`after` にだけある振る舞いは、`before` にだけある同じ名前の振る舞いがあれば
+それを変えたもの、なければ加えたもの。`before` にだけある振る舞いで、`after` にだけある同じ名前の振る舞いがないものは、除いたもの。 -/
+noncomputable def Behavior.changes (before after : List Behavior) : List Behavior.Change :=
+  let gone := before.filter fun b => decide (b ∉ after)
+  let fresh := after.filter fun b => decide (b ∉ before)
+  (fresh.map fun b => match gone.find? (fun o => decide (o.name = b.name)) with
+    | some o => .modify o b
+    | none => .add b) ++
+  ((gone.filter fun o => decide ¬∃ b ∈ fresh, b.name = o.name).map .remove)
+
+/-- 振る舞いの並びが変わらなければ、変化はない。 -/
+theorem Behavior.changes_self (l : List Behavior) : Behavior.changes l l = [] := by
+  simp [Behavior.changes]
+
 end Knowledge.Development

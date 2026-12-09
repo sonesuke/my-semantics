@@ -13,7 +13,10 @@ Issue の割り方（計画の子の分け方）は、子の PR で人が払う�
 子の要件は内部の言葉になり、既定の形から外れる（`Task.GoodForm`）。操作そのものは、それを仕様に加える子でしか確かめられない。
 操作の単位で割ると、その逆になる。どちらか一方だけを数えると、割り方を見誤る。
 
-割り方が正しいか（`Task.Plan.HealthyAt`）は条件の段で問う。うまいかは、同じ親の、別の健全な割り方と費用で比べる程度である。 -/
+ただし、間違えたときに戻すのが高いもの、戻せないもの（取り返しのつかなさ）は、人が払う費用より優先する。
+割り方は、外の巻き込み、中の巻き込み、人が払う費用の順に、辞書式に比べる（`Task.Plan.SplitNoWorse`）。
+
+割り方が正しいか（`Task.Plan.HealthyAt`）は条件の段で問う。うまいかは、同じ親の、別の健全な割り方と辞書式に比べる程度である。 -/
 
 namespace Knowledge.Development
 
@@ -283,10 +286,105 @@ theorem Task.Plan.childCost_of_refactoring (c : Developer) (automated : List Evi
   simp [Task.Plan.childCost, Task.checkCost_of_refactoring c automated h a,
     Task.Plan.deviationCost_of_refactoring c upper h hc hf, Task.Plan.refactoringCost, h]
 
+/-! ## 取り返しのつかなさ
+
+間違えたときに戻すのが高いもの、戻せないものは、人が払う費用より優先する。人が払う費用をどれだけ下げても、
+取り返しのつかなさが増える埋め合わせにはならない。取り返しのつかなさには、二つある。
+- 外の巻き込み：外から見える振る舞いの変化。本番に出ると、利用者の操作やデータが残るので、戻せない。
+- 中の巻き込み：その子の上に積まれる子。待つ子が多いほど、間違えたときにやり直す子が増える（戻すのが高い）。
+重みをつけて足すと、人が払う費用で取り返しのつかなさを埋め合わせられてしまうので、足さずに、外の巻き込み、中の巻き込み、
+人が払う費用の順に比べる（辞書式）。どれも割り方の費用と同じく、割る時点の断面から見込む。 -/
+
+open Classical in
+/-- 外から見える振る舞いの変化（見込み）。変更要件を断面 `a` の仕様に当てたときの振る舞いの変化（`Behavior.changes`）のうち、
+外から見えるもの（`Behavior.Change.Exposed`）。 -/
+noncomputable def Task.exposedChanges (t : Task) (a : Artifact) : List Behavior.Change :=
+  (Behavior.changes a.behaviors (t.changeRequest.applySpec a.spec).behaviors).filter fun x => decide x.Exposed
+
+/-- 外の巻き込み（見込み）。作業が加える・除く・変える、外から見える振る舞いの数。 -/
+noncomputable def Task.outerReach (t : Task) (a : Artifact) : Nat :=
+  (t.exposedChanges a).length
+
+/-- リファクタリングは、外から見える振る舞いを変えない。仕様を変えないため。 -/
+theorem Task.exposedChanges_of_refactoring {t : Task} (h : t.Refactoring) (a : Artifact) : t.exposedChanges a = [] := by
+  obtain ⟨j, hj⟩ := t.changeRequest_of_refactoring h
+  simp [Task.exposedChanges, hj, Artifact.ChangeRequest.applySpec_keep, Artifact.spec, Behavior.changes_self]
+
+/-- リファクタリングは、外を巻き込まない。 -/
+theorem Task.outerReach_of_refactoring {t : Task} (h : t.Refactoring) (a : Artifact) : t.outerReach a = 0 := by
+  simp [Task.outerReach, Task.exposedChanges_of_refactoring h a]
+
+/-- 割り方の外の巻き込み（見込み）。子ごとの外の巻き込みの和。子はどれも、マージされれば外に出うるので、
+途中の子が外に出した振る舞いを後の子が変え直す割り方は、そのぶん大きくなる。 -/
+noncomputable def Task.Plan.outerReach (a : Artifact) (i : Task.Plan) : Nat :=
+  (i.children.map (·.task.outerReach a)).sum
+
+open Classical in
+/-- 子 `p` を待つ子。`p` の後に来る（`Task.Plan.Ordered`）子。直接待つ子だけでなく、それを待つ子も `p` の上に積まれる。 -/
+noncomputable def Task.Plan.waiters (i p : Task.Plan) : List Task.Plan :=
+  i.children.filter fun q => decide (i.Ordered p q)
+
+/-- 子 `p` の中の巻き込み（見込み）。`p` を推移的に待つ子の数。 -/
+noncomputable def Task.Plan.waiterCount (i p : Task.Plan) : Nat :=
+  (i.waiters p).length
+
+/-- 割り方の中の巻き込み（見込み）。子ごとの中の巻き込みの和。 -/
+noncomputable def Task.Plan.innerReach (i : Task.Plan) : Nat :=
+  (i.children.map i.waiterCount).sum
+
+/-- 割り方 `j` は `i` より悪くない（辞書式）。外の巻き込みが大きくなく、同じなら中の巻き込みが大きくなく、それも同じなら
+人が払う費用（`Task.Plan.splitCost`）が大きくない。段ごとに程度の規則（`NoWorse`）で比べ、前の段が同じときだけ次の段に進む。
+重みをつけて足さないので、前の段の差は、後の段のどんな差でも埋め合わせられない。 -/
+def Task.Plan.SplitNoWorse (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    (a : Artifact) (j i : Task.Plan) : Prop :=
+  NoWorse (Task.Plan.outerReach a) j i ∧
+    (i.outerReach a = j.outerReach a → NoWorse Task.Plan.innerReach j i ∧
+      (i.innerReach = j.innerReach → NoWorse (Task.Plan.splitCost c automated upper a) j i))
+
+/-- どの割り方も、自分より悪くない。 -/
+theorem Task.Plan.SplitNoWorse.refl (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    (a : Artifact) (i : Task.Plan) : i.SplitNoWorse c automated upper a i :=
+  ⟨Nat.le_refl _, fun _ => ⟨Nat.le_refl _, fun _ => Nat.le_refl _⟩⟩
+
+/-- 悪くないことは、重ねられる。 -/
+theorem Task.Plan.SplitNoWorse.trans {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    {a : Artifact} {i j k : Task.Plan} (hkj : k.SplitNoWorse c automated upper a j)
+    (hji : j.SplitNoWorse c automated upper a i) : k.SplitNoWorse c automated upper a i := by
+  obtain ⟨hkj1, hkj2⟩ := hkj
+  obtain ⟨hji1, hji2⟩ := hji
+  simp only [NoWorse] at *
+  refine ⟨Nat.le_trans hkj1 hji1, fun hik => ?_⟩
+  have hij : i.outerReach a = j.outerReach a := by omega
+  have hjk : j.outerReach a = k.outerReach a := by omega
+  obtain ⟨hkj3, hkj4⟩ := hkj2 hjk
+  obtain ⟨hji3, hji4⟩ := hji2 hij
+  refine ⟨Nat.le_trans hkj3 hji3, fun hikn => ?_⟩
+  exact Nat.le_trans (hkj4 (by omega)) (hji4 (by omega))
+
+/-- 外の巻き込みが大きい割り方は、人が払う費用がどれだけ小さくても、悪くないとは言えない。 -/
+theorem Task.Plan.not_splitNoWorse_of_outerReach_lt {c : Developer} {automated : List Evidence}
+    {upper : DomainModeling.Context} {a : Artifact} {i j : Task.Plan} (h : i.outerReach a < j.outerReach a) :
+    ¬j.SplitNoWorse c automated upper a i :=
+  fun hn => Nat.lt_irrefl _ (Nat.lt_of_lt_of_le h hn.1)
+
+/-- 外の巻き込みが同じで、中の巻き込みが大きい割り方は、人が払う費用がどれだけ小さくても、悪くないとは言えない。 -/
+theorem Task.Plan.not_splitNoWorse_of_innerReach_lt {c : Developer} {automated : List Evidence}
+    {upper : DomainModeling.Context} {a : Artifact} {i j : Task.Plan} (ho : j.outerReach a = i.outerReach a)
+    (h : i.innerReach < j.innerReach) : ¬j.SplitNoWorse c automated upper a i :=
+  fun hn => Nat.lt_irrefl _ (Nat.lt_of_lt_of_le h (hn.2 ho.symm).1)
+
+/-- 外の巻き込みも中の巻き込みも同じなら、悪くないことは、人が払う費用が大きくないことである。 -/
+theorem Task.Plan.splitNoWorse_iff_of_eq {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    {a : Artifact} {i j : Task.Plan} (ho : j.outerReach a = i.outerReach a) (hn : j.innerReach = i.innerReach) :
+    j.SplitNoWorse c automated upper a i ↔ j.splitCost c automated upper a ≤ i.splitCost c automated upper a :=
+  ⟨fun h => (h.2 ho.symm).2 hn.symm, fun h => ⟨Nat.le_of_eq ho, fun _ => ⟨Nat.le_of_eq hn, fun _ => h⟩⟩⟩
+
 /-! ## 割り方のうまさ
 
 割り方が正しいか（`Task.Plan.HealthyAt`）は二択でしか言えない。うまさには、割る費用と、逸脱・人が確かめる費用のあいだにトレードオフがあり、
-線を引くと恣意的になるので、程度として持つ。同じ親の、別の健全な割り方と、割り方の費用で比べる。
+線を引くと恣意的になるので、程度として持つ。同じ親の、別の健全な割り方と比べる。比べ方は辞書式なので、うまさも段ごとに持つ。
+外の巻き込みの超過は、相手の中の最小との差。中の巻き込みの超過は、外の巻き込みが最小の相手の中の最小との差。
+割り方のエントロピー（人が払う費用の超過）は、外と中の巻き込みが最小の相手の中の最小との差。
 ソースの適合（条件）と、読む費用・エントロピー（`Artifact.entropy`、程度）の関係と同じ形である。 -/
 
 /-- 比べる相手の割り方。同じ親の作業（根の `task`、つまり親の要件）を、断面 `a` で健全に割る計画。
@@ -294,62 +392,155 @@ theorem Task.Plan.childCost_of_refactoring (c : Developer) (automated : List Evi
 def Task.Plan.SplitRival (a : Artifact) (merged : Task.Plan → Prop) (i j : Task.Plan) : Prop :=
   j.task = i.task ∧ j.HealthyAt a merged
 
-/-- 最小の割り方の費用。比べる相手の割り方の費用のうち、最小のもの。相手がなければ、今の費用とする。 -/
+open Classical in
+/-- 計画のうち `P` を満たすものの `f` の最小。満たすものがなければ `d`。 -/
+private noncomputable def leastOf (P : Task.Plan → Prop) (f : Task.Plan → Nat) (d : Nat) : Nat :=
+  if h : ∃ n, ∃ j, P j ∧ f j = n then Classical.choose (exists_least h) else d
+
+private theorem leastOf_le {P : Task.Plan → Prop} {f : Task.Plan → Nat} {d : Nat} {j : Task.Plan} (hj : P j) :
+    leastOf P f d ≤ f j := by
+  have h : ∃ n, ∃ j, P j ∧ f j = n := ⟨_, j, hj, rfl⟩
+  simp only [leastOf, h, dite_true]
+  exact (Classical.choose_spec (exists_least h)).2 _ ⟨j, hj, rfl⟩
+
+private theorem leastOf_attained {P : Task.Plan → Prop} {f : Task.Plan → Nat} {d : Nat} (h : ∃ j, P j) :
+    ∃ j, P j ∧ f j = leastOf P f d := by
+  obtain ⟨j, hj⟩ := h
+  have h' : ∃ n, ∃ j, P j ∧ f j = n := ⟨_, j, hj, rfl⟩
+  simp only [leastOf, h', dite_true]
+  exact (Classical.choose_spec (exists_least h')).1
+
+private theorem leastOf_congr {P Q : Task.Plan → Prop} {f : Task.Plan → Nat} {d d' : Nat}
+    (hpq : ∀ k, P k ↔ Q k) (h : ∃ j, P j) : leastOf P f d = leastOf Q f d' := by
+  obtain ⟨x, hx, hxe⟩ := leastOf_attained (f := f) (d := d) h
+  obtain ⟨y, hy, hye⟩ := leastOf_attained (f := f) (d := d') (let ⟨j, hj⟩ := h; ⟨j, (hpq j).mp hj⟩)
+  have := leastOf_le (f := f) (d := d) ((hpq y).mpr hy)
+  have := leastOf_le (f := f) (d := d') ((hpq x).mp hx)
+  omega
+
+/-- 最小の外の巻き込み。比べる相手の外の巻き込みのうち、最小のもの。相手がなければ、今の値とする。 -/
+noncomputable def Task.Plan.leastOuterReach (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
+  leastOf (i.SplitRival a merged) (·.outerReach a) (i.outerReach a)
+
+/-- 外の巻き込みが最小の相手。 -/
+def Task.Plan.OuterLeast (a : Artifact) (merged : Task.Plan → Prop) (i j : Task.Plan) : Prop :=
+  i.SplitRival a merged j ∧ j.outerReach a = i.leastOuterReach a merged
+
+/-- 最小の中の巻き込み。外の巻き込みが最小の相手の中の巻き込みのうち、最小のもの。相手がなければ、今の値とする。 -/
+noncomputable def Task.Plan.leastInnerReach (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
+  leastOf (i.OuterLeast a merged) Task.Plan.innerReach i.innerReach
+
+/-- 外と中の巻き込みが最小の相手。 -/
+def Task.Plan.InnerLeast (a : Artifact) (merged : Task.Plan → Prop) (i j : Task.Plan) : Prop :=
+  i.OuterLeast a merged j ∧ j.innerReach = i.leastInnerReach a merged
+
+/-- 最小の割り方の費用。外と中の巻き込みが最小の相手の、割り方の費用のうち、最小のもの。相手がなければ、今の費用とする。
+取り返しのつかなさが最小でない相手の費用は、どれだけ小さくても比べない。 -/
 noncomputable def Task.Plan.leastSplitCost (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
-  open Classical in
-  if h : ∃ n, ∃ j, i.SplitRival a merged j ∧ j.splitCost c automated upper a = n then
-    Classical.choose (exists_least h)
-  else i.splitCost c automated upper a
+  leastOf (i.InnerLeast a merged) (·.splitCost c automated upper a) (i.splitCost c automated upper a)
 
-/-- 割り方のエントロピー。割り方の費用が、同じ親で達成できる最小の費用を超える分。 -/
+/-- 外の巻き込みの超過。外の巻き込みが、同じ親で達成できる最小を超える分。 -/
+noncomputable def Task.Plan.outerExcess (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
+  i.outerReach a - i.leastOuterReach a merged
+
+/-- 中の巻き込みの超過。中の巻き込みが、外の巻き込みが最小の相手で達成できる最小を超える分。 -/
+noncomputable def Task.Plan.innerExcess (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
+  i.innerReach - i.leastInnerReach a merged
+
+/-- 割り方のエントロピー。割り方の費用が、外と中の巻き込みが最小の相手で達成できる最小の費用を超える分。 -/
 noncomputable def Task.Plan.splitEntropy (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
   i.splitCost c automated upper a - i.leastSplitCost c automated upper a merged
 
-/-- 最小の割り方の費用は、比べる相手のどれの費用より大きくない。 -/
-theorem Task.Plan.leastSplitCost_le (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
-    {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan} (hj : i.SplitRival a merged j) :
-    i.leastSplitCost c automated upper a merged ≤ j.splitCost c automated upper a := by
-  have h : ∃ n, ∃ j, i.SplitRival a merged j ∧ j.splitCost c automated upper a = n := ⟨_, j, hj, rfl⟩
-  simp only [Task.Plan.leastSplitCost, h, dite_true]
-  exact (Classical.choose_spec (exists_least h)).2 _ ⟨j, hj, rfl⟩
+/-- 最小の外の巻き込みは、比べる相手のどれの外の巻き込みより大きくない。 -/
+theorem Task.Plan.leastOuterReach_le {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
+    (hj : i.SplitRival a merged j) : i.leastOuterReach a merged ≤ j.outerReach a :=
+  leastOf_le hj
 
-/-- 最小の割り方の費用は、比べる相手のどれかの費用である。 -/
+/-- 最小の中の巻き込みは、外の巻き込みが最小の相手のどれの中の巻き込みより大きくない。 -/
+theorem Task.Plan.leastInnerReach_le {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
+    (hj : i.OuterLeast a merged j) : i.leastInnerReach a merged ≤ j.innerReach :=
+  leastOf_le hj
+
+/-- 最小の割り方の費用は、外と中の巻き込みが最小の相手のどれの費用より大きくない。 -/
+theorem Task.Plan.leastSplitCost_le (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan} (hj : i.InnerLeast a merged j) :
+    i.leastSplitCost c automated upper a merged ≤ j.splitCost c automated upper a :=
+  leastOf_le hj
+
+/-- 比べる相手があれば、外の巻き込みが最小の相手がある。 -/
+theorem Task.Plan.exists_outerLeast {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan}
+    (h : ∃ j, i.SplitRival a merged j) : ∃ j, i.OuterLeast a merged j :=
+  leastOf_attained h
+
+/-- 比べる相手があれば、外と中の巻き込みが最小の相手がある。 -/
+theorem Task.Plan.exists_innerLeast {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan}
+    (h : ∃ j, i.SplitRival a merged j) : ∃ j, i.InnerLeast a merged j :=
+  leastOf_attained (Task.Plan.exists_outerLeast h)
+
+/-- 比べる相手があれば、最小の割り方の費用は、外と中の巻き込みが最小の相手のどれかの費用である。 -/
 theorem Task.Plan.leastSplitCost_attained (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : ∃ j, i.SplitRival a merged j) :
-    ∃ j, i.SplitRival a merged j ∧ j.splitCost c automated upper a = i.leastSplitCost c automated upper a merged := by
-  obtain ⟨j, hj⟩ := h
-  have h' : ∃ n, ∃ j, i.SplitRival a merged j ∧ j.splitCost c automated upper a = n := ⟨_, j, hj, rfl⟩
-  simp only [Task.Plan.leastSplitCost, h', dite_true]
-  exact (Classical.choose_spec (exists_least h')).1
+    ∃ j, i.InnerLeast a merged j ∧ j.splitCost c automated upper a = i.leastSplitCost c automated upper a merged :=
+  leastOf_attained (Task.Plan.exists_innerLeast h)
 
 /-- 健全な割り方は、自分自身と比べられる。 -/
 theorem Task.Plan.splitRival_self {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : i.HealthyAt a merged) :
     i.SplitRival a merged i :=
   ⟨rfl, h⟩
 
-/-- 健全な割り方では、割り方のエントロピーが 0 であることと、同じ親のどの健全な割り方と比べても費用が大きくないことは一致する。 -/
+/-- 健全な割り方では、外の巻き込みの超過、中の巻き込みの超過、割り方のエントロピーがどれも 0 であることと、
+同じ親のどの健全な割り方と比べても悪くない（`Task.Plan.SplitNoWorse`）ことは一致する。 -/
 theorem Task.Plan.splitEntropy_eq_zero_iff (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : i.HealthyAt a merged) :
-    i.splitEntropy c automated upper a merged = 0 ↔
-      ∀ j, i.SplitRival a merged j → NoWorse (Task.Plan.splitCost c automated upper a) i j := by
+    (i.outerExcess a merged = 0 ∧ i.innerExcess a merged = 0 ∧ i.splitEntropy c automated upper a merged = 0) ↔
+      ∀ j, i.SplitRival a merged j → i.SplitNoWorse c automated upper a j := by
+  have hs : ∃ j, i.SplitRival a merged j := ⟨i, Task.Plan.splitRival_self h⟩
+  have hio := Task.Plan.leastOuterReach_le (Task.Plan.splitRival_self h)
+  unfold Task.Plan.outerExcess Task.Plan.innerExcess Task.Plan.splitEntropy
   constructor
-  · intro he j hj
-    have := Task.Plan.leastSplitCost_le c automated upper hj
-    unfold Task.Plan.splitEntropy at he
+  · rintro ⟨h1, h2, h3⟩ j hj
+    have hjo := Task.Plan.leastOuterReach_le hj
+    refine ⟨by show i.outerReach a ≤ j.outerReach a; omega, fun he => ?_⟩
+    have hjl : i.OuterLeast a merged j := ⟨hj, by omega⟩
+    have hjn := Task.Plan.leastInnerReach_le hjl
+    refine ⟨by show i.innerReach ≤ j.innerReach; omega, fun hn => ?_⟩
+    have hjc := Task.Plan.leastSplitCost_le c automated upper (⟨hjl, by omega⟩ : i.InnerLeast a merged j)
     show i.splitCost c automated upper a ≤ j.splitCost c automated upper a
     omega
   · intro hm
-    obtain ⟨j, hj, he⟩ := Task.Plan.leastSplitCost_attained c automated upper ⟨i, Task.Plan.splitRival_self h⟩
-    have := hm j hj
-    simp only [NoWorse] at this
-    unfold Task.Plan.splitEntropy
-    omega
+    obtain ⟨j0, hj0, hj0e⟩ := Task.Plan.exists_outerLeast hs
+    have h0 : i.outerReach a ≤ j0.outerReach a := (hm j0 hj0).1
+    have hio' : i.OuterLeast a merged i := ⟨Task.Plan.splitRival_self h, by omega⟩
+    obtain ⟨j1, ⟨hj1, hj1o⟩, hj1n⟩ := Task.Plan.exists_innerLeast hs
+    have h1 : i.innerReach ≤ j1.innerReach := ((hm j1 hj1).2 (by omega)).1
+    have hin := Task.Plan.leastInnerReach_le hio'
+    have hil : i.InnerLeast a merged i := ⟨hio', by omega⟩
+    obtain ⟨j2, ⟨⟨hj2, hj2o⟩, hj2n⟩, hj2e⟩ := Task.Plan.leastSplitCost_attained c automated upper hs
+    have h2 : i.splitCost c automated upper a ≤ j2.splitCost c automated upper a :=
+      ((hm j2 hj2).2 (by omega)).2 (by omega)
+    have := Task.Plan.leastSplitCost_le c automated upper hil
+    exact ⟨by omega, by omega, by omega⟩
 
-/-- 同じ親に、より費用の小さい健全な割り方があれば、割り方のエントロピーは正である。 -/
+/-- 同じ親に、外の巻き込みがより小さい健全な割り方があれば、外の巻き込みの超過は正である。 -/
+theorem Task.Plan.outerExcess_pos_of_lower {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
+    (hj : i.SplitRival a merged j) (hlt : j.outerReach a < i.outerReach a) : 0 < i.outerExcess a merged := by
+  have := Task.Plan.leastOuterReach_le hj
+  unfold Task.Plan.outerExcess
+  omega
+
+/-- 同じ親の、外の巻き込みが最小の健全な割り方に、中の巻き込みがより小さいものがあれば、中の巻き込みの超過は正である。 -/
+theorem Task.Plan.innerExcess_pos_of_lower {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
+    (hj : i.OuterLeast a merged j) (hlt : j.innerReach < i.innerReach) : 0 < i.innerExcess a merged := by
+  have := Task.Plan.leastInnerReach_le hj
+  unfold Task.Plan.innerExcess
+  omega
+
+/-- 同じ親の、外と中の巻き込みが最小の健全な割り方に、より費用の小さいものがあれば、割り方のエントロピーは正である。
+取り返しのつかなさが最小でない割り方は、どれだけ安くても、エントロピーを正にしない。 -/
 theorem Task.Plan.splitEntropy_pos_of_cheaper (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
-    {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan} (hj : i.SplitRival a merged j)
+    {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan} (hj : i.InnerLeast a merged j)
     (hlt : j.splitCost c automated upper a < i.splitCost c automated upper a) :
     0 < i.splitEntropy c automated upper a merged := by
   have := Task.Plan.leastSplitCost_le c automated upper hj
@@ -428,19 +619,19 @@ private theorem not_mem_waitsFor_self (r : Task.Plan) : r ∉ r.waitsFor := fun 
   simp at this
   omega
 
-/-- 先にリファクタリングを置いても、衝突する組の数は変わらない。区域 `z` のリファクタリング `r` が今の子でなく、
-どの子も `r` より先に来ず、ほかの子 `os` の区域が `z` と重ならなければ成り立つ。`r` を待つ子 `ks` は `r` の後に来るので、
-`r` と衝突しない。`os` は区域が `z` と重ならないので、`r` と衝突しない。`r` の前の子がないので、`r` を通る新しい順番は、
-今の子どうしの並行を変えない。 -/
-theorem Task.Plan.conflictCount_refactorFirst {i r : Task.Plan} {ks os : List Task.Plan} {z : Map.Zone}
-    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
-    (hk : ∀ p ∈ ks, ¬p.task.Refactoring) (hos : ∀ o ∈ os, ¬z.Overlaps o.task.zone)
+/-- 先にリファクタリングを置いた割り方の子と、元の子の対応。`r` を待たせた子と、そのままの子を組 `L` で元の子に対応させると、
+対応する子どうしの「先に来る」は一致し、どの子も `r` より先に来ない。`r` が今の子でなく、どの子も `r` より先に来ず、
+待たせる子 `ks` が変更の子であれば成り立つ。 -/
+private theorem refactorFirst_pairs {i r : Task.Plan} {ks os : List Task.Plan}
+    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hk : ∀ p ∈ ks, ¬p.task.Refactoring)
     (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) :
-    (i.refactorFirst r ks os).conflictCount = i.conflictCount := by
-  let j := i.refactorFirst r ks os
+    ∃ L : List (Task.Plan × Task.Plan), L = ks.map (fun p => (p, r.waitOn p)) ++ os.map (fun o => (o, o)) ∧
+      (i.refactorFirst r ks os).children = r :: L.map Prod.snd ∧ i.children = L.map Prod.fst ∧
+      (∀ z ∈ L, z.2.task = z.1.task) ∧ (∀ y ∈ (i.refactorFirst r ks os).children, ¬y.Precedes r) ∧
+      ∀ z ∈ L, ∀ w ∈ L, ((i.refactorFirst r ks os).Ordered z.2 w.2 ↔ i.Ordered z.1 w.1) := by
   let L := ks.map (fun p => (p, r.waitOn p)) ++ os.map (fun o => (o, o))
-  have hj : j.children = r :: L.map Prod.snd := by
-    simp [j, L, Task.Plan.refactorFirst, List.map_append, List.map_map, Function.comp_def]
+  have hj : (i.refactorFirst r ks os).children = r :: L.map Prod.snd := by
+    simp [L, Task.Plan.refactorFirst, List.map_append, List.map_map, Function.comp_def]
   have hiL : i.children = L.map Prod.fst := by
     simp [L, hi, List.map_append, List.map_map, Function.comp_def]
   have hL : ∀ z ∈ L, z.2.task = z.1.task ∧ (z.2.waitsFor = z.1.waitsFor ∨ z.2.waitsFor = r :: z.1.waitsFor) ∧
@@ -452,7 +643,7 @@ theorem Task.Plan.conflictCount_refactorFirst {i r : Task.Plan} {ks os : List Ta
     · exact ⟨rfl, .inl rfl, fun _ => rfl⟩
   have hL1 : ∀ z ∈ L, z.1 ∈ i.children := fun z hz => by
     rw [hiL]; exact List.mem_map_of_mem hz
-  have hL2 : ∀ z ∈ L, z.2 ∈ j.children := fun z hz => by
+  have hL2 : ∀ z ∈ L, z.2 ∈ (i.refactorFirst r ks os).children := fun z hz => by
     rw [hj]; exact List.mem_cons_of_mem _ (List.mem_map_of_mem hz)
   -- 対応する子どうしの「先に済んでいなければならない」は一致する
   have hpre : ∀ z ∈ L, ∀ w : Task.Plan, ∀ w' : Task.Plan, w'.task = w.task →
@@ -475,7 +666,7 @@ theorem Task.Plan.conflictCount_refactorFirst {i r : Task.Plan} {ks os : List Ta
         rcases hw with hw | hw
         · exact .inr ⟨h1, hw ▸ h2⟩
         · exact .inr ⟨h1, hw ▸ List.mem_cons_of_mem _ h2⟩
-  have hnr : ∀ y ∈ j.children, ¬y.Precedes r := by
+  have hnr : ∀ y ∈ (i.refactorFirst r ks os).children, ¬y.Precedes r := by
     intro y hy
     rw [hj] at hy
     rcases List.mem_cons.mp hy with hyr | hy
@@ -486,7 +677,7 @@ theorem Task.Plan.conflictCount_refactorFirst {i r : Task.Plan} {ks os : List Ta
       · exact not_mem_waitsFor_self r hrr
     · obtain ⟨zz, hzz, rfl⟩ := List.mem_map.mp hy
       exact fun h => hrn.2 _ (hL1 zz hzz) ((hpre zz hzz r r rfl (.inl rfl)).mp h)
-  have hord : ∀ z ∈ L, ∀ w ∈ L, (j.Ordered z.2 w.2 ↔ i.Ordered z.1 w.1) := fun z hz w hw =>
+  have hord : ∀ z ∈ L, ∀ w ∈ L, ((i.refactorFirst r ks os).Ordered z.2 w.2 ↔ i.Ordered z.1 w.1) := fun z hz w hw =>
     ordered_iff_of_pairs (fun z hz => ⟨hL1 z hz, hL2 z hz⟩)
       (fun x hx => by rw [hiL] at hx; exact List.mem_map.mp hx)
       (fun x hx => by
@@ -495,18 +686,33 @@ theorem Task.Plan.conflictCount_refactorFirst {i r : Task.Plan} {ks os : List Ta
         · exact .inr hnr
         · exact .inl (List.mem_map.mp hx))
       (fun z hz w hw => hpre z hz w.1 w.2 (hL w hw).1 (hL w hw).2.1) hz hw
+  exact ⟨L, rfl, hj, hiL, fun z hz => (hL z hz).1, hnr, hord⟩
+
+/-- 先にリファクタリングを置いても、衝突する組の数は変わらない。区域 `z` のリファクタリング `r` が今の子でなく、
+どの子も `r` より先に来ず、ほかの子 `os` の区域が `z` と重ならなければ成り立つ。`r` を待つ子 `ks` は `r` の後に来るので、
+`r` と衝突しない。`os` は区域が `z` と重ならないので、`r` と衝突しない。`r` の前の子がないので、`r` を通る新しい順番は、
+今の子どうしの並行を変えない。 -/
+theorem Task.Plan.conflictCount_refactorFirst {i r : Task.Plan} {ks os : List Task.Plan} {z : Map.Zone}
+    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
+    (hk : ∀ p ∈ ks, ¬p.task.Refactoring) (hos : ∀ o ∈ os, ¬z.Overlaps o.task.zone)
+    (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) :
+    (i.refactorFirst r ks os).conflictCount = i.conflictCount := by
+  let j := i.refactorFirst r ks os
+  obtain ⟨L, hL, hj, hiL, hLt, _, hord⟩ := refactorFirst_pairs hi hr hk hrn
   have hnone : ∀ y ∈ L.map Prod.snd, ¬j.Conflicts r y := by
     intro y hy ⟨hov, hpar⟩
-    simp only [L, List.map_append, List.map_map, Function.comp_def, List.mem_append, List.mem_map] at hy
+    simp only [hL, List.map_append, List.map_map, Function.comp_def, List.mem_append, List.mem_map] at hy
     rcases hy with ⟨p, hp, rfl⟩ | ⟨o, ho, rfl⟩
     · refine hpar.1 (.single ⟨by rw [hj]; exact List.mem_cons_self, ?_, .inr ⟨hr, List.mem_cons_self⟩⟩)
       rw [hj]
-      exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨(p, r.waitOn p), List.mem_append_left _ (List.mem_map_of_mem hp), rfl⟩)
+      exact List.mem_cons_of_mem _
+        (List.mem_map.mpr ⟨(p, r.waitOn p), by rw [hL]; exact List.mem_append_left _ (List.mem_map_of_mem hp), rfl⟩)
     · exact hos o ho (hrz ▸ hov)
   show pairCount j.Conflicts j.children = pairCount i.Conflicts i.children
   rw [hj, pairCount_cons_of_none hnone, hiL, pairCount_map, pairCount_map]
   refine pairCount_congr fun z hz w hw => ?_
-  simp only [Task.Plan.Conflicts, Task.Plan.Parallel, (hL z hz).1, (hL w hw).1, hord z hz w hw, hord w hw z hz]
+  simp only [Task.Plan.Conflicts, Task.Plan.Parallel, hLt z hz, hLt w hw]
+  exact and_congr Iff.rfl (and_congr (not_congr (hord z hz w hw)) (not_congr (hord w hw z hz)))
 
 /-- 先にリファクタリングを置いた割り方の費用。区域 `z` にエントロピー `e` がある断面で、区域 `z` に触れる、どのリファクタリングも
 待たない変更の子 `ks`（k 個）に、区域 `z` のリファクタリング `r` を待たせて先頭に足すと、割り方の費用は、
@@ -568,15 +774,17 @@ theorem Task.Plan.splitCost_refactorFirst_single (c : Developer) (automated : Li
 /-! ## 割り直し
 
 リファクタリングは、振る舞いを変えずに、読む費用を下げる。割り直しは、その Issue の木の版である。
-親の要件（根の `task`）を変えずに、子の分け方と、子が待つリファクタリングを書き換え、健全さを保ったまま、割り方の費用を大きくしない。
-先にリファクタリングを置くこと（`Task.Plan.refactorFirst`）は、その代表例である。 -/
+親の要件（根の `task`）を変えずに、子の分け方と、子が待つリファクタリングを書き換え、健全さを保ったまま、割り方を辞書式に悪くしない
+（`Task.Plan.SplitNoWorse`）。そのため、割り直しは取り返しのつかなさを増やさず、人が払う費用を下げるのは、取り返しのつかなさが同じときだけである。
+先にリファクタリングを置くこと（`Task.Plan.refactorFirst`）は、人が払う費用を下げても、中の巻き込みを増やすので、割り直しではない
+（`Task.Plan.not_resplit_refactorFirst`）。 -/
 
 /-- 割り直し。割り方 `i` を `j` に書き換えることが、親の作業を変えず（同じ親の健全な割り方、`Task.Plan.SplitRival`）、
-済んだ子を残し、割り方の費用を大きくしない。すでに取り込まれた子は取り消せないので、書き換えられるのは済んでいない子だけである。 -/
+済んだ子を残し、割り方を辞書式に悪くしない。すでに取り込まれた子は取り消せないので、書き換えられるのは済んでいない子だけである。 -/
 def Task.Plan.Resplit (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context) (a : Artifact)
     (merged : Task.Plan → Prop) (i j : Task.Plan) : Prop :=
   i.SplitRival a merged j ∧ (∀ p ∈ i.children, p.DoneAt a merged → p ∈ j.children) ∧
-    NoWorse (Task.Plan.splitCost c automated upper a) j i
+    j.SplitNoWorse c automated upper a i
 
 /-- 割り直しは、済んだ子を残す。 -/
 theorem Task.Plan.Resplit.done_mem {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
@@ -596,28 +804,58 @@ theorem Task.Plan.Resplit.requirements_eq {c : Developer} {automated : List Evid
     (h : i.Resplit c automated upper a merged j) : j.requirements = i.requirements := by
   simp [Task.Plan.requirements, h.1.1]
 
-/-- 同じ親の健全な割り方どうしは、最小の割り方の費用が等しい。比べる相手は、親の作業だけで決まるため。 -/
+/-- 割り直しは、外の巻き込みを増やさない。 -/
+theorem Task.Plan.Resplit.outerReach_le {c : Developer} {automated : List Evidence}
+    {upper : DomainModeling.Context} {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
+    (h : i.Resplit c automated upper a merged j) : j.outerReach a ≤ i.outerReach a :=
+  h.2.2.1
+
+/-- 外の巻き込みが同じなら、割り直しは、中の巻き込みを増やさない。 -/
+theorem Task.Plan.Resplit.innerReach_le {c : Developer} {automated : List Evidence}
+    {upper : DomainModeling.Context} {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
+    (h : i.Resplit c automated upper a merged j) (ho : j.outerReach a = i.outerReach a) :
+    j.innerReach ≤ i.innerReach :=
+  (h.2.2.2 ho.symm).1
+
+/-- 外と中の巻き込みが同じなら、割り直しは、人が払う費用を大きくしない。 -/
+theorem Task.Plan.Resplit.splitCost_le {c : Developer} {automated : List Evidence}
+    {upper : DomainModeling.Context} {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
+    (h : i.Resplit c automated upper a merged j) (ho : j.outerReach a = i.outerReach a)
+    (hn : j.innerReach = i.innerReach) : j.splitCost c automated upper a ≤ i.splitCost c automated upper a :=
+  ((h.2.2.2 ho.symm).2 hn.symm)
+
+/-- 同じ親の健全な割り方どうしは、最小の外の巻き込み・最小の中の巻き込み・最小の割り方の費用が等しい。比べる相手は、親の作業だけで決まるため。 -/
 theorem Task.Plan.leastSplitCost_eq_of_rival (c : Developer) (automated : List Evidence)
     (upper : DomainModeling.Context) {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
     (hj : i.SplitRival a merged j) :
-    j.leastSplitCost c automated upper a merged = i.leastSplitCost c automated upper a merged := by
+    j.leastOuterReach a merged = i.leastOuterReach a merged ∧ j.leastInnerReach a merged = i.leastInnerReach a merged ∧
+      j.leastSplitCost c automated upper a merged = i.leastSplitCost c automated upper a merged := by
   have hr : ∀ k, j.SplitRival a merged k ↔ i.SplitRival a merged k := fun k => by
     simp [Task.Plan.SplitRival, hj.1]
-  obtain ⟨ki, hki, hci⟩ := Task.Plan.leastSplitCost_attained c automated upper ⟨j, hj⟩
-  obtain ⟨kj, hkj, hcj⟩ :=
-    Task.Plan.leastSplitCost_attained c automated upper ⟨j, Task.Plan.splitRival_self hj.2⟩
-  have h1 := Task.Plan.leastSplitCost_le c automated upper ((hr ki).mpr hki)
-  have h2 := Task.Plan.leastSplitCost_le c automated upper ((hr kj).mp hkj)
-  omega
+  have hs : ∃ k, j.SplitRival a merged k := ⟨j, Task.Plan.splitRival_self hj.2⟩
+  have ho : j.leastOuterReach a merged = i.leastOuterReach a merged := leastOf_congr hr hs
+  have hro : ∀ k, j.OuterLeast a merged k ↔ i.OuterLeast a merged k := fun k => by
+    simp [Task.Plan.OuterLeast, hr k, ho]
+  have hn : j.leastInnerReach a merged = i.leastInnerReach a merged :=
+    leastOf_congr hro (Task.Plan.exists_outerLeast hs)
+  have hrn : ∀ k, j.InnerLeast a merged k ↔ i.InnerLeast a merged k := fun k => by
+    simp [Task.Plan.InnerLeast, hro k, hn]
+  exact ⟨ho, hn, leastOf_congr hrn (Task.Plan.exists_innerLeast hs)⟩
 
-/-- 割り直しで、割り方のエントロピーは増えない。最小の割り方の費用は変わらず、割り方の費用が大きくならないため。 -/
+/-- 割り直しで、外の巻き込みの超過は増えない。外の巻き込みが同じなら中の巻き込みの超過は増えず、外と中の巻き込みが同じなら
+割り方のエントロピーは増えない。最小の値は割り直しで変わらず、割り方が辞書式に悪くならないため。 -/
 theorem Task.Plan.Resplit.splitEntropy_le {c : Developer} {automated : List Evidence}
     {upper : DomainModeling.Context} {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
     (h : i.Resplit c automated upper a merged j) :
-    j.splitEntropy c automated upper a merged ≤ i.splitEntropy c automated upper a merged := by
-  have := Task.Plan.leastSplitCost_eq_of_rival c automated upper h.1
-  have h2 : j.splitCost c automated upper a ≤ i.splitCost c automated upper a := h.2.2
-  unfold Task.Plan.splitEntropy
+    j.outerExcess a merged ≤ i.outerExcess a merged ∧
+      (j.outerReach a = i.outerReach a → j.innerExcess a merged ≤ i.innerExcess a merged ∧
+        (j.innerReach = i.innerReach →
+          j.splitEntropy c automated upper a merged ≤ i.splitEntropy c automated upper a merged)) := by
+  obtain ⟨ho, hn, hc⟩ := Task.Plan.leastSplitCost_eq_of_rival c automated upper h.1
+  have h1 := h.outerReach_le
+  unfold Task.Plan.outerExcess Task.Plan.innerExcess Task.Plan.splitEntropy
+  refine ⟨by omega, fun he => ⟨by have := h.innerReach_le he; omega, fun hen => ?_⟩⟩
+  have := h.splitCost_le he hen
   omega
 
 /-- 先にリファクタリングを置いた割り方は、健全である。元の割り方が健全で、`r` がリファクタリングで今は Blocked でなく、
@@ -658,27 +896,69 @@ theorem Task.Plan.refactorFirst_healthyAt {a : Artifact} {merged : Task.Plan →
       · exact ⟨p, (hmem _).mpr (.inr (.inr hp)), hpd, hpb⟩
     · exact ⟨r, (hmem _).mpr (.inl rfl), fun hd => hm ((Task.doneAt_iff_of_refactoring hr).mp hd), hrb⟩
 
-/-- 先にリファクタリングを置くことは、割り直しである。区域 `z` に触れる、どのリファクタリングも待たない、済んでいない変更の子が
-一つ以上あれば、`r` を待たせて先頭に足しても、親の要件と健全さは保たれ、済んだ子は残り、割り方の費用は大きくならない
-（二つ以上なら真に下がる、`Task.Plan.splitCost_refactorFirst_lt`）。 -/
-theorem Task.Plan.resplit_refactorFirst (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
-    {a : Artifact} (hc : a.Correct) (hf : a.Conforms) {merged : Task.Plan → Prop} {i r : Task.Plan}
-    {ks os : List Task.Plan} {z : Map.Zone} (hi : i.children = ks ++ os) (h : i.HealthyAt a merged)
-    (hr : r.task.Refactoring) (hrz : r.task.zone = z) (hrb : ¬r.BlockedAt a merged)
-    (hk : ∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
-    (hkd : ∀ p ∈ ks, ¬p.DoneAt a merged) (h1 : ks ≠ []) (hos : ∀ o ∈ os, ¬z.Overlaps o.task.zone)
+/-- 先にリファクタリングを置いても、外の巻き込みは変わらない。リファクタリングは外を巻き込まず、待たせても子の作業は変わらないため。 -/
+theorem Task.Plan.outerReach_refactorFirst (a : Artifact) {i r : Task.Plan} {ks os : List Task.Plan}
+    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) :
+    (i.refactorFirst r ks os).outerReach a = i.outerReach a := by
+  have hks : ((ks.map r.waitOn).map (·.task.outerReach a)).sum = (ks.map (·.task.outerReach a)).sum := by
+    simp [List.map_map, Function.comp_def, Task.Plan.waitOn]
+  simp only [Task.Plan.outerReach, Task.Plan.refactorFirst, hi, List.map_cons, List.sum_cons, List.map_append,
+    List.sum_append, Task.outerReach_of_refactoring hr a, hks, Nat.zero_add]
+
+/-- 先にリファクタリングを置くと、中の巻き込みは、待たせた子の数だけ少なくとも増える。待たせた子がどれも、新しいリファクタリング `r` の
+上に積まれ、元の子どうしの順番は変わらないため。`r` が今の子でなく、どの子も `r` より先に来ず、待たせる子 `ks` が変更の子であれば成り立つ。 -/
+theorem Task.Plan.innerReach_refactorFirst {i r : Task.Plan} {ks os : List Task.Plan}
+    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hk : ∀ p ∈ ks, ¬p.task.Refactoring)
     (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) :
-    i.Resplit c automated upper a merged (i.refactorFirst r ks os) := by
-  refine ⟨⟨rfl, Task.Plan.refactorFirst_healthyAt hi h hr hrb fun p hp => (hk p hp).1⟩, ?_, ?_⟩
-  · intro p hp hd
-    rw [hi, List.mem_append] at hp
-    rcases hp with hp | hp
-    · exact absurd hd (hkd p hp)
-    · simp [Task.Plan.refactorFirst, hp]
-  have he := Task.Plan.splitCost_refactorFirst c automated upper hc hf hi hr hrz hk hos hrn
-  have : 1 * a.entropy c z ≤ ks.length * a.entropy c z :=
-    Nat.mul_le_mul_right _ (List.length_pos_iff.mpr h1)
-  show (i.refactorFirst r ks os).splitCost c automated upper a ≤ i.splitCost c automated upper a
+    i.innerReach + ks.length ≤ (i.refactorFirst r ks os).innerReach := by
+  classical
+  let j := i.refactorFirst r ks os
+  obtain ⟨L, hL, hj, hiL, _, hnr, hord⟩ := refactorFirst_pairs hi hr hk hrn
+  -- どの子も `r` より先に来ない
+  have hno : ∀ x, ¬j.Ordered x r := fun x h => by
+    cases h with
+    | single e => exact hnr _ e.1 e.2.2
+    | tail _ e => exact hnr _ e.1 e.2.2
+  -- 元の子に対応する子を待つ子の数は、元の子を待つ子の数と同じ
+  have hw : ∀ z ∈ L, j.waiterCount z.2 = i.waiterCount z.1 := fun z hz => by
+    simp only [Task.Plan.waiterCount, Task.Plan.waiters]
+    rw [hj, hiL, List.filter_cons, ite_eq_right (by simpa using hno z.2), List.filter_map, List.filter_map,
+      List.length_map, List.length_map]
+    congr 1
+    exact List.filter_congr fun w hw => by simp only [Function.comp_def, decide_eq_decide]; exact hord z hz w hw
+  have hsum : ((L.map Prod.snd).map j.waiterCount).sum = i.innerReach := by
+    rw [Task.Plan.innerReach, hiL, List.map_map, List.map_map]
+    congr 1
+    exact List.map_congr_left fun z hz => hw z hz
+  -- 待たせた子は、どれも `r` を待つ
+  have hr' : ks.length ≤ j.waiterCount r := by
+    have hsub : (ks.map r.waitOn).filter (fun q => decide (j.Ordered r q)) = ks.map r.waitOn := by
+      refine List.filter_eq_self.mpr fun q hq => ?_
+      have hqj : q ∈ j.children := by
+        simp only [j, Task.Plan.refactorFirst]
+        exact List.mem_cons_of_mem _ (List.mem_append_left _ hq)
+      obtain ⟨p, _, rfl⟩ := List.mem_map.mp hq
+      exact decide_eq_true (.single ⟨by simp [j, Task.Plan.refactorFirst], hqj, .inr ⟨hr, List.mem_cons_self⟩⟩)
+    have : ((ks.map r.waitOn).filter fun q => decide (j.Ordered r q)).length ≤
+        (j.children.filter fun q => decide (j.Ordered r q)).length :=
+      (((List.sublist_append_left (ks.map r.waitOn) os).cons r).filter _).length_le
+    rw [hsub, List.length_map] at this
+    exact this
+  show i.innerReach + ks.length ≤ (j.children.map j.waiterCount).sum
+  rw [hj, List.map_cons, List.sum_cons, hsum]
+  omega
+
+/-- 先にリファクタリングを置くことは、割り直しではない。待たせる変更の子が一つでもあれば、外の巻き込みは変わらず、中の巻き込みが増えるので、
+人が払う費用が下がっても（`Task.Plan.splitCost_refactorFirst_lt`）、辞書式には悪くなる。先にリファクタリングを置く決まり
+（`Issue.RefactoringFirst`）は逸脱の段の規則なので、中の巻き込みが増えることは、置かない理由になりうる。 -/
+theorem Task.Plan.not_resplit_refactorFirst (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    {a : Artifact} {merged : Task.Plan → Prop} {i r : Task.Plan} {ks os : List Task.Plan}
+    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hk : ∀ p ∈ ks, ¬p.task.Refactoring)
+    (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) (h1 : ks ≠ []) :
+    ¬i.Resplit c automated upper a merged (i.refactorFirst r ks os) := fun h => by
+  have hn := h.innerReach_le (Task.Plan.outerReach_refactorFirst a hi hr)
+  have := Task.Plan.innerReach_refactorFirst hi hr hk hrn
+  have := List.length_pos_iff.mpr h1
   omega
 
 /-! ## 区域が重なる子を待たせる
@@ -757,15 +1037,20 @@ open Classical in
 noncomputable def Task.Plan.replace (i q q' : Task.Plan) : Task.Plan :=
   { i with children := i.children.map fun x => if x = q then q' else x }
 
-/-- 子を置き換えることは、置き換えた子が済んでいず、置き換えた割り方が健全で、費用が大きくならなければ、割り直しである。 -/
-theorem Task.Plan.resplit_replace {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
-    {a : Artifact} {merged : Task.Plan → Prop} {i q q' : Task.Plan} (hh : (i.replace q q').HealthyAt a merged)
-    (hd : ¬q.DoneAt a merged)
-    (hle : (i.replace q q').splitCost c automated upper a ≤ i.splitCost c automated upper a) :
-    i.Resplit c automated upper a merged (i.replace q q') := by
-  refine ⟨⟨rfl, hh⟩, fun x hx hxd => ?_, hle⟩
+/-- 子を置き換えても、済んだ子は残る。置き換えた子 `q` が済んでいなければ成り立つ。 -/
+theorem Task.Plan.replace_done_mem {a : Artifact} {merged : Task.Plan → Prop} {i q q' : Task.Plan}
+    (hd : ¬q.DoneAt a merged) : ∀ x ∈ i.children, x.DoneAt a merged → x ∈ (i.replace q q').children := by
+  classical
+  intro x hx hxd
   have hne : x ≠ q := fun h => hd (h ▸ hxd)
   exact List.mem_map.mpr ⟨x, hx, ite_eq_right hne⟩
+
+/-- 子を置き換えることは、置き換えた子が済んでいず、置き換えた割り方が健全で、辞書式に悪くならなければ、割り直しである。 -/
+theorem Task.Plan.resplit_replace {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    {a : Artifact} {merged : Task.Plan → Prop} {i q q' : Task.Plan} (hh : (i.replace q q').HealthyAt a merged)
+    (hd : ¬q.DoneAt a merged) (hle : (i.replace q q').SplitNoWorse c automated upper a i) :
+    i.Resplit c automated upper a merged (i.replace q q') :=
+  ⟨⟨rfl, hh⟩, Task.Plan.replace_done_mem hd, hle⟩
 
 /-- 区域が重なる並行な二つの子の一方 `q` の前提に、もう一方 `p` が提案する要件 `r` を足して、`p` の後に来るように割り直すと、
 割り方の費用は真に下がる。子の費用は変わらない（`Task.Plan.childCost_after`）。`q` はリファクタリングでない子に限る。
@@ -869,24 +1154,55 @@ theorem PullRequest.unforeseen_of_checkedCost_ne (c : Developer) {p : PullReques
     (h : p.checkedCost c ≠ p.task.checkCost c p.ci.results p.base) : p.Unforeseen c :=
   .inl fun hr => h (PullRequest.checkedCost_of_not_rescoped c (Classical.not_not.mpr hr))
 
-/-- 割り直しを重ねても、割り直しである。親の作業と健全さは同じ相手のまま、済んだ子は残り続け、費用は大きくならないため。 -/
+/-- 割り直しを重ねても、割り直しである。親の作業と健全さは同じ相手のまま、済んだ子は残り続け、辞書式に悪くならないため。 -/
 theorem Task.Plan.Resplit.trans {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
     {a : Artifact} {merged : Task.Plan → Prop} {i j k : Task.Plan} (hij : i.Resplit c automated upper a merged j)
     (hjk : j.Resplit c automated upper a merged k) : i.Resplit c automated upper a merged k :=
-  ⟨⟨hjk.1.1.trans hij.1.1, hjk.1.2⟩, fun p hp hd => hjk.2.1 p (hij.2.1 p hp hd) hd,
-    Nat.le_trans hjk.2.2 hij.2.2⟩
+  ⟨⟨hjk.1.1.trans hij.1.1, hjk.1.2⟩, fun p hp hd => hjk.2.1 p (hij.2.1 p hp hd) hd, hjk.2.2.trans hij.2.2⟩
 
-/-- 健全な割り方には、それより費用が真に小さくなる割り直しを持たない割り直しがある。割り直しの費用のうち最小のものを選べばよい。
+/-- 健全な割り方には、どの割り直しより辞書式に悪くない割り直しがある。外の巻き込み、中の巻き込み、割り方の費用の順に、
+最小のものを選べばよい。 -/
+theorem Task.Plan.exists_resplit_best (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
+    {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : i.HealthyAt a merged) :
+    ∃ j, i.Resplit c automated upper a merged j ∧
+      ∀ k, j.Resplit c automated upper a merged k → j.SplitNoWorse c automated upper a k := by
+  have hi : i.Resplit c automated upper a merged i :=
+    ⟨Task.Plan.splitRival_self h, fun _ hp _ => hp, Task.Plan.SplitNoWorse.refl c automated upper a i⟩
+  obtain ⟨_, ⟨j1, hj1, rfl⟩, ho⟩ := exists_least
+    (P := fun n => ∃ j, i.Resplit c automated upper a merged j ∧ j.outerReach a = n) ⟨_, i, hi, rfl⟩
+  obtain ⟨_, ⟨j2, ⟨hj2, hj2o⟩, rfl⟩, hn⟩ := exists_least
+    (P := fun n => ∃ j, (i.Resplit c automated upper a merged j ∧ j.outerReach a = j1.outerReach a) ∧
+      j.innerReach = n) ⟨_, j1, ⟨hj1, rfl⟩, rfl⟩
+  obtain ⟨_, ⟨j, ⟨⟨hj, hjo⟩, hjn⟩, rfl⟩, hm⟩ := exists_least
+    (P := fun m => ∃ j, ((i.Resplit c automated upper a merged j ∧ j.outerReach a = j1.outerReach a) ∧
+      j.innerReach = j2.innerReach) ∧ j.splitCost c automated upper a = m) ⟨_, j2, ⟨⟨hj2, hj2o⟩, rfl⟩, rfl⟩
+  refine ⟨j, hj, fun k hk => ?_⟩
+  have hik := hj.trans hk
+  have h1 := hk.outerReach_le
+  have h2 := ho _ ⟨k, hik, rfl⟩
+  have hko : k.outerReach a = j1.outerReach a := by omega
+  have h3 := hk.innerReach_le (by omega)
+  have h4 := hn _ ⟨k, ⟨hik, hko⟩, rfl⟩
+  have hkn : k.innerReach = j2.innerReach := by omega
+  have h5 := hm _ ⟨k, ⟨⟨hik, hko⟩, hkn⟩, rfl⟩
+  exact ⟨by show j.outerReach a ≤ k.outerReach a; omega,
+    fun _ => ⟨by show j.innerReach ≤ k.innerReach; omega, fun _ => h5⟩⟩
+
+/-- 健全な割り方には、それより費用が真に小さくなる割り直しを持たない割り直しがある。辞書式に最小の割り直しを選べばよい。
+その割り直しをさらに割り直しても、外と中の巻き込みは同じままで、費用は小さくならないため。
 見込みが外れたときに求める割り直し（`ProjectManager.Norm.reconsidered`）が、いつも手当てで満たせることの裏づけになる。 -/
 theorem Task.Plan.exists_resplit_least (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : i.HealthyAt a merged) :
     ∃ j, i.Resplit c automated upper a merged j ∧
       ¬∃ k, j.Resplit c automated upper a merged k ∧
         k.splitCost c automated upper a < j.splitCost c automated upper a := by
-  have hi : i.Resplit c automated upper a merged i :=
-    ⟨Task.Plan.splitRival_self h, fun _ hp _ => hp, Nat.le_refl _⟩
-  obtain ⟨m, ⟨j, hj, rfl⟩, hm⟩ := exists_least
-    (P := fun n => ∃ j, i.Resplit c automated upper a merged j ∧ j.splitCost c automated upper a = n) ⟨_, i, hi, rfl⟩
-  exact ⟨j, hj, fun ⟨k, hk, hlt⟩ => Nat.lt_irrefl _ (Nat.lt_of_lt_of_le hlt (hm _ ⟨k, hj.trans hk, rfl⟩))⟩
+  obtain ⟨j, hj, hb⟩ := Task.Plan.exists_resplit_best c automated upper h
+  refine ⟨j, hj, fun ⟨k, hk, hlt⟩ => ?_⟩
+  have h1 := hb k hk
+  have ho : k.outerReach a = j.outerReach a := Nat.le_antisymm hk.outerReach_le h1.1
+  have hn : k.innerReach = j.innerReach := Nat.le_antisymm (hk.innerReach_le ho) (h1.2 ho).1
+  have := (h1.2 ho).2 hn
+  simp only [NoWorse] at this
+  omega
 
 end Knowledge.Development

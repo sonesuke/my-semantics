@@ -1,13 +1,13 @@
 ---
 type: concept
 title: 振る舞い
-description: 振る舞いは操作で、状態（因子ごとの水準の列）を引数にとり、新たな状態を返す。期待値は、意図された新たな状態である。実装全体が返す新たな状態と、引数の状態ごとに照合し、同じなら実現している。ユースケースは、振る舞いを畳み込む使い方である。
+description: 振る舞いは操作で、状態（因子ごとの水準の列）を引数にとり、新たな状態を返す。期待値は、意図された新たな状態である。実装全体が返す新たな状態と、引数の状態ごとに照合し、同じなら実現している。ユースケースは、振る舞いを畳み込む使い方である。外から見える振る舞いの変化（加える・除く・変える）は、本番に出ると戻せない。
 tags: [development, behavior, verification]
 sources:
   - resource: ./Model.lean
   - resource: ../Artifact/Model.lean
   - resource: ../Need/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 ---
 
 # 振る舞い
@@ -17,6 +17,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ## Lean で読むもの
 
 - `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`Factor.cases`・`Factor.mem_cases`・`Behavior`・`Behavior.level`
+- 外から見える振る舞いの変化（`Model.lean`）：`Behavior.Exposed`・`Behavior.Change`・`Behavior.Change.Exposed`・`Behavior.changes`・`Behavior.changes_self`
+- 外から見える変化の数で、割り方の外の巻き込みを見込むのは、[割り方](../Split/split.md)である：`Task.outerReach`
 - 観測と照合は、実装を持つ[成果物](../Artifact/artifact.md)の `Model.lean` に置く：`Implementation.observe`・`Behavior.RealizedBy`
 - 引数の状態一つずつの照合を確かめるのは、[検証](../Verification/verification.md)である：`Behavior.Matches`
 - 振る舞いを畳み込む使い方は、[ユースケース](../UseCase/use-case.md)である：`UseCase`・`Behavior.apply`
@@ -51,7 +53,23 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 振る舞いは、いくつもの抽象度にまたがる。要求と同じ高さで語られるのは、振る舞いを畳み込んだユースケースで（`Artifact.UseCasesLeveled`）、e2e で観測する。振る舞いは実装に近い高さにあり、単体で観測できる。
 
+## 外から見える振る舞いの変化
+
+振る舞いには、成果物の外の利用者から観測できるもの（外から見える）と、実装に近い高さの内部のものがある。どれが外から見えるかは、人が判定する（`Behavior.Exposed`）。
+
+外から見える振る舞いの変化は、本番に出ると、利用者の操作やデータが残るので戻せない。変化は、操作の名前で前後を対応づけて分ける（`Behavior.changes`）。
+
+| 変化 | 前 | 後 |
+| --- | --- | --- |
+| 加える（`add`） | 同じ名前の振る舞いがない | ある |
+| 除く（`remove`） | ある | 同じ名前の振る舞いがない |
+| 変える（`modify`） | ある | 同じ名前で、期待値か因子が違う |
+
+[割り方](../Split/split.md)は、この変化の数を外の巻き込みとして、人が払う費用より先に比べる。
+
 ## まだ決めていないこと
+
+- 外から見えるかを、人の判定ではなく、ユースケース（e2e で観測する高さ）に現れるかで決めるか。
 
 - 期待される振る舞いを書く言語。モデルは言語によらない形で定める。TLA+ なら、変数が因子、その値の範囲が水準、行い（action）が振る舞いに当たり、モデル検査器（TLC）が状態をすべてたどる。このリポジトリで使うかは、制約（正本は Lean で書く）とあわせて決める。
 - 操作ができる状態の前提（ガード）と、初期状態から着けない状態の扱い。今は、どの状態にも期待値を持つ。
