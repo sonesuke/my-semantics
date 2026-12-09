@@ -5,7 +5,8 @@ description: Issue の書き手で、なぜ（要求の価値）を持つ。プ�
 tags: [development, requestor, issue]
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
+  - resource: ../Split/Model.lean
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ---
 
 # Requestor
@@ -18,6 +19,7 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 
 - 流れ：`Repository.Ready`・`Repository.Flowing`・`Repository.not_ready_cases`
 - 手当てと務め：`Requestor.Remedy`・`Repository.remedy`・`Repository.remedyAll`・`Requestor.split_not_leaf`・`Requestor`・`Requestor.Keeps`・`Requestor.Responds`
+- 割り直し：`Requestor.Resplits`・`Repository.healthy_remedy_resplit`
 
 ## 開発の役割
 
@@ -39,6 +41,10 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 | Blocked で、前提を誰も提案していない | 前提の Issue を立てる（`Remedy.prerequisite`） |
 | Blocked で、前提を別の Issue が提案している | 待つ。その Issue をキックする |
 | 子を持つ | 子をキックする |
+
+## 割り直し
+
+割り方が下手な親 Issue には、割り直す（`Requestor.Resplits`）。新しい手当ては作らず、分解の手当て（`Remedy.split`）を、すでに子を持ち、済んでいない親 Issue に当てる。子を書き換えた計画は、親の要件を保ち、健全で、済んだ子を残し、[割り方](../Split/split.md)の費用を大きくしない（`Task.Plan.Resplit`）。元の構造が健全で、足す子のうち親になるものが健全なら、割り直したあとも Issue の構造は健全である（`Repository.healthy_remedy_resplit`）。
 
 ## 扱わないこと
 

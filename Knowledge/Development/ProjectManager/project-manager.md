@@ -5,7 +5,8 @@ description: リポジトリに正しい変更が入り、仕事が正しいプ�
 tags: [development, project-manager, process]
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-08T00:00:00Z" }
+  - resource: ../Split/Model.lean
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ---
 
 # プロジェクトマネージャー
@@ -17,8 +18,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-08T00:00:00Z" }
 `Model.lean` に、次の順で置いている。
 
 - リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.Step`
-- 見張る決まり：`Repository.Healthy`・`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`Repository.Retrospected`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.rehomed`・`ProjectManager.Norm.retrospected`・`ProjectManager.Norm.conforms`・`ProjectManager.Norm.ciPassed`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`ProjectManager.Norm.base`
-- プロジェクトマネージャー：`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.Watches.asks_requestor_of_unhealthy`・`ProjectManager.Watches.asks_developer_of_not_conforms`・`ProjectManager.Watches.asks_approver_of_ci_not_passed`・`ProjectManager.Watches.asks_approver_of_unsound`・`ProjectManager.Watches.asks_requestor_of_no_refactoring`
+- 見張る決まり：`Repository.Healthy`・`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`Repository.Retrospected`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.rehomed`・`ProjectManager.Norm.retrospected`・`ProjectManager.Norm.conforms`・`ProjectManager.Norm.ciPassed`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`ProjectManager.Norm.base`
+- プロジェクトマネージャー：`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.Watches.asks_requestor_of_unhealthy`・`ProjectManager.Watches.asks_developer_of_not_conforms`・`ProjectManager.Watches.asks_approver_of_ci_not_passed`・`ProjectManager.Watches.asks_approver_of_unsound`・`ProjectManager.Watches.asks_requestor_of_no_refactoring`・`ProjectManager.Watches.asks_requestor_of_cheaper_resplit`
 - ルールの導入：`ProjectManager.introduce`・`ProjectManager.introduce_norms`・`Rule.Basis.InSpec`・`ProjectManager.RuleIssue`
 
 ## 見張る決まりと受け持ち
@@ -32,6 +33,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-08T00:00:00Z" }
 | 取り込まれた PR は、どれも CI が通っていた（`PullRequest.CI.Passed`） | 承認者 |
 | 承認された PR の逸脱の理由は、どれも妥当である（`Justification.Sound`） | 承認者 |
 | エントロピー（`Artifact.entropy`）がある区域の変更の Issue は、先にリファクタリングを待つか、置かない理由を持つ | Requestor |
+| 見込みを外れた子の PR を持つ、済んでいない親 Issue には、割り方の費用が真に小さくなる割り直しがない | Requestor |
 
 - 決まりは、設計ルール（ソースが従う決まり）と区別して、リポジトリの決まりと呼ぶ。
 - 逸脱が理由を持つこと（`Admits`）は承認の前に問う。理由が妥当かは承認者がその場で判定するだけなので、プロジェクトマネージャーが取り込まれたあとにも問う。
@@ -41,6 +43,16 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-08T00:00:00Z" }
 ## リファクタリングのタイミング
 
 乱れた区域に変更を重ねると、エントロピーが積み上がり、読む費用が増え続ける。リファクタリングはエントロピーを増やさず（`PullRequest.Refactors.entropy_le`、[リファクタリング](../Refactoring/refactoring.md)）、先に入れると後の変更の既定路線の費用が下がる。そこで、エントロピーがある区域の変更の前に、リファクタリングを置く。置かない理由は、Issue の前提の節で伝える。
+
+この決まりには、[割り方](../Split/split.md)の費用の裏づけがある。区域に触れる変更の子が二つ以上なら、先にリファクタリングを置くと割り方の費用が真に下がる。一つだけなら費用は変わらないので、その子の PR で整えればよく、それが置かない理由になる。
+
+## 見込みが外れたときの割り直し
+
+[割り方](../Split/split.md)の費用は、割る時点の見込みである。やってみて初めて分かることもあり、それを逸脱として正直に出すのは健全である。大事なのは、子の PR で分かったこと（`PullRequest.Unforeseen`）を、まだ開いている兄弟の割り方に返すことである。そこで、見込みを外れた子の PR を持つ親 Issue は、今の断面で割り方を見直し、もっと安い割り直し（`Task.Plan.Resplit`）がない状態にする。
+
+比べる相手は、同じ親のどの健全な割り方でもなく、済んだ子を残す割り直しに限る。済んだ子は取り消せないので、それを捨てる割り方の費用には届かないことがあり、決まりを満たせなくなるためである。最も安い割り直しを当てれば、いつも満たせる（`Task.Plan.exists_resplit_least`）。
+
+割り方の費用を測るため、プロジェクトマネージャーは、開発者たちの物差しのほかに、自動の証拠と要求の言葉を持つ。
 
 ## ルールの導入
 
