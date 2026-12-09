@@ -170,6 +170,16 @@ theorem Repository.not_carries_offParent {s : Repository} {p : AnyPullRequest}
   rintro ⟨P, hP, c, hc, hi, hn⟩
   exact hn (h P hP c hc hi)
 
+/-- PR が応える Issue を子に持つ Issue がリポジトリになければ、その PR は、親のブランチへ入れない逸脱を運ばない。
+リポジトリは今の Issue だけを持ち、書き換えや閉じた履歴を持たないので、数えるのは、いまリポジトリにある親 Issue の子に応える PR だけである。
+割り直しで外れた子も、閉じた親 Issue の子も、ここに入る。 -/
+theorem Repository.not_carries_offParent_of_parentless {s : Repository} {p : AnyPullRequest} {c : Issue}
+    (hi : p.issue? = some c) (h : ∀ P ∈ s.issues, c ∉ P.children) : ¬s.Carries p .offParent := by
+  rintro ⟨P, hP, c', hc', hi', _⟩
+  rw [hi] at hi'
+  cases hi'
+  exact h P hP hc'
+
 /-- 理由を持つ。どのブランチの逸脱も、PR が運ばないか、その PR が理由を持つ（逸脱の段）。 -/
 def Repository.Justified (s : Repository) (p : AnyPullRequest) : Prop :=
   ∀ d, Admits (¬s.Carries p d) fun j => (d, j) ∈ p.branchDeviations

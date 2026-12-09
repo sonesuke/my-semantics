@@ -24,7 +24,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - `Model.lean`（リポジトリ）
   - 文書の内容：`Repository.issueContent_modify`・`Repository.pullRequestContent_modify`・`Repository.issueContent_execute`・`Repository.pullRequestContent_execute`
   - 決まり：`Repository.Forked`・`Repository.Based`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`
-  - ブランチの逸脱：`Repository.Carries`・`Repository.Justified`・`Repository.BranchJustified`
+  - ブランチの逸脱：`Repository.Carries`・`Repository.carries_offParent_of_unpaired`・`Repository.not_carries_offParent`・`Repository.not_carries_offParent_of_parentless`・`Repository.Justified`・`Repository.BranchJustified`
   - 承認の実行と PR の一生：`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`
   - main から求めるもの：`Repository.artifact`・`Repository.Consistent`・`Repository.Resolved`・`Repository.OpenIssue`
   - Task のマージの記録：`Repository.RefactoringMerged`
@@ -51,6 +51,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 閉じない役割のブランチを閉じる（`closesLongLived`） | 使わなくなった develop を閉じる |
 | 作業ブランチが子の PR を受ける（`intoWork`） | 作業ブランチに、さらに子の PR を入れる |
 | 親のブランチへ入れない（`offParent`） | 親のブランチを持たず、子の PR を main へ直接入れる |
+
+親のブランチへ入れない逸脱は、いまリポジトリにある親 Issue の子に応える PR だけが運ぶ。割り直しで外れた子に応える PR も、閉じた親 Issue の子に応える PR も、同じ読みで運ばない（`Repository.not_carries_offParent_of_parentless`）。外れた子は書き換えた親の子でなくなり、閉じた親はリポジトリから外れるためである。外れた子が別の開いた親の子として残れば、その親について数え続ける。
+
+閉じる前の親子の対応で数え続ける読みは取らない。リポジトリは今の Issue だけを持ち、書き換えや閉じた履歴を持たないので、その読みには、状態を履歴とは別に持たせることになる。閉じた Issue に応える PR は、逸脱として理由を求めるのではなく、片づけの対象になる。
 
 ## 承認したときに起きること
 
