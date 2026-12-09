@@ -1,9 +1,9 @@
 /-! # 振る舞いのモデル
 
-振る舞いは操作で、状態を引数にとり、新たな状態を返す。状態は、因子ごとに水準を一つずつ並べたもの（水準の列）である。
-振る舞いには、二つの側がある。期待される振る舞いは、引数の状態ごとに、返すことが意図された新たな状態（期待値）を持ち、仕様の側にある。
+振る舞いは操作で、状態と、操作が受け取る値（引数）をとり、新たな状態を返す。状態は、因子ごとに水準を一つずつ並べたもの（水準の列）である。
+振る舞いには、二つの側がある。期待される振る舞いは、状態と引数の組ごとに、返すことが意図された新たな状態（期待値）を持ち、仕様の側にある。
 観測される振る舞いは、実装全体が決め、その操作を動かしたときに返る新たな状態として現れる（`Implementation.observe`。実装を持つ成果物の側に置く）。
-二つを引数の状態ごとに照合して、同じなら、実装全体が振る舞いを実現している（`Behavior.RealizedBy`）。
+二つを状態と引数の組ごとに照合して、同じなら、実装全体が振る舞いを実現している（`Behavior.RealizedBy`）。
 返す新たな状態は、引数と同じ因子の状態なので、そのまま次の振る舞いの引数になる。
 
 振る舞いはシステムが何をするかを表し、それをどう使うかは、振る舞いを畳み込むユースケース（`UseCase`）が表す。
@@ -34,7 +34,7 @@ def Factor.Fits : List Factor → List Level → Prop
 abbrev Factor.Case (fs : List Factor) : Type :=
   {ls : List Level // Factor.Fits fs ls}
 
-/-- 組み合わせの一覧。因子ごとの水準を掛け合わせて、組み合わせ（状態）を並べる。検証が、引数の状態一つずつを確かめるのに使う。 -/
+/-- 組み合わせの一覧。因子ごとの水準を掛け合わせて、組み合わせ（状態）を並べる。状態と引数の組み合わせ（`Behavior.cases`）は、これを掛け合わせて作る。 -/
 def Factor.cases : (fs : List Factor) → List (Factor.Case fs)
   | [] => [⟨[], trivial⟩]
   | f :: fs => f.levels.attach.flatMap fun l => (Factor.cases fs).map fun c => ⟨l.1 :: c.1, l.2, c.2⟩
@@ -48,15 +48,35 @@ theorem Factor.mem_cases : ∀ (fs : List Factor) (c : Factor.Case fs), c ∈ Fa
       rw [Factor.cases, List.mem_flatMap]
       exact ⟨⟨l, hl⟩, List.mem_attach _ _, List.mem_map.mpr ⟨⟨ls, hs⟩, Factor.mem_cases fs ⟨ls, hs⟩, rfl⟩⟩
 
-/-- 期待される振る舞い。成果物が何をするか。振る舞いは操作で、状態を引数にとり、新たな状態を返す。
-期待値は、振る舞いが返すことが意図された新たな状態で、引数と同じ因子の状態である。結果を因子と別の型で持たないので、
-返した状態を、そのまま次の振る舞いの引数にできる。どの状態にも期待値があるので、どの状態でも照合できる。
+/-- 期待される振る舞い。成果物が何をするか。振る舞いは操作で、状態と、操作が受け取る値（引数）をとり、新たな状態を返す。
+期待値は、振る舞いが返すことが意図された新たな状態で、とった状態と同じ因子の状態である。結果を因子と別の型で持たないので、
+返した状態を、そのまま次の振る舞いの引数にできる。どの状態と引数の組にも期待値があるので、どの組でも照合できる。
+引数は、状態と違い、操作を当てるたびに外から渡される値（入れる ID など）で、新たな状態には残らない。引数の因子（`params`）で、
+とりうる値を水準として持つので、状態と同じく、組み合わせを掛け合わせて網羅できる。引数を操作の名前に入れて書くと、
+渡す値が変わるたびに別の振る舞いになるので、状態と分けて持つ。引数をとらない振る舞いは、引数の因子を持たない（`params = []`）。
 操作は名前で区別する（「送る」など）。同じ因子の上でも、操作が違えば別の振る舞いである。
 一つの振る舞いは複数の実装の協調で実現されるので、実装全体を相手にする（`Implementation.observe`）。 -/
 structure Behavior where
-  name : String                                          -- 操作の名前
-  factors : List Factor                                  -- 因子
-  expected : Factor.Case factors → Factor.Case factors   -- 引数の状態ごとの期待値（意図された新たな状態）
+  name : String                                                                  -- 操作の名前
+  factors : List Factor                                                          -- 因子（状態）
+  params : List Factor                                                           -- 引数の因子（操作が受け取る値）
+  expected : Factor.Case factors → Factor.Case params → Factor.Case factors      -- 状態と引数の組ごとの期待値（意図された新たな状態）
+
+/-- 振る舞いの組み合わせ。とる状態と、操作が受け取る値（引数）の組。照合と検証は、この組一つずつを確かめる。 -/
+abbrev Behavior.Case (b : Behavior) : Type :=
+  Factor.Case b.factors × Factor.Case b.params
+
+/-- 振る舞いの組み合わせの一覧。状態の組み合わせの一覧と、引数の組み合わせの一覧を掛け合わせる。 -/
+def Behavior.cases (b : Behavior) : List b.Case :=
+  (Factor.cases b.factors).flatMap fun c => (Factor.cases b.params).map fun x => (c, x)
+
+/-- どの組も、振る舞いの組み合わせの一覧にある。一覧の組をすべて確かめれば、どの状態と引数の組も確かめたことになる。 -/
+theorem Behavior.mem_cases (b : Behavior) (x : b.Case) : x ∈ b.cases :=
+  List.mem_flatMap.mpr ⟨x.1, Factor.mem_cases _ _, List.mem_map.mpr ⟨x.2, Factor.mem_cases _ _, rfl⟩⟩
+
+/-- 組に当てた期待値。組の状態に、組の引数を渡して、意図された新たな状態。 -/
+def Behavior.expect (b : Behavior) (x : b.Case) : Factor.Case b.factors :=
+  b.expected x.1 x.2
 
 /-- 振る舞いの抽象度。大きいほど抽象的。事実の抽象度（`Fact.level`）と同じ物差しで測る。 -/
 opaque Behavior.level : Behavior → Nat
@@ -74,7 +94,7 @@ opaque Behavior.Exposed : Behavior → Prop
 inductive Behavior.Change where
   | add (b : Behavior)              -- 加える（前に同じ名前の振る舞いがない）
   | remove (b : Behavior)           -- 除く（後に同じ名前の振る舞いがない）
-  | modify (old new : Behavior)     -- 変える（同じ名前の振る舞いの期待値か因子が変わる）
+  | modify (old new : Behavior)     -- 変える（同じ名前の振る舞いの期待値か因子か引数の因子が変わる）
 
 /-- 外から見える変化。変化の前か後の振る舞いが、外から見える。 -/
 def Behavior.Change.Exposed : Behavior.Change → Prop

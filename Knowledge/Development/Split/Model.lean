@@ -25,9 +25,9 @@ open Knowledge.Discipline (NoWorse)
 
 /-! ## 人が確かめる費用 -/
 
-/-- 自動の証拠が含む。自動で確かめられる証拠 `automated`（CI のテストなど）が、振る舞い `b` の操作を状態 `c` を引数にして動かし、
+/-- 自動の証拠が含む。自動で確かめられる証拠 `automated`（CI のテストなど）が、振る舞い `b` の操作に、組 `x` の状態と引数を渡して動かし、
 期待値と照合する。どの証拠が何を含むかは、人が判定する。 -/
-opaque Evidence.Covers : List Evidence → (b : Behavior) → Factor.Case b.factors → Prop
+opaque Evidence.Covers : List Evidence → (b : Behavior) → b.Case → Prop
 
 open Classical in
 /-- 仕様に加える振る舞い。変更要件を断面 `a` の仕様に当てた振る舞いのうち、`a` にないもの。 -/
@@ -41,13 +41,13 @@ open Classical in
 外から見える振る舞いの変化は本番に出ると戻せないので、人の費用より確かめを優先する。 -/
 noncomputable def Task.checkCost (c : Developer) (automated : List Evidence) (a : Artifact) (t : Task) : Nat :=
   ((t.addedBehaviors a).map fun b =>
-    (((Factor.cases b.factors).filter fun x => decide (b.Exposed ∨ ¬Evidence.Covers automated b x)).map (c.check b)).sum).sum
+    ((b.cases.filter fun x => decide (b.Exposed ∨ ¬Evidence.Covers automated b x)).map (c.check b)).sum).sum
 
 open Classical in
 /-- 外から見える振る舞いを人が確かめる費用（見込み）。仕様に加える外から見える振る舞いの、どの組み合わせも人が確かめる費用の和。
 自動の証拠によらない。 -/
 noncomputable def Task.exposedCheckCost (c : Developer) (a : Artifact) (t : Task) : Nat :=
-  (((t.addedBehaviors a).filter fun b => decide b.Exposed).map fun b => ((Factor.cases b.factors).map (c.check b)).sum).sum
+  (((t.addedBehaviors a).filter fun b => decide b.Exposed).map fun b => (b.cases.map (c.check b)).sum).sum
 
 /-- リファクタリングは、仕様に振る舞いを加えない。仕様を変えないため。 -/
 theorem Task.addedBehaviors_of_refactoring {t : Task} (h : t.Refactoring) (a : Artifact) : t.addedBehaviors a = [] := by
@@ -345,8 +345,8 @@ theorem Task.exposedCheckCost_le_checkCost (c : Developer) (automated : List Evi
   | nil => simp
   | cons b l ih =>
     by_cases he : b.Exposed
-    · have hf : (Factor.cases b.factors).filter (fun x => decide (b.Exposed ∨ ¬Evidence.Covers automated b x)) =
-          Factor.cases b.factors := List.filter_eq_self.mpr fun x _ => by simp [he]
+    · have hf : b.cases.filter (fun x => decide (b.Exposed ∨ ¬Evidence.Covers automated b x)) =
+          b.cases := List.filter_eq_self.mpr fun x _ => by simp [he]
       simp only [List.map_cons, List.sum_cons, hf]
       simp only [List.filter_cons, he, decide_true, ite_true, List.map_cons, List.sum_cons]
       omega
