@@ -24,8 +24,8 @@ def Artifact.Spec.Reader.Question.flow : Topic := ⟨"どの状態から、ど�
 /-- 状態は何でできていて、それぞれどの値をとるのか（期待される振る舞いの因子と水準） -/
 def Artifact.Spec.Reader.Question.factors : Topic := ⟨"状態は何でできていて、それぞれどの値をとるのか"⟩
 
-/-- どの操作を、どの状態で動かすと、どの状態になると期待されるのか（期待される振る舞いの引数と期待値） -/
-def Artifact.Spec.Reader.Question.expected : Topic := ⟨"どの操作を、どの状態で動かすと、どの状態になると期待されるのか"⟩
+/-- どの操作を、どの状態で、どの引数を渡して動かすと、どの状態になると期待されるのか（期待される振る舞いの、状態と引数の組と期待値） -/
+def Artifact.Spec.Reader.Question.expected : Topic := ⟨"どの操作を、どの状態で、どの引数を渡して動かすと、どの状態になると期待されるのか"⟩
 
 /-- どうなれば実現したと言えるのか（要件） -/
 def Artifact.Spec.Reader.Question.done : Topic := ⟨"どうなれば実現したと言えるのか"⟩

@@ -28,7 +28,7 @@ structure Developer where
   learned_helps : ∀ rs rs' : List Rule, rs ⊆ rs' →
     (∀ h, heading (learned rs') h ≤ heading (learned rs) h) ∧ (∀ b, body (learned rs') b ≤ body (learned rs) b)
     -- 前提：覚えたルールが増えれば、見出しと中身を読む費用は大きくならない
-  check : (b : Behavior) → Factor.Case b.factors → Nat  -- 振る舞い `b` の組み合わせ一つを、人が認知・操作して確かめる費用
+  check : (b : Behavior) → b.Case → Nat         -- 振る舞い `b` の組み合わせ（状態と引数の組）一つを、人が認知・操作して確かめる費用
   justify : Nat                                  -- 逸脱一つの理由を書いて読む費用（割る時点の見込み）
 
 /-- 宣言のブロックを読む費用。頭の中のモデル `K` で、見出しは必ず読み、見出しで止まれないときだけ中身と下のブロックも読む（`Block.cost`）。 -/

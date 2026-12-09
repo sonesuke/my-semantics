@@ -68,10 +68,10 @@ theorem Argued.justification_none_of_justifications_nil {α : Type} {P : α → 
 
 /-! ## 検証 -/
 
-/-- 照合した。実装全体 `impl` で、振る舞い `b` の操作を状態 `c` を引数にして動かし、観測した新たな状態が、期待値と同じ。
-検証が確かめるのは、引数の状態一つずつの、この一致である。 -/
-def Behavior.Matches (b : Behavior) (impl : List Implementation) (c : Factor.Case b.factors) : Prop :=
-  Implementation.observe impl b.name b.factors c = b.expected c
+/-- 照合した。実装全体 `impl` で、振る舞い `b` の操作に、組 `x` の状態と引数を渡して動かし、観測した新たな状態が、期待値と同じ。
+検証が確かめるのは、状態と引数の組一つずつの、この一致である。 -/
+def Behavior.Matches (b : Behavior) (impl : List Implementation) (x : b.Case) : Prop :=
+  Implementation.observe impl b.name b.factors b.params x.1 x.2 = b.expect x
 
 /-- ユースケースを照合した。実装全体 `impl` で、始まりの状態から列の操作を順に動かして着いた状態が、ユースケース `u` の期待値と同じ。 -/
 def UseCase.Matches (u : UseCase) (impl : List Implementation) : Prop :=
@@ -103,7 +103,7 @@ theorem Verification.mem_trusted {d : Artifact.Diff} {automated : List Evidence}
   · exact h
 
 /-- 検証。差分 `d` の変更後の振る舞いの組み合わせごとに、観測が期待値と同じであることを、確かめたか、確かめない理由を持つ（逸脱の段）。
-振る舞いは、一回当てた照合（y = f1 x）で確かめても、畳み込んだ照合（y = f1 (f2 x)）で確かめてもよい。
+振る舞いの組み合わせは、状態と引数の組である。振る舞いは、一回当てた照合（y = f1 x）で確かめても、畳み込んだ照合（y = f1 (f2 x)）で確かめてもよい。
 変更後のどのユースケースも、畳み込みの照合で確かめる。確かめない理由を持てない（条件の段）。ユースケースは要求であり、
 満たさなければシステムは出荷できない。振る舞いの一部を理由つきで確かめずにおくと、確かめた振る舞いを畳み込んだ道筋が、
 確かめていない状態を通ることがあり、振る舞いの照合からは使い方が確かめられないためでもある。
@@ -117,8 +117,8 @@ theorem Verification.mem_trusted {d : Artifact.Diff} {automated : List Evidence}
 （`Verification.trusted`）。 -/
 structure Verification (d : Artifact.Diff) (automated : List Evidence) where
   requirements : ∀ r ∈ d.after.requirements, Argued (r.ArguedFrom d.after)                -- 変更後の要件ごと（振る舞いからの論証）
-  behaviors : ∀ b ∈ d.after.behaviors, ∀ c ∈ Factor.cases b.factors,                       -- 変更後の振る舞いの組み合わせごと
-    Coverage (Verification.trusted d automated b) (b.Matches d.after.code c)               -- 使ってよい自動の証拠は振る舞いごとに決まる
+  behaviors : ∀ b ∈ d.after.behaviors, ∀ x ∈ b.cases,                                     -- 変更後の振る舞いの組み合わせ（状態と引数の組）ごと
+    Coverage (Verification.trusted d automated b) (b.Matches d.after.code x)               -- 使ってよい自動の証拠は振る舞いごとに決まる
   useCases : ∀ u ∈ d.after.useCases, Coverage.Checked automated (u.Matches d.after.code)  -- 変更後のユースケースごと（理由の欄がない）
 
 /-- 確かめない組み合わせの理由。変更後の振る舞いごとに、確かめなかった組み合わせの理由を並べる（`Coverage.justifications` と同じ並べ方）。
@@ -126,7 +126,7 @@ structure Verification (d : Artifact.Diff) (automated : List Evidence) where
 def Verification.behaviorJustifications {d : Artifact.Diff} {automated : List Evidence} (v : Verification d automated) :
     List Justification :=
   d.after.behaviors.attach.flatMap fun ⟨b, hb⟩ =>
-    (Factor.cases b.factors).attach.filterMap fun ⟨x, h⟩ => (v.behaviors b hb x h).justification
+    b.cases.attach.filterMap fun ⟨x, h⟩ => (v.behaviors b hb x h).justification
 
 /-- 確かめない部分の理由。変更後の要件（示さない理由）・振る舞いの組み合わせのそれぞれの理由を、この順に並べる。 -/
 def Verification.uncovered {d : Artifact.Diff} {automated : List Evidence} (v : Verification d automated) :
@@ -149,15 +149,15 @@ theorem Coverage.justification_none_of_justifications_nil {automated : List Evid
   exact h ⟨x, hx⟩ (List.mem_attach _ _)
 
 /-- 自動で確かめられた証拠が観測され、確かめない組み合わせがなければ、変更後の振る舞いはどれも実現されている。
-組み合わせの一覧（`Factor.cases`）に、どの組み合わせもあるため。 -/
+組み合わせの一覧（`Behavior.cases`）に、どの状態と引数の組もあるため。 -/
 theorem Verification.behaviors_realized {d : Artifact.Diff} {automated : List Evidence}
     (v : Verification d automated) (hs : ∀ e ∈ automated, e.Observed) (h : v.behaviorJustifications = []) :
     ∀ b ∈ d.after.behaviors, b.RealizedBy d.after.code := by
   intro b hb c
   simp only [Verification.behaviorJustifications, List.flatMap_eq_nil_iff] at h
-  exact (v.behaviors b hb c (Factor.mem_cases _ c)).holds_of_justification_none
+  exact (v.behaviors b hb c (Behavior.mem_cases _ c)).holds_of_justification_none
     (fun e he => hs e (Verification.mem_trusted he))
-    (Coverage.justification_none_of_justifications_nil (h ⟨b, hb⟩ (List.mem_attach _ _)) (Factor.mem_cases _ c))
+    (Coverage.justification_none_of_justifications_nil (h ⟨b, hb⟩ (List.mem_attach _ _)) (Behavior.mem_cases _ c))
 
 /-- 自動で確かめられた証拠が観測され、確かめない組み合わせも、示さない要件もなければ、変更後の要件はどれも成り立つ。
 要件は、確かめた振る舞いからの論証で成り立つ。 -/
@@ -200,8 +200,8 @@ theorem Verification.exposedAdded_realized {d : Artifact.Diff} {automated : List
     ∀ b ∈ d.after.behaviors, d.ExposedAdded b → b.RealizedBy d.after.code := by
   intro b hb he c
   simp only [Verification.behaviorJustifications, List.flatMap_eq_nil_iff] at h
-  exact (v.behaviors b hb c (Factor.mem_cases _ c)).holds_of_justification_none
+  exact (v.behaviors b hb c (Behavior.mem_cases _ c)).holds_of_justification_none
     (by simp [Verification.trusted_of_exposedAdded he])
-    (Coverage.justification_none_of_justifications_nil (h ⟨b, hb⟩ (List.mem_attach _ _)) (Factor.mem_cases _ c))
+    (Coverage.justification_none_of_justifications_nil (h ⟨b, hb⟩ (List.mem_attach _ _)) (Behavior.mem_cases _ c))
 
 end Knowledge.Development

@@ -109,67 +109,74 @@ inductive Other where
 
 /-! ## 観測される振る舞い
 
-期待される振る舞い（`Behavior`）は、引数の状態ごとに期待値（意図された新たな状態）を持ち、仕様の側にある。
-観測される振る舞いは、実装全体が決め、操作を動かしたときに返る新たな状態として現れる。二つを引数の状態ごとに照合して、
+期待される振る舞い（`Behavior`）は、状態と引数の組ごとに期待値（意図された新たな状態）を持ち、仕様の側にある。
+観測される振る舞いは、実装全体が決め、操作を動かしたときに返る新たな状態として現れる。二つを状態と引数の組ごとに照合して、
 同じなら、実装全体が振る舞いを実現している。 -/
 
-/-- 観測される振る舞い。実装全体 `impl` で、名前 `op` の操作を、因子 `fs` の状態 `c` を引数にして動かしたときに返る新たな状態。
-実装全体が、操作と引数の状態ごとに決める。中身は開かない（引数をそのまま返す値は、型が空でないことを示すためだけに置く）。 -/
-noncomputable opaque Implementation.observe : (impl : List Implementation) → (op : String) → (fs : List Factor) →
-    Factor.Case fs → Factor.Case fs :=
-  fun _ _ _ c => c
+/-- 観測される振る舞い。実装全体 `impl` で、名前 `op` の操作を、因子 `fs` の状態 `c` と、引数の因子 `ps` の引数 `x` を渡して
+動かしたときに返る新たな状態。実装全体が、操作と、状態と引数の組ごとに決める。中身は開かない（状態をそのまま返す値は、
+型が空でないことを示すためだけに置く）。 -/
+noncomputable opaque Implementation.observe : (impl : List Implementation) → (op : String) → (fs ps : List Factor) →
+    Factor.Case fs → Factor.Case ps → Factor.Case fs :=
+  fun _ _ _ _ c _ => c
 
-/-- 実装全体が振る舞いを実現する。どの状態を引数にしても、実装全体が返す新たな状態が、期待値と同じ。 -/
+/-- 実装全体が振る舞いを実現する。どの状態と引数の組を渡しても、実装全体が返す新たな状態が、期待値と同じ。 -/
 def Behavior.RealizedBy (b : Behavior) (impl : List Implementation) : Prop :=
-  ∀ c, Implementation.observe impl b.name b.factors c = b.expected c
+  ∀ x : b.Case, Implementation.observe impl b.name b.factors b.params x.1 x.2 = b.expect x
 
-/-- 実現しているなら、どの状態を引数にしても、観測は期待値と同じ。 -/
+/-- 実現しているなら、どの状態と引数の組を渡しても、観測は期待値と同じ。 -/
 theorem Behavior.RealizedBy.observe_eq {b : Behavior} {impl : List Implementation} (h : b.RealizedBy impl)
-    (c : Factor.Case b.factors) : Implementation.observe impl b.name b.factors c = b.expected c :=
-  h c
+    (x : b.Case) : Implementation.observe impl b.name b.factors b.params x.1 x.2 = b.expect x :=
+  h x
 
-/-- 観測が期待値と違う引数の状態が一つでもあれば、実装全体は振る舞いを実現していない。 -/
-theorem Behavior.not_realizedBy_of_case {b : Behavior} {impl : List Implementation} (c : Factor.Case b.factors)
-    (hc : Implementation.observe impl b.name b.factors c ≠ b.expected c) : ¬b.RealizedBy impl :=
-  fun h => hc (h c)
+/-- 観測が期待値と違う状態と引数の組が一つでもあれば、実装全体は振る舞いを実現していない。 -/
+theorem Behavior.not_realizedBy_of_case {b : Behavior} {impl : List Implementation} (x : b.Case)
+    (hc : Implementation.observe impl b.name b.factors b.params x.1 x.2 ≠ b.expect x) : ¬b.RealizedBy impl :=
+  fun h => hc (h x)
 
 /-! ## 観測される畳み込み
 
-ユースケースは、始まりの状態に振る舞いを順に当てていく使い方である。実装全体で、列の操作を順に動かして着いた状態が、
-ユースケースの期待値と同じなら、実装全体はユースケースを実現している。 -/
+ユースケースは、始まりの状態に振る舞いを、それぞれ引数を渡して順に当てていく使い方である。実装全体で、列の操作を、
+渡した引数で順に動かして着いた状態が、ユースケースの期待値と同じなら、実装全体はユースケースを実現している。 -/
 
-/-- 観測される畳み込み。実装全体 `impl` で、始まりの状態から、列の振る舞いの操作を順に動かして着いた状態。 -/
+/-- 一歩を観測する。実装全体 `impl` で、一歩の振る舞いの操作を、因子 `fs` の状態 `c` と、一歩で渡した引数で動かした新たな状態。 -/
+noncomputable def UseCase.Step.observe (st : UseCase.Step) (impl : List Implementation) {fs : List Factor}
+    (c : Factor.Case fs) : Factor.Case fs :=
+  Implementation.observe impl st.behavior.name fs st.behavior.params c st.arg
+
+/-- 観測される畳み込み。実装全体 `impl` で、始まりの状態から、列の操作を、渡した引数で順に動かして着いた状態。 -/
 noncomputable def UseCase.observe (u : UseCase) (impl : List Implementation) : Factor.Case u.factors :=
-  u.behaviors.foldl (fun s b => Implementation.observe impl b.name u.factors s) u.start
+  u.steps.foldl (fun s st => st.observe impl s) u.start
 
-/-- 実装全体がユースケースを実現する。始まりの状態から、列の操作を順に動かして着いた状態が、期待値と同じ。 -/
+/-- 実装全体がユースケースを実現する。始まりの状態から、列の操作を、渡した引数で順に動かして着いた状態が、期待値と同じ。 -/
 def UseCase.RealizedBy (u : UseCase) (impl : List Implementation) : Prop :=
   u.observe impl = u.expected
 
-/-- 実現された振る舞いを、因子の合う状態に当てると、観測は期待値を当てた結果と同じ。 -/
+/-- 実現された振る舞いを、因子の合う状態に、引数を渡して当てると、観測は期待値を当てた結果と同じ。 -/
 theorem Behavior.RealizedBy.observe_apply {b : Behavior} {impl : List Implementation} (h : b.RealizedBy impl)
-    {fs : List Factor} (hf : b.factors = fs) (c : Factor.Case fs) :
-    Implementation.observe impl b.name fs c = b.apply c := by
+    {fs : List Factor} (hf : b.factors = fs) (x : Factor.Case b.params) (c : Factor.Case fs) :
+    Implementation.observe impl b.name fs b.params c x = b.apply x c := by
   subst hf
   rw [Behavior.apply_self]
-  exact h c
+  exact h (c, x)
 
 /-- 列のどの振る舞いも実現されていれば、観測される畳み込みは、期待値の畳み込みと同じ。列の長さについての帰納法による。 -/
 theorem Behavior.foldl_observe {impl : List Implementation} {fs : List Factor} :
-    ∀ (l : List Behavior) (s : Factor.Case fs), (∀ b ∈ l, b.factors = fs ∧ b.RealizedBy impl) →
-      l.foldl (fun s b => Implementation.observe impl b.name fs s) s = l.foldl (fun s b => b.apply s) s
+    ∀ (l : List UseCase.Step) (s : Factor.Case fs), (∀ st ∈ l, st.behavior.factors = fs ∧ st.behavior.RealizedBy impl) →
+      l.foldl (fun s st => st.observe impl s) s = l.foldl (fun s st => st.apply s) s
   | [], _, _ => rfl
-  | b :: l, s, h => by
+  | st :: l, s, h => by
       simp only [List.foldl_cons]
-      rw [(h b List.mem_cons_self).2.observe_apply (h b List.mem_cons_self).1 s]
-      exact Behavior.foldl_observe l _ fun b' hb' => h b' (List.mem_cons_of_mem _ hb')
+      rw [UseCase.Step.observe, (h st List.mem_cons_self).2.observe_apply (h st List.mem_cons_self).1 st.arg s]
+      exact Behavior.foldl_observe l _ fun st' hst' => h st' (List.mem_cons_of_mem _ hst')
 
 /-- 振る舞いと噛み合うユースケースは、列のどの振る舞いも実現されていれば、実現されている。
 振る舞いを単体で確かめた結果から、ユースケースの実現を論証で導ける。 -/
 theorem UseCase.realizedBy_of_behaviors {u : UseCase} {impl : List Implementation} (hc : u.Coherent)
     (hb : ∀ b ∈ u.behaviors, b.RealizedBy impl) : u.RealizedBy impl := by
   unfold UseCase.RealizedBy UseCase.observe
-  rw [Behavior.foldl_observe u.behaviors u.start fun b h => ⟨u.fits b h, hb b h⟩]
+  rw [Behavior.foldl_observe u.steps u.start fun st h =>
+    ⟨u.fits st h, hb st.behavior (List.mem_map.mpr ⟨st, h, rfl⟩)⟩]
   exact hc
 
 /-! ## 成果物 -/
