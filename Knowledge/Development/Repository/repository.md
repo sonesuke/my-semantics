@@ -29,7 +29,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
   - 決まり：`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`
   - ブランチの逸脱：`Repository.Carries`・`Repository.carries_offParent_of_unpaired`・`Repository.not_carries_offParent`・`Repository.not_carries_offParent_of_parentless`・`Repository.Justified`・`Repository.BranchJustified`
   - 承認の実行と PR の一生：`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`
-  - main から求めるもの：`Repository.artifact`・`Repository.Consistent`・`Repository.Resolved`・`Repository.OpenIssue`
+  - main から求めるもの：`Repository.artifact`・`Repository.Consistent`
+  - main に届いたブランチと解決：`Repository.Reaches`・`Repository.branch?_main`・`Repository.reaches_main`・`Repository.reaches_of_parent`・`Repository.Resolved`・`Repository.resolved_of_main`・`Repository.resolved_of_reaches`・`Repository.resolved_of_parent`・`Repository.resolved_of_unpaired`・`Repository.reaches_congr`・`Repository.resolved_congr`・`Repository.OpenIssue`
   - Task のマージの記録：`Repository.RefactoringMerged`
   - 費用：`Repository.cost_le_default`
 - `Deploy.lean`（デプロイ）
@@ -76,6 +77,15 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | --- | --- | --- |
 | 取り込み | 中身をマージする | 上への取り込みを積む。短命のブランチなら閉じる |
 | 破棄 | 変わらない | 閉じる |
+
+## 親のブランチに入った子が解決されるまで
+
+| 出来事 | 子の Issue C | 親 Issue P |
+| --- | --- | --- |
+| C に応える PR を、P の親のブランチへ入れる | 解決されていない。ブランチがまだ main に届いていない | 解決されていない |
+| P の親の PR を main へ入れる | 解決された。ブランチが main に届いた（`Repository.Reaches`） | 解決された |
+
+P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ入る。そのときは、Q の親の PR が main へ入ったときに、C も P も解決される。解決は、main に届いたブランチの履歴から求め、届いたかは親の PR を一段ずつたどって決める。
 
 ## 取り込みとデプロイ
 
@@ -124,6 +134,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - デプロイする役割をモデルに持つか。今はデプロイする役割がなく、範囲を絞って出す決まりは開発者が受け持つ。
 - デプロイの依頼の文書。デプロイの承認者が読む部分と役割は定めたが、PR の文書にあたる、デプロイの依頼の文書とその書き手は、まだ持たない。
 - 狭い範囲で出した結果の良し悪しを、承認者がどう判断するか。
+- 承認を実行しても、解決されたものが解決されたまま残ること。履歴は積むだけなので成り立つ見込みだが、定理にしていない。
+- GitHub との食い違い。親のブランチに入った子の Issue は、親の PR が main に入れば解決されるが、GitHub は既定のブランチ以外へのマージでは Issue を閉じない（[このモデルと GitHub](../GitHub/github.md)）。子の Issue をいつ閉じるかは、まだ決めていない。
 
 ## ほかとのつながり
 

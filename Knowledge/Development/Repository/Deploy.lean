@@ -78,21 +78,11 @@ theorem Repository.approved_of_mem_deployed {s : Repository} {d : Repository.Dep
 @[simp] theorem Repository.artifact_deploy (s : Repository) (n k : Nat)
     (a : Repository.Deployment.Approval (s.deployRequest n k)) : (s.deploy n k a).artifact = s.artifact := rfl
 
-/-- デプロイしても、Issue が解決されたかは変わらない。解決は幹と親のブランチの対応から決まり、デプロイはどちらも変えないため。
+/-- デプロイしても、Issue が解決されたかは変わらない。解決は幹とブランチと親のブランチの対応から決まり（`Repository.resolved_congr`）、デプロイはどれも変えないため。
 外に出すことは、Issue に応えることではない。 -/
 theorem Repository.resolved_deploy_iff (s : Repository) (n k : Nat) (a : Repository.Deployment.Approval (s.deployRequest n k)) (i : Issue) :
-    (s.deploy n k a).Resolved i ↔ s.Resolved i := by
-  constructor
-  · intro h
-    induction h with
-    | change h => exact .change h
-    | parent hm hi ha => exact .parent hm hi ha
-    | unpaired hc hn _ ih => exact .unpaired hc hn ih
-  · intro h
-    induction h with
-    | change h => exact .change h
-    | parent hm hi ha => exact .parent hm hi ha
-    | unpaired hc hn _ ih => exact .unpaired hc hn ih
+    (s.deploy n k a).Resolved i ↔ s.Resolved i :=
+  Repository.resolved_congr (s := s.deploy n k a) (t := s) rfl rfl rfl i
 
 /-- 幹の時点を指してデプロイすれば、デプロイは幹から出すという決まりは保たれる。 -/
 theorem Repository.deployedFromMain_deploy {s : Repository} (h : s.DeployedFromMain) {n : Nat} (k : Nat)

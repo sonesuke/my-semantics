@@ -350,29 +350,92 @@ def Artifact.ResolvesAlong (a : Artifact) (i : Issue) : List Branch.Event → Pr
   | e :: es => (∃ p, e = .merge (.change p) ∧ p.1.issue = i ∧ p.1.Applicable a ∧ p.1.Delivers) ∨
       (e.apply a).ResolvesAlong i es
 
+/-- ブランチ `n` の中身が main に届いた。main 自身か、届いたブランチ `t` に、`n` を出し元とする親の PR が入った。
+入れ子の親のブランチは、親の PR を一段ずつたどって届く。届いたかは親の PR の出し元と入れ先だけで決め、
+親のブランチの対応（`Repository.ParentBranch`）も Issue の並びも見ない。親の PR の出し元が、応える親 Issue に対応するブランチであることは、
+決まり（`Repository.WellFormed`）が求める。最小のものとして定めるので、入れ子の深さによらず定まり、
+親の PR が輪になっていても、main に根を持たない鎖からは届いたことにならない。
+親の PR だけをたどるので、develop のような長命の統合ブランチから、いつもの PR で main に入れた中身は数えない。
+いつもの PR は、応えた Issue を入れ先の履歴に持つので、たどらなくても入れ先で数えられるためである。
+親の PR が入ったあとに、出し元へさらに入れた中身も、時点を比べずに数える。短命の統合ブランチは上へ取り込まれたら閉じ（`Branch.integrated`）、
+閉じたあとは何も積まない（`Branch.ClosedLast`）ので、決まりに従うリポジトリでは起きないためである。 -/
+inductive Repository.Reaches (s : Repository) : String → Prop
+  | main : s.Reaches s.main.name
+  | parent {t : String} {tb : Branch} {pp : ParentPullRequest.Approved} {r : Artifact} :
+      s.Reaches t → s.branch? t = some tb → .parent pp r ∈ tb.incomings → s.Reaches pp.1.source
+
+/-- 名前で main を引けば、main が返る。幹は、ブランチの並びの先頭にあるため。 -/
+theorem Repository.branch?_main (s : Repository) : s.branch? s.main.name = some s.main := by
+  simp [Repository.branch?, List.find?]
+
+/-- main は、main に届いている。 -/
+theorem Repository.reaches_main (s : Repository) : s.Reaches s.main.name :=
+  .main
+
+/-- 届いたブランチに入った親の PR の出し元も、main に届いている。入れ子の親のブランチは、これを繰り返して届く。 -/
+theorem Repository.reaches_of_parent {s : Repository} {t : String} {tb : Branch} {pp : ParentPullRequest.Approved}
+    {r : Artifact} (ht : s.Reaches t) (hb : s.branch? t = some tb) (hm : .parent pp r ∈ tb.incomings) :
+    s.Reaches pp.1.source :=
+  .parent ht hb hm
+
 /-- 解決された。次のどれか。
-- main の履歴の中に、その時点の成果物で Issue に応えて範囲を届けたいつもの PR のマージがある。PR は承認されてマージされ、
-  承認は範囲の変更を認めることでもあるので、範囲を変えていても解決とみなす。
-- main に、親 Issue に答える親の PR が入った。
+- main に届いたブランチ（`Repository.Reaches`）の履歴の中に、その時点の成果物で Issue に応えて範囲を届けたいつもの PR のマージがある。
+  PR は承認されてマージされ、承認は範囲の変更を認めることでもあるので、範囲を変えていても解決とみなす。
+  main の履歴だけを見ると、親のブランチに入った子の Issue は、親の PR が main に入ったあとも解決されないため、届いたブランチに広げる。
+- main に届いたブランチに、親 Issue に答える親の PR が入った。入れ子の親 Issue は、親の親のブランチに入り、そのブランチが届けば解決される。
 - 親のブランチを持たない（逸脱した）親 Issue は、子がすべて解決された。親の PR がないので、振り返りは抜ける。 -/
 inductive Repository.Resolved (s : Repository) : Issue → Prop
-  | change {i : Issue} :
-      s.main.start.ResolvesAlong i s.main.history → s.Resolved i
-  | parent {i : Issue} {pp : ParentPullRequest.Approved} {r : Artifact} :
-      .parent pp r ∈ s.main.incomings → pp.1.issue = i → (Branch.Incoming.parent pp r).Answers → s.Resolved i
+  | change {i : Issue} {n : String} {b : Branch} :
+      s.Reaches n → s.branch? n = some b → b.start.ResolvesAlong i b.history → s.Resolved i
+  | parent {i : Issue} {n : String} {b : Branch} {pp : ParentPullRequest.Approved} {r : Artifact} :
+      s.Reaches n → s.branch? n = some b →
+        .parent pp r ∈ b.incomings → pp.1.issue = i → (Branch.Incoming.parent pp r).Answers → s.Resolved i
   | unpaired {i : Issue} :
       i.children ≠ [] → (∀ n, ¬s.ParentBranch i n) → (∀ c ∈ i.children, s.Resolved c) → s.Resolved i
+
+/-- main の履歴に、Issue に応えて範囲を届けたいつもの PR のマージがあれば、その Issue は解決された。 -/
+theorem Repository.resolved_of_main {s : Repository} {i : Issue} (h : s.main.start.ResolvesAlong i s.main.history) :
+    s.Resolved i :=
+  .change .main s.branch?_main h
+
+/-- 親のブランチに入ったいつもの PR が応えた Issue は、そのブランチが（入れ子を含めて）親の PR で main に届けば、解決された。 -/
+theorem Repository.resolved_of_reaches {s : Repository} {i : Issue} {n : String} {b : Branch}
+    (hn : s.Reaches n) (hb : s.branch? n = some b) (h : b.start.ResolvesAlong i b.history) : s.Resolved i :=
+  .change hn hb h
 
 /-- 親 Issue に答える親の PR が main に入れば、その親 Issue は解決された。出し元に合う親の PR を main へ入れると、
 入れる中身は親 Issue に答えるので（`Repository.Sourced.incoming`）、この形で入る。 -/
 theorem Repository.resolved_of_parent {s : Repository} {pp : ParentPullRequest.Approved} {r : Artifact}
     (hm : .parent pp r ∈ s.main.incomings) (ha : (Branch.Incoming.parent pp r).Answers) : s.Resolved pp.1.issue :=
-  .parent hm rfl ha
+  .parent .main s.branch?_main hm rfl ha
 
 /-- 親のブランチを持たない親 Issue は、どの子も解決されれば、解決された。 -/
 theorem Repository.resolved_of_unpaired {s : Repository} {i : Issue} (hc : i.children ≠ [])
     (hn : ∀ n, ¬s.ParentBranch i n) (h : ∀ c ∈ i.children, s.Resolved c) : s.Resolved i :=
   .unpaired hc hn h
+
+/-- main に届いたかは、幹とブランチだけで決まる。 -/
+theorem Repository.reaches_congr {s t : Repository} (hm : s.main = t.main) (hb : s.branches = t.branches) {n : String}
+    (h : s.Reaches n) : t.Reaches n := by
+  have hq : ∀ n, s.branch? n = t.branch? n := by simp [Repository.branch?, hm, hb]
+  induction h with
+  | main => rw [hm]; exact .main
+  | parent _ htb hm' ih => exact .parent ih (hq _ ▸ htb) hm'
+
+/-- 解決されたかは、幹と、ブランチと、親 Issue と親のブランチの対応だけで決まる。Issue の並びも、PR も、承認の記録も、
+文書の内容も、デプロイの記録も見ない。そのため、これらだけを変えても、解決されたかは変わらない。 -/
+theorem Repository.resolved_congr {s t : Repository} (hm : s.main = t.main) (hb : s.branches = t.branches)
+    (hp : s.parentBranches = t.parentBranches) (i : Issue) : s.Resolved i ↔ t.Resolved i := by
+  have key : ∀ {s t : Repository}, s.main = t.main → s.branches = t.branches → s.parentBranches = t.parentBranches →
+      ∀ {i}, s.Resolved i → t.Resolved i := by
+    intro s t hm hb hp i h
+    have hq : ∀ n, s.branch? n = t.branch? n := by simp [Repository.branch?, hm, hb]
+    induction h with
+    | change hn hbr h => exact .change (Repository.reaches_congr hm hb hn) (hq _ ▸ hbr) h
+    | parent hn hbr hm' hi ha => exact .parent (Repository.reaches_congr hm hb hn) (hq _ ▸ hbr) hm' hi ha
+    | unpaired hc hn _ ih =>
+      exact .unpaired hc (fun n h => hn n (by simpa [Repository.ParentBranch, hp] using h)) ih
+  exact ⟨key hm hb hp, key hm.symm hb.symm hp.symm⟩
 
 /-- 開いている Issue。リポジトリにあり、まだ解決されていない（`Repository.Resolved` でない）。 -/
 def Repository.OpenIssue (s : Repository) (i : Issue) : Prop :=
