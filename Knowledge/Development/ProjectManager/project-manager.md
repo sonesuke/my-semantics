@@ -24,6 +24,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
   - 設計ルールに適合し続けている（開発者）：`ProjectManager.Norm.conforms`・`ProjectManager.Watches.asks_developer_of_not_conforms`
   - Issue の構造が健全（Requestor）：`Repository.Healthy`・`ProjectManager.Norm.healthy`・`ProjectManager.Watches.asks_requestor_of_unhealthy`
   - leaf の Issue の本文が Issue を表す（Requestor）：`ProjectManager.Norm.issueDescribes`・`ProjectManager.Watches.asks_requestor_of_no_zone`
+  - 区域が重なる開いた Issue は、どちらかがもう一方を待つ（Requestor）：`Issue.Descends`・`Repository.IsRoot`・`Repository.Root`・`Repository.RootPrecedes`・`Repository.RootOrdered`・`Repository.WaitsFor`・`Repository.OverlapOrdered`・`ProjectManager.Norm.overlapOrdered`・`ProjectManager.Watches.asks_requestor_of_overlap`
   - いつもの PR の文書が PR を表す（承認者）：`ProjectManager.Norm.pullRequestDescribes`・`ProjectManager.Watches.asks_approver_of_no_estimate`
   - 見込みが外れたら割り方を見直している（Requestor）：`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`ProjectManager.Watches.asks_requestor_of_cheaper_resplit`
   - 先にリファクタリングを置いている（Requestor）：`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`ProjectManager.Watches.asks_requestor_of_no_refactoring`
@@ -58,10 +59,31 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 割り方の費用を測るため、プロジェクトマネージャーは、開発者たちの物差しのほかに、自動の証拠と要求の言葉を持つ。
 
+## 区域が重なる Issue
+
+並行で進めた仕事は、区域が重なるとぶつかる。区域が分かれていた組だけがぶつからなかった。そこで、区域が重なる開いた leaf の Issue の組は、どちらかがもう一方を待つ（`Repository.OverlapOrdered`）。待たせるのは Issue の構造の書き換えなので、[Requestor](../Requestor/requestor.md) が受け持つ。
+
+待つ相手は、`main` に入る単位で読む（`Repository.WaitsFor`）。
+
+| 組 | 待つ相手 | 理由 |
+| --- | --- | --- |
+| 同じ親の子 | 相手の leaf | 同じ親のブランチに入る |
+| 同じ木で、親が違う | 共通の親の子のうち、それぞれを含むもの | その子どうしが、共通の親のブランチに入る |
+| 木が違う | 根どうし | 二つの木は、根の親の PR で `main` に入ってぶつかる |
+
+木が違う組では、leaf が相手の根を待つのでなく、根が相手の根を待つ。木の外の Task を待つ子は、前提が閉じていない（`Task.Plan.PrerequisitesClosed`）ので、その子のほかに進められる子がなくなると、親の健全さを崩すためである。根どうしで待つと、`main` に入る順番が決まり、衝突を解くのは後から入る根の親の PR（衝突の解消の節）に決まる。どちらの親の PR も「衝突の解消：なし」で出て、後から気づく取り違えは、これでなくなる。ただし、親の違う leaf の作業が並行で進むこと自体は防がない。衝突を防ぐのではなく、解く場所と順番を決める。
+
+一つの親の中では、[割り方](../Split/split.md)の費用の裏づけがある。区域が重なる並行な子を順番に並べると、衝突の費用が減り、割り方の費用は真に下がる。
+
 ## ルールの導入
 
 - 見張る決まりが足りないと分かれば（同じ破れがくり返されるなど）、プロジェクトマネージャーが決まりを足す。足しても、それまでの決まりは見張り続ける。
 - 断面に設計ルールが足りないと分かれば、その変更を明示的に求める Issue を書く。設計ルールは、明確な要請があるときだけ変える（`PullRequest.RulesRequested`、[PR](../PullRequest/pull-request.md)）ので、導入もその道を通る。導入する設計ルールは、要件か制約を出どころに持つ。
+
+## まだ決めていないこと
+
+- 親の違う組で、衝突そのものを防ぐこと。leaf が相手の根を待てば防げるが、木の外を待つ子を許すように、計画の健全さを広げる必要がある。
+- 根どうしの順番に循環がないこと（`Repository.RootsAcyclic`）を、見張る決まりにするか。今は、待たせる手当てが循環を生まないことだけを示している。
 
 ## 扱わないこと
 

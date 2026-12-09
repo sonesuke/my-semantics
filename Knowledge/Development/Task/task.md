@@ -19,7 +19,7 @@ generated: { by: "openai/codex", at: "2026-12-06T00:00:00Z" }
 - 作業の単位と計画：`Task`・`Task.Kind`・`Task.Plan`・`Task.changeRequest`・`Task.Refactoring`・`Issue.taskPlan`
 - 作業の形と順番：`Task.Bundled`・`Task.GoodForm`・`Task.FormJustified`・`Task.formJustified_of_goodForm`・`Task.Precedes`・`Task.Plan.Precedes`
 - 状態：`Task.BlockedAt`・`Task.DoneAt`・`Task.doneAt_iff_of_refactoring`・`Task.Plan.BlockedAt`・`Task.Plan.blockedAt_of_precedes`・`Task.Plan.blockedAt_of_waitsFor`
-- 計画の健全さ：`Task.Plan.Covered`・`Task.Plan.StartableAt`・`Task.Plan.Acyclic`・`Task.Plan.PrerequisitesClosed`・`Task.Plan.ProgressingAt`・`Task.Plan.progressingAt_of_acyclic`・`Task.Plan.HealthyAt`・`Task.Plan.HealthyAt.exists_startable`
+- 計画の健全さ：`Task.Plan.Covered`・`Task.Plan.StartableAt`・`Task.Plan.Acyclic`・`Task.Plan.PrerequisitesClosed`・`Task.Plan.ProgressingAt`・`Task.Plan.progressingAt_of_acyclic`・`Task.Plan.wellFounded_of_waits_added`・`Task.Plan.HealthyAt`・`Task.Plan.HealthyAt.exists_startable`
 
 ## 断面の語と作業の語
 

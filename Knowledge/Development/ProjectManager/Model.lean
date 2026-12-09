@@ -86,6 +86,55 @@ def ProjectManager.Norm.healthy : ProjectManager.Norm :=
 def ProjectManager.Norm.issueDescribes : ProjectManager.Norm :=
   ⟨fun s => ∀ i, s.OpenIssue i → i.Leaf → Issue.Leaf.Describes i (s.issueContent i), .requestor⟩
 
+/-- 子孫。`k` は `j` の子か、`j` の子孫の子である。関数で木をたどらず、述語の最小のものとして定めるので、止まることを示す必要がない。
+計画（`Task.Plan`）は有限の木で、子は親より構造的に小さいので、子孫は有限で、Issue は自分の子孫にならない。 -/
+inductive Issue.Descends : Issue → Issue → Prop
+  | child {k j : Issue} : k ∈ j.children → Issue.Descends k j                          -- 子
+  | trans {k m j : Issue} : k ∈ m.children → Issue.Descends m j → Issue.Descends k j  -- 子孫の子
+
+/-- 根。リポジトリの Issue で、リポジトリのどの Issue の子でもない。根の親 Issue の親のブランチは、`main` へ直に入る。 -/
+def Repository.IsRoot (s : Repository) (R : Issue) : Prop :=
+  R ∈ s.issues ∧ ∀ P ∈ s.issues, R ∉ P.children
+
+/-- `R` は `i` の木の根。`i` は根 `R` そのものか、その子孫。子が共有されれば、根は一つとは限らない。 -/
+def Repository.Root (s : Repository) (i R : Issue) : Prop :=
+  s.IsRoot R ∧ (i = R ∨ i.Descends R)
+
+/-- 根どうしの、先に済んでいなければならない順番（`Task.Plan.Precedes`）。 -/
+def Repository.RootPrecedes (s : Repository) (a b : Issue) : Prop :=
+  s.IsRoot a ∧ s.IsRoot b ∧ a.taskPlan.Precedes b.taskPlan
+
+/-- 根 `a` が、根 `b` より先に来る。根どうしの順番をたどれる。 -/
+def Repository.RootOrdered (s : Repository) (a b : Issue) : Prop :=
+  Relation.TransGen s.RootPrecedes a b
+
+/-- `i` は `j` を待つ。待つ相手は、`main` に入る単位で読む。
+- 同じ親の中：リポジトリの親 Issue `P` の子 `u`・`v` があり、`i` は `u` の木に、`j` は `v` の木にあり、`P` の中で `v` が `u` より先に来る
+  （`Task.Plan.Ordered`）。`u`・`v` は同じ親のブランチに入るため。同じ親の子どうしなら、`u = i`・`v = j` である。
+- 根どうし：`i` の木の根 `u` と `j` の木の根 `v` があり、`v` が `u` より先に来る（`Repository.RootOrdered`）。
+  親の違う leaf は、それぞれの親のブランチに入り、二つの木は根の親の PR で `main` に入ってぶつかるため。
+  leaf が相手の根を待つとは読まない。木の外の Task を待つ子は、前提が閉じていない（`Task.Plan.PrerequisitesClosed`）ので、
+  親の健全さ（`Repository.Healthy`）を崩しうるため。根どうしで待つと、`main` に入る順番と、衝突を解く側（後から入る根の親の PR）が決まる。
+  ただし、親の違う leaf の作業が並行で進むことは防がない。
+直に待つかでなく、順番をたどって読む。`j` → `m` → `i` と並ぶ組は、`i` が `j` の後に来るので、並行しない。 -/
+def Repository.WaitsFor (s : Repository) (i j : Issue) : Prop :=
+  (∃ P ∈ s.issues, ∃ u ∈ P.children, ∃ v ∈ P.children, (i = u ∨ i.Descends u) ∧ (j = v ∨ j.Descends v) ∧
+      P.taskPlan.Ordered v.taskPlan u.taskPlan) ∨
+    ∃ u v, s.Root i u ∧ s.Root j v ∧ s.RootOrdered v u
+
+/-- 区域が重なる開いた Issue は、どちらかがもう一方を待つ。開いている leaf の Issue の組で、区域が重なり（`Map.Zone.Overlaps`）、
+どちらももう一方を待たない（`Repository.WaitsFor`）ものがない。並行して進めると、同じファイルを書き換えて衝突しうるため。
+一つの親の中での費用の裏づけは、割り方の費用にある。衝突していた子の組を順番に並べると、割り方の費用が真に下がる
+（`Task.Plan.splitCost_replace_after_lt`・`Task.Plan.splitCost_replace_waitOn_lt`）。
+区域の外に触れて起きる衝突（`PullRequest.OutOfZone`）は問わない。それは承認者が見る。 -/
+def Repository.OverlapOrdered (s : Repository) : Prop :=
+  ∀ i j, s.OpenIssue i → s.OpenIssue j → i.Leaf → j.Leaf → i ≠ j → i.zone.Overlaps j.zone →
+    s.WaitsFor i j ∨ s.WaitsFor j i
+
+/-- 区域が重なる開いた Issue は、どちらかがもう一方を待つ（Requestor が受け持つ。順番は Issue の構造で、待たせるのは Requestor の手当て）。 -/
+def ProjectManager.Norm.overlapOrdered : ProjectManager.Norm :=
+  ⟨Repository.OverlapOrdered, .requestor⟩
+
 /-- 承認されたいつもの PR の文書の内容は、どれもその PR を表す（承認者が受け持つ）。見積もりなど、承認者が読む部分を述べずに
 取り込まれないようにする。CI が通っていたと同じく、取り込みを事前に止めるのは承認者の仕事なので、承認者が受け持つ。
 親の PR・破棄の PR の文書は問わない。 -/
@@ -170,6 +219,7 @@ def ProjectManager.Norm.base (c : Developer) (automated : List Evidence) (upper 
     .conforms,
     .healthy,
     .issueDescribes,
+    .overlapOrdered,
     .pullRequestDescribes c,
     .reconsidered c automated upper,
     .refactoringFirst c,
@@ -221,6 +271,14 @@ theorem ProjectManager.Watches.asks_requestor_of_no_zone {pm : ProjectManager} {
     pm.asked s .requestor :=
   h ProjectManager.Norm.issueDescribes (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => hn (hall i ho hl).zone_mem
+
+/-- 見張っていれば、区域が重なり、どちらももう一方を待たない開いた leaf の Issue の組があるとき、Requestor に手当てを求めている。 -/
+theorem ProjectManager.Watches.asks_requestor_of_overlap {pm : ProjectManager} {s : Repository}
+    (h : pm.Watches s) {i j : Issue} (hi : s.OpenIssue i) (hj : s.OpenIssue j) (hli : i.Leaf) (hlj : j.Leaf)
+    (hne : i ≠ j) (ho : i.zone.Overlaps j.zone) (hn : ¬s.WaitsFor i j) (hn' : ¬s.WaitsFor j i) :
+    pm.asked s .requestor :=
+  h ProjectManager.Norm.overlapOrdered (pm.base _ (by simp [ProjectManager.Norm.base]))
+    fun hall => (hall i j hi hj hli hlj hne ho).elim hn hn'
 
 /-- 見張っていれば、承認されたいつもの PR の文書が見積もりを述べないとき、承認者に手当てを求めている。
 見積もりは、承認者が読む部分（`PullRequest.Approver.parts`）にいつもあるため。 -/
