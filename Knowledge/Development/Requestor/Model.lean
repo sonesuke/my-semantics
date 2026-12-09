@@ -134,20 +134,10 @@ def Requestor.Resplits (c : Developer) (automated : List Evidence) (upper : Doma
     i.taskPlan.Resplit c automated upper s.artifact (fun p => s.RefactoringMerged ⟨p⟩)
       { i.taskPlan with children := cs.map Issue.taskPlan }
 
-/-- Issue だけを変えても、解決されたかは変わらない。解決は、main の履歴と親のブランチの対応から求め、Issue の並びによらないため。 -/
+/-- Issue だけを変えても、解決されたかは変わらない。解決は、main に届いたブランチの履歴と親のブランチの対応から求め、Issue の並びによらないため（`Repository.resolved_congr`）。 -/
 theorem Repository.resolved_with_issues (s : Repository) (is : List Issue) (k : Issue) :
-    ({ s with issues := is } : Repository).Resolved k ↔ s.Resolved k := by
-  constructor
-  · intro h
-    induction h with
-    | change h => exact .change h
-    | parent hm hi ha => exact .parent hm hi ha
-    | unpaired hc hn _ ih => exact .unpaired hc hn ih
-  · intro h
-    induction h with
-    | change h => exact .change h
-    | parent hm hi ha => exact .parent hm hi ha
-    | unpaired hc hn _ ih => exact .unpaired hc hn ih
+    ({ s with issues := is } : Repository).Resolved k ↔ s.Resolved k :=
+  Repository.resolved_congr (s := { s with issues := is }) (t := s) rfl rfl rfl k
 
 /-- 閉じる前の割り直しは、Issue の並びだけを変える。子を足し、`i` を書き換える。 -/
 theorem Repository.splitUnclosed_eq (s : Repository) (i : Issue) (cs : List Issue) :
