@@ -145,7 +145,7 @@ theorem Artifact.minimalSource_whole_iff (c : Developer) (o a : Artifact) :
 ルールを覚える費用は変わらないので、差はソースを読む費用の差になる。 -/
 
 /-- 自然数の性質を満たすものがあれば、その中に最小のものがある。 -/
-private theorem exists_least {P : Nat → Prop} (h : ∃ n, P n) : ∃ m, P m ∧ ∀ k, P k → m ≤ k := by
+theorem exists_least {P : Nat → Prop} (h : ∃ n, P n) : ∃ m, P m ∧ ∀ k, P k → m ≤ k := by
   obtain ⟨n, hn⟩ := h
   induction n using Nat.strongRecOn with
   | _ n ih =>
