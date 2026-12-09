@@ -20,11 +20,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 
 `Model.lean` に、次の順で置いている。費用の物差し（人が組み合わせ一つを確かめる費用と、理由一つを書いて読む費用）は、[開発者](../Developer/developer.md)の `Developer` の欄にある。
 
-- 人が確かめる費用：`Evidence.Covers`・`Task.addedBehaviors`・`Task.checkCost`・`Task.checkCost_eq_zero_of_covers`・`Task.addedBehaviors_of_refactoring`・`Task.checkCost_of_refactoring`
+- 人が確かめる費用：`Evidence.Covers`・`Task.addedBehaviors`・`Task.checkCost`・`Task.exposedCheckCost`・`Task.addedBehaviors_of_refactoring`・`Task.checkCost_of_refactoring`
 - 逸脱の費用：`Task.ForcedOutOfZone`・`Task.not_forcedOutOfZone_of_refactoring`・`Task.Plan.OverrunExpected`・`Task.Plan.not_overrunExpected_of_waits`・`Task.OffForm`・`Task.Plan.overrunCost`・`Task.Plan.deviationCost`・`Task.Plan.justify_le_deviationCost_of_offForm`・`Task.Plan.overrunCost_of_not_waits`・`Task.Plan.overrunCost_of_waits`・`Task.Plan.deviationCost_of_refactoring`
 - 衝突の費用：`Task.Plan.Ordered`・`Task.Plan.Parallel`・`Task.Plan.Conflicts`・`Task.Plan.Conflicts.symm`・`Task.Plan.conflictCount`・`Task.Plan.conflictCost`・`Task.Plan.Ordered.map`
 - 割り方の費用：`Task.Plan.refactoringCost`・`Task.Plan.childCost`・`Task.Plan.splitCost`・`Task.Plan.childCost_le_splitCost`・`Task.Plan.childCost_of_refactoring`
-- 取り返しのつかなさ：`Task.exposedChanges`・`Task.outerReach`・`Task.exposedChanges_of_refactoring`・`Task.outerReach_of_refactoring`・`Task.Plan.outerReach`・`Task.Plan.waiters`・`Task.Plan.waiterCount`・`Task.Plan.innerReach`・`Task.Plan.SplitNoWorse`・`Task.Plan.SplitNoWorse.refl`・`Task.Plan.SplitNoWorse.trans`・`Task.Plan.not_splitNoWorse_of_outerReach_lt`・`Task.Plan.not_splitNoWorse_of_innerReach_lt`・`Task.Plan.splitNoWorse_iff_of_eq`。外から見える振る舞いと、その変化は[振る舞い](../Behavior/behavior.md)の `Behavior.Exposed`・`Behavior.Change`・`Behavior.changes`
+- 取り返しのつかなさ：`Task.exposedChanges`・`Task.outerReach`・`Task.exposedChanges_of_refactoring`・`Task.outerReach_of_refactoring`・`Task.outerReach_pos_of_exposed`・`Task.checkCost_eq_zero_of_covers`・`Task.exposedCheckCost_le_checkCost`・`Task.Plan.outerReach`・`Task.Plan.waiters`・`Task.Plan.waiterCount`・`Task.Plan.innerReach`・`Task.Plan.SplitNoWorse`・`Task.Plan.SplitNoWorse.refl`・`Task.Plan.SplitNoWorse.trans`・`Task.Plan.not_splitNoWorse_of_outerReach_lt`・`Task.Plan.not_splitNoWorse_of_innerReach_lt`・`Task.Plan.splitNoWorse_iff_of_eq`。外から見える振る舞いと、その変化は[振る舞い](../Behavior/behavior.md)の `Behavior.Exposed`・`Behavior.Change`・`Behavior.changes`
 - 割り方のうまさ：`Task.Plan.SplitRival`・`Task.Plan.leastOuterReach`・`Task.Plan.OuterLeast`・`Task.Plan.leastInnerReach`・`Task.Plan.InnerLeast`・`Task.Plan.leastSplitCost`・`Task.Plan.outerExcess`・`Task.Plan.innerExcess`・`Task.Plan.splitEntropy`・`Task.Plan.leastOuterReach_le`・`Task.Plan.leastInnerReach_le`・`Task.Plan.leastSplitCost_le`・`Task.Plan.exists_outerLeast`・`Task.Plan.exists_innerLeast`・`Task.Plan.leastSplitCost_attained`・`Task.Plan.splitRival_self`・`Task.Plan.splitEntropy_eq_zero_iff`・`Task.Plan.outerExcess_pos_of_lower`・`Task.Plan.innerExcess_pos_of_lower`・`Task.Plan.splitEntropy_pos_of_cheaper`
 - リファクタリングを先に置く費用：`Task.Plan.waitOn`・`Task.Plan.refactorFirst`・`Task.Plan.childCost_waitOn`・`Task.Plan.conflictCount_refactorFirst`・`Task.Plan.splitCost_refactorFirst`・`Task.Plan.splitCost_refactorFirst_lt`・`Task.Plan.splitCost_refactorFirst_single`
 - 割り直し：`Task.Plan.Resplit`・`Task.Plan.Resplit.done_mem`・`Task.Plan.Resplit.healthyAt`・`Task.Plan.Resplit.requirements_eq`・`Task.Plan.Resplit.outerReach_le`・`Task.Plan.Resplit.innerReach_le`・`Task.Plan.Resplit.splitCost_le`・`Task.Plan.leastSplitCost_eq_of_rival`・`Task.Plan.Resplit.splitEntropy_le`・`Task.Plan.refactorFirst_healthyAt`・`Task.Plan.outerReach_refactorFirst`・`Task.Plan.innerReach_refactorFirst`・`Task.Plan.not_resplit_refactorFirst`・`Task.Plan.Resplit.trans`・`Task.Plan.exists_resplit_best`・`Task.Plan.exists_resplit_least`
@@ -62,6 +62,17 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 割り方は、外の巻き込み、中の巻き込み、人が払う費用の順に比べる（`Task.Plan.SplitNoWorse`）。重みをつけて足すと、人が払う費用を下げれば取り返しのつかなさが増える埋め合わせになってしまう。辞書式では、前の段が大きい割り方は、後の段でどれだけ小さくても、悪くないとは言えない（`Task.Plan.not_splitNoWorse_of_outerReach_lt`・`Task.Plan.not_splitNoWorse_of_innerReach_lt`）。段ごとの比べ方は、程度の規則（`NoWorse`、[規則の強さ](../../Discipline/discipline.md)）を前の段が同じときだけ次へ進むように重ねたものである。
 
 子はどれもマージされれば外に出うるので、外の巻き込みは子ごとに数えて足す。層で割って、途中の子が外に出した振る舞いを後の子が変え直すと、そのぶん外の巻き込みが大きくなる。
+
+## 外から見える振る舞いは人が確かめる
+
+取り返しのつかなさを先に比べるのは、割り方どうしを比べるときだけではない。子ごとの人が確かめる費用（`Task.checkCost`）でも、外から見える振る舞いは、自動の証拠が含んでいても、人が実動作で確かめる分として数える。自動の証拠は、期待値をどう書いたかまでしか確かめないため（[検証](../Verification/verification.md)の「外から見える振る舞いは自動の証拠に任せない」）。
+
+| 加える振る舞い | 自動の証拠が含む組み合わせ | 自動の証拠が含まない組み合わせ |
+| --- | --- | --- |
+| 外から見える | 数える | 数える |
+| 外から見えない | 数えない | 数える |
+
+そのため、自動の証拠をどれだけ足しても、人が確かめる費用は、外から見える加える振る舞いのすべての組み合わせを確かめる費用（`Task.exposedCheckCost`）より下がらない（`Task.exposedCheckCost_le_checkCost`）。自動の証拠だけで人が確かめる費用を 0 にできるのは、外を巻き込まない子に限る（`Task.checkCost_eq_zero_of_covers`）。加える振る舞いが外から見えれば、その子は外を巻き込むため（`Task.outerReach_pos_of_exposed`）。
 
 ## 例：レイヤーで割るか、操作の単位で割るか
 
@@ -117,7 +128,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 
 そのうえで、割り方を辞書式に悪くしない。割り直しは、外の巻き込みを増やさず（`Task.Plan.Resplit.outerReach_le`）、外の巻き込みが同じなら中の巻き込みを増やさず（`Task.Plan.Resplit.innerReach_le`）、取り返しのつかなさが同じときにだけ、人が払う費用を下げる（`Task.Plan.Resplit.splitCost_le`）。比べる相手（同じ親の健全な割り方）は親の作業だけで決まるので、段ごとの最小は割り直しで変わらず、段ごとの超過は増えない（`Task.Plan.Resplit.splitEntropy_le`）。リポジトリでは、[Requestor](../Requestor/requestor.md) が分解の手当てを済んでいない親に当てて割り直す。新しい子に残らなかった元の子とその子孫は、ほかの開いた親の子でなければ、その手当ての中で閉じる。
 
-先頭にリファクタリングを足すこと（`Task.Plan.refactorFirst`）は、健全な割り方を健全に保つ（`Task.Plan.refactorFirst_healthyAt`）が、中の巻き込みを増やすので、割り直しではない（`Task.Plan.not_resplit_refactorFirst`）。健全さには、足すリファクタリングが今は Blocked でないこと、つまり先頭のリファクタリングの前提が閉じていることを前提に置く。先頭のリファクタリングが進められなければ、それを待つ子も進められず、書き換えた計画が止まるため。
+先頭にリファクタリングを足すこと（`Task.Plan.refactorFirst`）は、健全な割り方を健全に保つ（`Task.Plan.refactorFirst_healthyAt`）が、中の巻き込みを増やすので、割り直しではない（`Task.Plan.not_resplit_refactorFirst`）。健全さには、足すリファクタリングが今は Blocked でないこと、つまり先頭のリファクタリングの前提が閉じていることを前提に置く。先頭のリファクタリングが進められなければ、それを待つ子も進められず、書き換えた計画が止まるため。待たせる子は、済んでいない変更の子に限る。済んだ子を待たせると、済んだ子を書き換えることになるため。
 
 辞書式に最小の割り直しを選べば、それより辞書式に良い割り直しはない（`Task.Plan.exists_resplit_best`）。そのため、費用が真に小さい割り直しもない（`Task.Plan.exists_resplit_least`）。
 
