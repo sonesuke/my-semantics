@@ -125,6 +125,8 @@ def ProjectManager.Norm.base (c : Developer) : List ProjectManager.Norm :=
 /-- プロジェクトマネージャー。見張る決まりの集まりを持ち、破れた決まりの受け持ちに手当てを求める。 -/
 structure ProjectManager where
   developer : Developer                                         -- 費用・逸脱・エントロピーを測る、開発者たちの物差し
+  automated : List Evidence                                     -- 割り方の費用で、人が確かめなくてよい自動の証拠
+  upper : DomainModeling.Context                                -- 割り方の費用で、既定の形を測る要求の言葉
   norms : List ProjectManager.Norm                              -- 見張る決まり
   base : ∀ n ∈ ProjectManager.Norm.base developer, n ∈ norms    -- 少なくとも見張る決まりを、すべて含む
   asked : Repository → ProjectManager.Owner → Prop    -- その状態で、その役割に手当てを求めている
@@ -178,6 +180,8 @@ theorem ProjectManager.Watches.asks_requestor_of_no_refactoring {pm : ProjectMan
 /-- プロセスの決まりを導入する。見張る決まりに `n` を足す。 -/
 def ProjectManager.introduce (pm : ProjectManager) (n : ProjectManager.Norm) : ProjectManager where
   developer := pm.developer
+  automated := pm.automated
+  upper := pm.upper
   norms := pm.norms ++ [n]
   base := fun m hm => List.mem_append_left _ (pm.base m hm)
   asked := pm.asked
