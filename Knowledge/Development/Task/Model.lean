@@ -1,4 +1,4 @@
-import Knowledge.Development.Artifact.Model
+import Knowledge.Development.ChangeRequest.Model
 import Knowledge.Development.Verification.Model
 
 /-! # Task のモデル -/

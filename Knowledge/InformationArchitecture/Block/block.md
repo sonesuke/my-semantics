@@ -23,7 +23,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## ほかとのつながり
 
-- 見出しと中身が何であるか、読ませるかをどう決めるかは、人が読むものの種類が決める。[文書](../../Documentation/Document/document.md)の節は見出しが文字列で中身が本文、[ソース](../../Development/Artifact/artifact.md)は見出しが宣言の形と名前と型と docstring で中身が本文のコードとコメントである。成果物では、ソースは宣言の形で、ドキュメント（md）は「見出しは読ませる」という書式の決まりで、読ませるかを決める。
+- 見出しと中身が何であるか、読ませるかをどう決めるかは、人が読むものの種類が決める。[文書](../../Documentation/Document/document.md)の節は見出しが文字列で中身が本文、[ソース](../../Development/Source/source.md)は見出しが宣言の形と名前と型と docstring で中身が本文のコードとコメントである。成果物では、ソースは宣言の形で、ドキュメント（md）は「見出しは読ませる」という書式の決まりで、読ませるかを決める。
 - 読む費用を当てはめたものが、文書の読者の費用（`Reader.blockCost`、[読者](../../Documentation/Reader/reader.md)）と、開発者がソースを読む費用（`Developer.blockCost`、[開発者](../../Development/Developer/developer.md)）である。読む人が見出しから中身をつかめるかは、読む人の費用（語彙など、[情報伝達](../../Documentation/documentation.md)）が扱う。
 - 読ませるブロックの見出しが中身の問いを示しているかは、ここでは問わない。文書では、種類に従うこと（`Document.Placed` など）が見る。
 - 名前を見て範囲を絞れるかを問う、よく地図になっていること（[地図](../Map/map.md)）は、似た形の別の性質で、探す費用の差として表れる。
