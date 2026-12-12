@@ -12,11 +12,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: DeterminateSystems/nix-installer-action@v23
+      # 入る Nix の版は flake と関係なく上がる。版が違う Nix が作ったストアの DB は読めないことがあるので、
+      # キャッシュの鍵に版を入れ、版が変わったら前の版のキャッシュを取り出さない。
+      - name: Get Nix version
+        id: nix-version
+        run: echo "version=$(nix --version | head -n 1 | sed 's/[^A-Za-z0-9.]\{1,\}/-/g')" >> "$GITHUB_OUTPUT"
       # okq は nixpkgs にないので、キャッシュがないと毎回ソースからビルドされる（約3分）。
       - uses: nix-community/cache-nix-action@v7
         with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-
+          primary-key: nix-${{ runner.os }}-${{ steps.nix-version.outputs.version }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-${{ steps.nix-version.outputs.version }}-
       - uses: actions/cache@v6
         with:
           path: ~/.elan
