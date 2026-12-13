@@ -7,17 +7,17 @@ import Knowledge.Development.Verification.Model
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Justification)
+open Knowledge.Discipline (Justification Admits)
 
 /-- 断面の設計ルール。ルールのうち、設計ルールであるもの。 -/
 def Artifact.designRules (a : Artifact) : List Rule :=
   a.rules.filter (·.kind = .design)
 
-/-- 適合の検査。差分 `d` の変更後の設計ルールごとに、どのソースも適合することを、確かめたか、確かめない理由を持つ（逸脱の段）。
+/-- 適合の検査。差分 `d` の変更後の設計ルールごとに、どのソースも守るか理由を書いていることを、確かめたか、確かめない理由を持つ（逸脱の段）。
 運用ルールは、ソース一つずつの書き方ではないので、ここでは確かめない。
 `automated` は CI のように自動で確かめられた証拠（lint など）で、すべてで使える。 -/
 structure ConformanceCheck (d : Artifact.Diff) (automated : List Evidence) where
-  rules : ∀ r ∈ d.after.designRules, Coverage automated (∀ x ∈ d.after.sources, r.ConformedBy x)  -- 変更後の設計ルールごと
+  rules : ∀ r ∈ d.after.designRules, Coverage automated (∀ x ∈ d.after.sources, Admits (r.ConformedBy x) (x.exemption r = some ·))  -- 変更後の設計ルールごと
 
 /-- 確かめない部分の理由。変更後の設計ルールのうち、確かめなかったものの理由を並べる。 -/
 def ConformanceCheck.uncovered {d : Artifact.Diff} {automated : List Evidence} (k : ConformanceCheck d automated) :
