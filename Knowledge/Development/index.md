@@ -22,7 +22,7 @@
 - [リポジトリ](./Repository/repository.md)
 - [Requestor](./Requestor/requestor.md)
 - [要件](./Requirement/requirement.md)
-- [設計ルール](./Rule/rule.md)
+- [ルール](./Rule/rule.md)
 - [SSoT](./SingleSource/single-source.md)
 - [ソース](./Source/source.md)
 - [構造](./Structure/structure.md)
