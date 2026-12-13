@@ -5,7 +5,7 @@ description: 振る舞いは操作で、状態（因子ごとの水準の列）�
 tags: [development, behavior, verification]
 sources:
   - resource: ./Model.lean
-  - resource: ../Artifact/Model.lean
+  - resource: ../Observation/Model.lean
   - resource: ../Need/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 ---
@@ -20,7 +20,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 - 外から見える振る舞いの変化（`Model.lean`）：`Behavior.Exposed`・`Behavior.Change`・`Behavior.Change.Exposed`・`Behavior.changes`・`Behavior.changes_self`
 - 期待される振る舞いのドキュメント（`Model.lean`）：`Behavior.Reader.Question.factors`・`Behavior.Reader.Question.expected`・`Behavior.Move.factors`・`Behavior.Move.expected`・`Behavior.genre`。因子と水準の働きは、ユースケースのドキュメントも使う：`Need.genre`（[要求](../Need/need.md)）
 - 外から見える変化の数で、割り方の外の巻き込みを見込むのは、[割り方](../Split/split.md)である：`Task.outerReach`
-- 観測と照合は、実装を持つ[成果物](../Artifact/artifact.md)の `Model.lean` に置く：`Implementation.observe`・`Behavior.RealizedBy`
+- 観測と照合は、[観測](../Observation/observation.md)の `Model.lean` に置く：`Implementation.observe`・`Behavior.RealizedBy`
 - 状態と引数の組一つずつの照合を確かめるのは、[検証](../Verification/verification.md)である：`Behavior.Matches`
 - 振る舞いを畳み込む使い方は、[ユースケース](../UseCase/use-case.md)である：`UseCase`・`UseCase.Step`・`Behavior.apply`
 - 初期状態から着ける状態と、着けない状態を前提の外に出すことは、[ユースケース](../UseCase/use-case.md)の `Model.lean` に置く：`Behavior.Reachable`・`Behavior.restrictTo`・`Behavior.reachable_restrict`・`UseCase.coherent_restrict`

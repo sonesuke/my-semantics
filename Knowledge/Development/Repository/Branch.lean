@@ -1,4 +1,4 @@
-import Knowledge.Development.Artifact.Model
+import Knowledge.Development.Correctness.Model
 import Knowledge.Development.PullRequest.Model
 
 /-! # ブランチのモデル

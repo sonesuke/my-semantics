@@ -1,4 +1,5 @@
-import Knowledge.Development.Artifact.Model
+import Knowledge.Development.Observation.Model
+import Knowledge.Development.Correctness.Model
 import Knowledge.Development.ChangeRequest.Model
 
 /-! # 検証のモデル -/

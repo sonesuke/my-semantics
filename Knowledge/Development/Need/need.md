@@ -6,6 +6,7 @@ tags: [development, need, requirement]
 sources:
   - resource: ./Model.lean
   - resource: ../Artifact/Model.lean
+  - resource: ../Correctness/Model.lean
   - resource: ../UseCase/Model.lean
   - resource: ../Actor/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
@@ -22,7 +23,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 - 主体のアクター：`Actor`（[アクター](../Actor/actor.md)）
 - 断面のアクター：`Artifact.actors`・`Artifact.subject_mem_actors`（[成果物](../Artifact/artifact.md)）
 - 目的を実現する使い方は、[ユースケース](../UseCase/use-case.md)である：`UseCase`
-- 要求と要件・制約・振る舞いの結びつきは、成果物について言うので、[成果物](../Artifact/artifact.md)の `Model.lean` に置く：`Need.UseCaseRealizedIn`・`Constraint.SatisfiedBy`・`Need.Realized`・`Need.not_realized_of_violates`・`Need.Realized.of_useCase`・`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`・`Artifact.UseCasesLeveled`・`Artifact.Correct.useCaseRealized`・`Artifact.Derived`・`Artifact.needWords`・`Artifact.SpeaksNeeds`。変更要件が要求の言葉で書かれているかは、[変更要件](../ChangeRequest/change-request.md)の `Model.lean` に置く：`Artifact.ChangeRequest.requestWorded_iff_of_speaksNeeds`
+- 要求と要件・制約・振る舞いの結びつきは、成果物について言うので、[成果物](../Artifact/artifact.md)の `Model.lean` に置く：`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`・`Artifact.UseCasesLeveled`・`Artifact.Derived`・`Artifact.needWords`・`Artifact.SpeaksNeeds`。要求が実現されているかは、[正しさと適合](../Correctness/correctness.md)の `Model.lean` に置く：`Need.UseCaseRealizedIn`・`Constraint.SatisfiedBy`・`Need.Realized`・`Need.not_realized_of_violates`・`Need.Realized.of_useCase`・`Artifact.Correct.useCaseRealized`。変更要件が要求の言葉で書かれているかは、[変更要件](../ChangeRequest/change-request.md)の `Model.lean` に置く：`Artifact.ChangeRequest.requestWorded_iff_of_speaksNeeds`
 
 ## 要求と要件
 

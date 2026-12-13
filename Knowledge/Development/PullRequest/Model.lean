@@ -1,4 +1,6 @@
-import Knowledge.Development.Artifact.Model
+import Knowledge.Development.Correctness.Model
+import Knowledge.Development.SingleSource.Model
+import Knowledge.Development.Zone.Model
 import Knowledge.Development.ChangeRequest.Model
 import Knowledge.Development.Issue.Model
 import Knowledge.Development.Verification.Model

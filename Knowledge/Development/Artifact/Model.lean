@@ -15,85 +15,10 @@ import Knowledge.Development.Rule.Model
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Justification Admits Accepts)
+open Knowledge.Discipline (Accepts)
 
 open Knowledge.Documentation (Document)
-open Knowledge.InformationArchitecture (Block Map)
-
-/-! ## 観測される振る舞い
-
-期待される振る舞い（`Behavior`）は、前提を満たす状態と引数の組ごとに期待値（意図された新たな状態）を持ち、仕様の側にある。
-観測される振る舞いは、実装全体が決め、操作を動かしたときに返る新たな状態として現れる。二つを前提を満たす状態と引数の組ごとに照合して、
-同じなら、実装全体が振る舞いを実現している。 -/
-
-/-- 観測される振る舞い。実装全体 `impl` で、名前 `op` の操作を、因子 `fs` の状態 `c` と、引数の因子 `ps` の引数 `x` を渡して
-動かしたときに返る新たな状態。実装全体が、操作と、状態と引数の組ごとに決める。中身は開かない（状態をそのまま返す値は、
-型が空でないことを示すためだけに置く）。 -/
-noncomputable opaque Implementation.observe : (impl : List Implementation) → (op : String) → (fs ps : List Factor) →
-    Factor.Case fs → Factor.Case ps → Factor.Case fs :=
-  fun _ _ _ _ c _ => c
-
-/-- 実装全体が振る舞いを実現する。前提を満たすどの状態と引数の組を渡しても、実装全体が返す新たな状態が、期待値と同じ。
-前提の外の組では、操作ができないので、照合しない。 -/
-def Behavior.RealizedBy (b : Behavior) (impl : List Implementation) : Prop :=
-  ∀ x : b.Case, Implementation.observe impl b.name b.factors b.params x.1.1 x.1.2 = b.expect x
-
-/-- 実現しているなら、前提を満たすどの状態と引数の組を渡しても、観測は期待値と同じ。 -/
-theorem Behavior.RealizedBy.observe_eq {b : Behavior} {impl : List Implementation} (h : b.RealizedBy impl)
-    (x : b.Case) : Implementation.observe impl b.name b.factors b.params x.1.1 x.1.2 = b.expect x :=
-  h x
-
-/-- 観測が期待値と違う、前提を満たす状態と引数の組が一つでもあれば、実装全体は振る舞いを実現していない。 -/
-theorem Behavior.not_realizedBy_of_case {b : Behavior} {impl : List Implementation} (x : b.Case)
-    (hc : Implementation.observe impl b.name b.factors b.params x.1.1 x.1.2 ≠ b.expect x) : ¬b.RealizedBy impl :=
-  fun h => hc (h x)
-
-/-! ## 観測される畳み込み
-
-ユースケースは、始まりの状態に振る舞いを、それぞれ引数を渡して順に当てていく使い方である。実装全体で、列の操作を、
-渡した引数で順に動かして着いた状態が、ユースケースの期待値と同じなら、実装全体はユースケースを実現している。 -/
-
-/-- 一歩を観測する。実装全体 `impl` で、一歩の振る舞いの操作を、因子 `fs` の状態 `c` と、一歩で渡した引数で動かした新たな状態。 -/
-noncomputable def UseCase.Step.observe (st : UseCase.Step) (impl : List Implementation) {fs : List Factor}
-    (c : Factor.Case fs) : Factor.Case fs :=
-  Implementation.observe impl st.behavior.name fs st.behavior.params c st.arg
-
-/-- 観測される畳み込み。実装全体 `impl` で、始まりの状態から、列の操作を、渡した引数で順に動かして着いた状態。 -/
-noncomputable def UseCase.observe (u : UseCase) (impl : List Implementation) : Factor.Case u.factors :=
-  u.steps.foldl (fun s st => st.observe impl s) u.start
-
-/-- 実装全体がユースケースを実現する。始まりの状態から、列の操作を、渡した引数で順に動かして着いた状態が、期待値と同じ。 -/
-def UseCase.RealizedBy (u : UseCase) (impl : List Implementation) : Prop :=
-  u.observe impl = u.expected
-
-/-- 実現された振る舞いを、操作ができる（因子が合い、前提を満たす）状態に、引数を渡して当てると、観測は期待値を当てた結果と同じ。 -/
-theorem Behavior.RealizedBy.observe_apply {b : Behavior} {impl : List Implementation} (h : b.RealizedBy impl)
-    {fs : List Factor} {x : Factor.Case b.params} {c : Factor.Case fs} (ha : b.Allows x c) :
-    Implementation.observe impl b.name fs b.params c x = b.apply x c := by
-  obtain ⟨hf, g⟩ := ha
-  subst hf
-  rw [Behavior.apply_of_guard _ g]
-  exact h ⟨(c, x), g⟩
-
-/-- 列のどの振る舞いも実現されていて、道筋をたどれれば、観測される畳み込みは、期待値の畳み込みと同じ。列の長さについての帰納法による。
-観測が期待値と同じと言えるのは前提を満たす組だけなので、道筋がどの一歩でも前提を満たすことを要る。 -/
-theorem Behavior.foldl_observe {impl : List Implementation} {fs : List Factor} :
-    ∀ (l : List UseCase.Step) (s : Factor.Case fs), (∀ st ∈ l, st.behavior.RealizedBy impl) → UseCase.WalksFrom l s →
-      l.foldl (fun s st => st.observe impl s) s = l.foldl (fun s st => st.apply s) s
-  | [], _, _, _ => rfl
-  | st :: l, s, h, ⟨ha, hw⟩ => by
-      simp only [List.foldl_cons]
-      rw [UseCase.Step.observe, (h st List.mem_cons_self).observe_apply ha]
-      exact Behavior.foldl_observe l _ (fun st' hst' => h st' (List.mem_cons_of_mem _ hst')) hw
-
-/-- 振る舞いと噛み合うユースケースは、列のどの振る舞いも実現されていれば、実現されている。
-振る舞いを単体で確かめた結果から、ユースケースの実現を論証で導ける。噛み合うユースケースは、前提を満たす道筋だけを通るので、
-前提の外の組を照合していなくても導ける。 -/
-theorem UseCase.realizedBy_of_behaviors {u : UseCase} {impl : List Implementation} (hc : u.Coherent)
-    (hb : ∀ b ∈ u.behaviors, b.RealizedBy impl) : u.RealizedBy impl := by
-  unfold UseCase.RealizedBy UseCase.observe
-  rw [Behavior.foldl_observe u.steps u.start (fun st h => hb st.behavior (List.mem_map.mpr ⟨st, h, rfl⟩)) hc.1]
-  exact hc.2
+open Knowledge.InformationArchitecture (Map)
 
 /-! ## 成果物 -/
 
@@ -162,6 +87,16 @@ def Rule.Basis.In (a : Artifact) : Rule.Basis → Prop
 def Artifact.RulesGrounded : Artifact → Prop :=
   Accepts fun a => ∀ u ∈ a.rules, ∃ b ∈ a.ruleBasis u, b.In a
 
+/-- ユースケースが振る舞いにある。どの要求のユースケースの列の振る舞いも、断面の振る舞いの一つである（条件の段）。
+ユースケースが当てる振る舞いも、ほかの振る舞いと同じく、照合の対象になる。 -/
+def Artifact.UseCasesBehave : Artifact → Prop :=
+  Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases, ∀ b ∈ u.behaviors, b ∈ a.behaviors
+
+/-- ユースケースが振る舞いと噛み合う。どの要求のユースケースも、列の振る舞いの期待値を順に当てると、ユースケースの期待値に着く（条件の段）。
+食い違うと、仕様が同じ使い方について二通りの終わりの状態を言うことになる。 -/
+def Artifact.UseCasesCoherent : Artifact → Prop :=
+  Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases, u.Coherent
+
 /-- 断面の要求の語。 -/
 def Artifact.needWords (a : Artifact) : List Documentation.Word :=
   a.needs.flatMap Need.words
@@ -194,46 +129,6 @@ def Artifact.others (a : Artifact) : List Other :=
 /-- 実装全体。ソースのコードの並び。振る舞いは、これが実現する。 -/
 def Artifact.code (a : Artifact) : List Implementation :=
   a.sources.flatMap Source.code
-
-/-! ## 要求の実現
-
-要求は、制約を満たす形で目的を実現する。目的はユースケースで実現されるので、実現したかは、
-ユースケースの観測される畳み込みとの照合で決まる。 -/
-
-/-- ユースケースが実現されている。要求 `n` のどのユースケースも、成果物 `a` の実装全体が実現している
-（始まりの状態から列の操作を順に動かして、期待値に着く）。 -/
-def Need.UseCaseRealizedIn (n : Need) (a : Artifact) : Prop :=
-  ∀ u ∈ n.useCases, u.RealizedBy a.code
-
-/-- `c.SatisfiedBy a` は「成果物 `a` が、制約 `c` を満たす」。 -/
-opaque Constraint.SatisfiedBy : Constraint → Artifact → Prop
-
-/-- 要求が実現されている。断面のすべての制約を満たす形で、ユースケースが実現されている。
-制約は、特定の要求に付かず、断面に独立してあり、どの要求を実現するときにもかかる。
-制約を破ってユースケースを実現しても、要求は実現されていない。 -/
-def Need.Realized (n : Need) (a : Artifact) : Prop :=
-  n.UseCaseRealizedIn a ∧ ∀ c ∈ a.constraints, c.SatisfiedBy a
-
-/-- 断面の制約を一つでも破る成果物では、どの要求も実現されていない。制約が、特定の要求でなく、すべての要求にかかるため。 -/
-theorem Need.not_realized_of_violates {a : Artifact} {c : Constraint} (hc : c ∈ a.constraints)
-    (hv : ¬c.SatisfiedBy a) (n : Need) : ¬n.Realized a :=
-  fun h => hv (h.2 c hc)
-
-/-- 要求が実現されていれば、ほかの要求のユースケースが実現されている成果物では、その要求も実現されている。
-制約を満たすかは、要求によらず成果物で決まるため。 -/
-theorem Need.Realized.of_useCase {a : Artifact} {n m : Need} (h : n.Realized a) (hm : m.UseCaseRealizedIn a) :
-    m.Realized a :=
-  ⟨hm, h.2⟩
-
-/-- ユースケースが振る舞いにある。どの要求のユースケースの列の振る舞いも、断面の振る舞いの一つである（条件の段）。
-ユースケースが当てる振る舞いも、ほかの振る舞いと同じく、照合の対象になる。 -/
-def Artifact.UseCasesBehave : Artifact → Prop :=
-  Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases, ∀ b ∈ u.behaviors, b ∈ a.behaviors
-
-/-- ユースケースが振る舞いと噛み合う。どの要求のユースケースも、列の振る舞いの期待値を順に当てると、ユースケースの期待値に着く（条件の段）。
-食い違うと、仕様が同じ使い方について二通りの終わりの状態を言うことになる。 -/
-def Artifact.UseCasesCoherent : Artifact → Prop :=
-  Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases, u.Coherent
 
 /-! ## 置き場所と事実 -/
 
@@ -550,195 +445,5 @@ theorem Artifact.SpecReferencesDown.not_copy {a : Artifact} (h : a.SpecReference
   (h x hx d hd hp y hy).2.1
 
 end
-
-/-! ## 正しさと適合 -/
-
-/-- `p.Holds a` は「葉の命題 `p` が、成果物 `a` で成り立つ」。成果物が要件を持つので、成果物の後に置く。 -/
-opaque Proposition.Holds : Proposition → Artifact → Prop
-
-/-- 要件が成り立つ。葉の命題がすべて成り立つ。要件は分けても、成果物の要件の並びも、すべてのかつなので、
-どの要件も、葉の命題がすべて成り立つことに帰着する。 -/
-def Requirement.Holds (r : Requirement) (a : Artifact) : Prop :=
-  ∀ p ∈ r.atoms, p.Holds a
-
-/-- 正しい。どの要件も成果物で成り立ち、どの振る舞いも実装全体（ソースのコード全体）が実現する。 -/
-def Artifact.Correct : Artifact → Prop :=
-  Accepts fun a =>
-    (∀ r ∈ a.requirements, r.Holds a) ∧
-      ∀ b ∈ a.behaviors, b.RealizedBy a.code
-
-/-- 適合する。どのソースも（コードもコメントも）、すべての設計ルールに適合する。 -/
-def Artifact.Conforms : Artifact → Prop :=
-  Accepts fun a => ∀ r ∈ a.rules, ∀ s ∈ a.sources, r.ConformedBy s
-
-/-- 正しい成果物で、ユースケースが振る舞いにあり、振る舞いと噛み合えば、どの要求のユースケースも実現されている。
-振る舞いの照合を畳み込むと、ユースケースの実現、ひいては要求の実現（`Need.Realized`）の根拠になる。 -/
-theorem Artifact.Correct.useCaseRealized {a : Artifact} (h : a.Correct) (hu : a.UseCasesBehave)
-    (hc : a.UseCasesCoherent) : ∀ n ∈ a.needs, n.UseCaseRealizedIn a :=
-  fun n hn u hu' => UseCase.realizedBy_of_behaviors (hc n hn u hu') fun b hb => h.2 b (hu n hn u hu' b hb)
-
-/-! ## SSoT
-
-同じ事実が、独立に書き換えられる二か所に置かれると、片方だけが直されてずれる。問題は二か所にあることではなく、ずれ得ることである。
-ずれない写しは問題にならず、ずれ得る写しも理由があれば認める。SSoT は、誰が読むかによらず成果物を見れば決まるので、
-開発者ではなく成果物の性質として、`Artifact.Correct`・`Artifact.Conforms` と並べて置く。 -/
-
-/-- `c.DerivedFrom o` は「置き場所 `c` が、置き場所 `o` から機械的に求まる」。 -/
-opaque Place.DerivedFrom : Place → Place → Prop
-
-/-- `a.ChecksMatch o c` は「置き場所 `o` と `c` の一致が、断面 `a` の中で確かめられている」（一致を確かめる検査が断面にある）。 -/
-opaque Artifact.ChecksMatch : Artifact → Place → Place → Prop
-
-/-- `c.Cites o j` は「写し `c` が、正本 `o` と、そうあり続ける理由 `j` を、自分の中に持つ」。
-この理由は写しのそばに置く事実で、写しを入れた PR に書く「その時点の理由」とは別の事実である。 -/
-opaque Place.Cites : Place → Place → Justification → Prop
-
-/-- ずれない写し。写し `c` が、正本 `o` から機械的に求まり、一致が断面の中で確かめられている。ずれないので、逸脱ではない。 -/
-def Artifact.SyncedCopy (a : Artifact) (o c : Place) : Prop :=
-  c.DerivedFrom o ∧ a.ChecksMatch o c
-
-/-- 理由つきの写し。断面にある写し `c` が、断面にある正本 `o` と、そうあり続ける理由を、自分の中に持つ。ずれ得るので、逸脱である。 -/
-def Artifact.JustifiedCopy (a : Artifact) (o c : Place) : Prop :=
-  o ∈ a.places ∧ c ∈ a.places ∧ ∃ j, c.Cites o j
-
-/-- SSoT に従う。同じ事実を持つ二つの置き場所が、同じものか、一方が他方のずれない写しであるか、
-一方が他方の理由つきの写しとして、そうあり続ける理由を持つ（逸脱の段）。
-同じ中身のファイルが二つあっても別の置き場所なので、置き場所は値ではなく、断面の中の位置で比べる。 -/
-def Artifact.SingleSource (a : Artifact) : Prop :=
-  ∀ (i j : Fin a.places.length) (f : Fact), a.places[i].Has f → a.places[j].Has f →
-    Admits (i = j ∨ a.SyncedCopy a.places[i] a.places[j] ∨ a.SyncedCopy a.places[j] a.places[i])
-      fun r => a.places[j].Cites a.places[i] r ∨ a.places[i].Cites a.places[j] r
-
-/-- 抽象度が揃った断面では、SSoT は同じ抽象度の置き場所どうしだけで問えばよい。抽象度の違う置き場所は、同じ事実を持たないため。 -/
-theorem Artifact.singleSource_iff_of_leveled {a : Artifact} (h : a.Leveled) :
-    a.SingleSource ↔ ∀ (i j : Fin a.places.length) (f : Fact), a.places[i].level = a.places[j].level →
-      a.places[i].Has f → a.places[j].Has f →
-      Admits (i = j ∨ a.SyncedCopy a.places[i] a.places[j] ∨ a.SyncedCopy a.places[j] a.places[i])
-        fun r => a.places[j].Cites a.places[i] r ∨ a.places[i].Cites a.places[j] r := by
-  constructor
-  · intro hs i j f _ hi hj
-    exact hs i j f hi hj
-  · intro hs i j f hi hj
-    exact hs i j f ((h _ (List.getElem_mem _) f hi).symm.trans (h _ (List.getElem_mem _) f hj)) hi hj
-
-/-- 逸脱がなければ（理由つきの写しがなければ）、SSoT に従う断面では、同じ事実を持つ二つの置き場所は、
-同じものか、一方が他方のずれない写しである。 -/
-theorem Artifact.SingleSource.synced_of_no_justified {a : Artifact} (h : a.SingleSource)
-    (hn : ∀ o c, ¬a.JustifiedCopy o c) (i j : Fin a.places.length) (f : Fact)
-    (hi : a.places[i].Has f) (hj : a.places[j].Has f) :
-    i = j ∨ a.SyncedCopy a.places[i] a.places[j] ∨ a.SyncedCopy a.places[j] a.places[i] := by
-  rcases h i j f hi hj with hp | ⟨r, hr | hr⟩
-  · exact hp
-  · exact absurd ⟨List.getElem_mem _, List.getElem_mem _, r, hr⟩ (hn _ _)
-  · exact absurd ⟨List.getElem_mem _, List.getElem_mem _, r, hr⟩ (hn _ _)
-
-/-! ## よく構造化されていること
-
-よく構造化されていることは、成果物が満たすべき性質である。ただし、SSoT と違い、外れるのに理由が要るルールではなく、程度の問題である。
-新しい量は作らず、その程度は読む費用の差として表れる（`Block.cost_of_wellStructured`）。誰が読むかによらず成果物を見れば決まるので、
-成果物の性質として置く。 -/
-
-/-- よく構造化されている。どのドキュメントの、どの節の木のどのブロックも、どのソースの、どの宣言の木のどのブロックも、
-よく構造化されている（`Block.WellStructured`）。ドキュメントもソースも人が読むもの（ブロックの木）なので、同じ性質を問う。 -/
-def Artifact.WellStructured (a : Artifact) : Prop :=
-  (∀ d ∈ a.documents, ∀ s ∈ d.sections, Block.Everywhere Block.WellStructured s) ∧
-    ∀ s ∈ a.sources, ∀ b ∈ s.blocks, Block.Everywhere Block.WellStructured b
-
-/-- ドキュメントの見出しは、読ませる（道しるべ）。どのドキュメントの節の木の、どのブロックも、中身を読ませる。
-見出しで要点を言い切って中身を省けるようにする書き方（読ませない）は、ソースの宣言（`theorem` の主張など）が担う。
-ドキュメントの要約は、節の見出しではなく、ファイルの説明（OKF の `description`）が受け持つ。
-ソースで宣言の形が読ませるかを決める（`Source.Block.Formed`）のと同じく、ドキュメントでは書式の決まりとして、読ませるかを決める。 -/
-def Artifact.DocumentsGuide (a : Artifact) : Prop :=
-  ∀ d ∈ a.documents, ∀ s ∈ d.sections, Block.Everywhere (fun b => b.intent = some .read) s
-
-/-- 見出しが読ませるドキュメントは、よく構造化されている。読ませるかが書式から読み取れ、読ませないブロックがないため。 -/
-theorem Artifact.documents_wellStructured {a : Artifact} (h : a.DocumentsGuide) :
-    ∀ d ∈ a.documents, ∀ s ∈ d.sections, Block.Everywhere Block.WellStructured s :=
-  fun d hd s hs => (h d hd s hs).imp fun _ hb => Block.wellStructured_of_read hb
-
-/-! ## よく地図になっていること
-
-よく地図になっていることも、成果物が満たすべき性質で、よく構造化されていることと同じく程度の問題である。外れても理由は要らず、
-その程度は探す費用の差として表れる（`Map.Searcher.searchCost_of_wellMapped`）。誰が探すかによらず成果物を見れば決まるので、
-成果物の性質として置く。ファイルまでは探す費用が、ファイルの中は読む費用が効き、両者はファイルでつながる。
-外部の側（`Map.UsesSeen`）は、置き場所どうしの「使う」関係と、どの置き場所がフォルダの表かを要る。どちらも成果物を見れば決まる。 -/
-
-/-- 道 `p` にある置き場所。地図の葉のうち、根からの名前の道が `p` のもの。 -/
-def Artifact.placeAt (a : Artifact) (p : List String) : Option Place :=
-  (a.map.leaves.find? fun x => x.1 == p).map (·.2)
-
-open Classical in
-/-- 置き場所 `l` の道。地図の葉のうち、`l` を持つものの、根からの名前の道。 -/
-noncomputable def Artifact.pathOf (a : Artifact) (l : Place) : Option (List String) :=
-  (a.map.leaves.find? fun x => decide (x.2 = l)).map (·.1)
-
-/-- `a.uses l` は「置き場所 `l` が、説明に使う置き場所」。`l` が参照する道（`Artifact.refs`）を、地図で引いて求める。
-参照には、Lean の import と md の `sources`（その説明の正本）が入る。正本がなければ、その説明は成り立たないため。
-md のリンクは入らない。読む人を別の説明へ案内するもので、リンク先がなくても、リンクした md の説明は成り立つため。 -/
-noncomputable def Artifact.uses (a : Artifact) (l : Place) : List Place :=
-  match a.pathOf l with
-  | some p => (a.refs p).filterMap a.placeAt
-  | none => []
-
-/-- 名前のケバブケース。大文字の前に `-` を入れ（先頭を除く）、小文字にする。フォルダ名から説明の md の名前を求めるのに使う。 -/
-def Place.kebab (s : String) : String :=
-  String.ofList (go s.toList true)
-where
-  go : List Char → Bool → List Char
-    | [], _ => []
-    | c :: cs, first => (if c.isUpper && !first then ['-', c.toLower] else [c.toLower]) ++ go cs false
-
-example : Place.kebab "PullRequest" = "pull-request" := by decide
-example : Place.kebab "Artifact" = "artifact" := by decide
-
-/-- フォルダ `dir` の中のファイル `file` が、そのフォルダの表か。表は、フォルダの外に公開するために置いたもの（入口）で、
-外から使ってよい（`Map.face`）。`index.md` は、OKF の仕様がトピックの入口と定めているので、表である。
-Lean にはフォルダの入口の仕様がないので、フォルダの `Model.lean` と、フォルダ名をケバブケースにした説明の md
-（例：`PullRequest/pull-request.md`）を表とすることは、このリポジトリで決める。 -/
-def Place.face (dir file : String) : Bool :=
-  file == "index.md" || file == "Model.lean" || file == Place.kebab dir ++ ".md"
-
-example : Place.face "PullRequest" "pull-request.md" = true := by decide
-example : Place.face "PullRequest" "Approver.lean" = false := by decide
-
-/-- よく地図になっている。断面の地図のどの節も、内部の振る舞いを構成要素で説明でき（`Map.WellMapped`）、
-どの置き場所も、外部の振る舞いを兄弟で説明できる（`Map.UsesSeen`）。 -/
-def Artifact.WellMapped (a : Artifact) : Prop :=
-  Map.Everywhere Map.WellMapped a.map ∧ a.map.UsesSeen Place.face a.uses
-
-/-! ## 区域
-
-区域（`Map.Zone`）は、断面の地図の節（ディレクトリかファイル）の並びで、触れてよい場所を渡すのに使う。
-節は根からの名前の道で指すので、どの時点の断面にも当てられる。 -/
-
-/-- 区域の置き場所。区域の節が指すファイル（`Map.Zone.files`）を、地図の順に並べたもの。 -/
-noncomputable def Artifact.zonePlaces (a : Artifact) (z : Map.Zone) : List Place :=
-  z.files a.map
-
-/-- 区域の外で一致する。二つの断面の、区域の外の置き場所が同じ（同じ道に同じ置き場所が、同じ順に並ぶ）。 -/
-def Artifact.SameOutside (z : Map.Zone) (a b : Artifact) : Prop :=
-  z.SameOutside a.map b.map
-
-/-- 区域のソース。区域の置き場所のうち、ソースであるもの。 -/
-noncomputable def Artifact.zoneSources (a : Artifact) (z : Map.Zone) : List Source :=
-  (a.zonePlaces z).filterMap Place.source?
-
-/-- 区域の外のソース。区域の外の置き場所のうち、ソースであるもの。 -/
-noncomputable def Artifact.outsideSources (a : Artifact) (z : Map.Zone) : List Source :=
-  (z.outsideFiles a.map).filterMap Place.source?
-
-/-- 区域の外で一致する二つの断面は、区域の外のソースが同じ。 -/
-theorem Artifact.SameOutside.outsideSources_eq {z : Map.Zone} {a b : Artifact} (h : Artifact.SameOutside z a b) :
-    a.outsideSources z = b.outsideSources z := by
-  simp only [Artifact.outsideSources, Map.Zone.outsideFiles]
-  rw [show z.outside a.map = z.outside b.map from h]
-
-/-- 断面全体を区域にすれば、区域の置き場所は、断面の置き場所すべてである。 -/
-theorem Artifact.zonePlaces_whole (a : Artifact) : a.zonePlaces Map.Zone.whole = a.places :=
-  Map.Zone.files_whole a.map
-
-/-- 断面全体を区域にすれば、どの二つの断面も、区域の外で一致する。 -/
-theorem Artifact.sameOutside_whole (a b : Artifact) : Artifact.SameOutside Map.Zone.whole a b :=
-  Map.Zone.sameOutside_whole a.map b.map
 
 end Knowledge.Development
