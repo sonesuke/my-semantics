@@ -20,6 +20,7 @@
 - [リポジトリ](./Repository/repository.md)
 - [Requestor](./Requestor/requestor.md)
 - [要件](./Requirement/requirement.md)
+- [設計ルール](./Rule/rule.md)
 - [ソース](./Source/source.md)
 - [割り方](./Split/split.md)
 - [Task](./Task/task.md)
