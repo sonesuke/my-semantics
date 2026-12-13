@@ -39,8 +39,7 @@ def Coverage.justifications {automated : List Evidence} {α : Type} {P : α → 
 
 /-! ## 組み合わせの一覧
 
-検証は、振る舞いの組み合わせを一つずつ確かめる。そのために、組み合わせを全部並べ、一覧に漏れがないことを示す。
-ガードを絞れば、一覧の組み合わせはただ減る。 -/
+検証は、振る舞いの組み合わせを一つずつ確かめる。そのために、組み合わせを全部並べ、一覧に漏れがないことを示す。 -/
 
 /-- 状態の一覧。因子ごとの水準を掛け合わせて、状態を並べる。状態と引数の組み合わせ（`Behavior.cases`）は、これを掛け合わせて作る。 -/
 def Factor.cases : (fs : List Factor) → List (Factor.Case fs)
@@ -67,41 +66,6 @@ theorem Behavior.mem_cases (b : Behavior) (x : b.guard.Case) : x ∈ b.cases := 
   refine List.mem_filterMap.mpr ⟨x.1, List.mem_flatMap.mpr ⟨x.1.1, Factor.mem_cases _ _,
     List.mem_map.mpr ⟨x.1.2, Factor.mem_cases _ _, rfl⟩⟩, ?_⟩
   simp [x.2]
-
-open Classical in
-/-- 振る舞いの組み合わせの一覧から状態と引数の組を取り出すと、掛け合わせた組のうち、ガードを満たす組を順に並べたものになる。 -/
-theorem Behavior.cases_map_val (b : Behavior) :
-    b.cases.map (·.1) = ((Factor.cases b.factors).flatMap fun c => (Factor.cases b.params).map fun x => (c, x)).filter
-      fun p => decide (b.guard p.1 p.2) := by
-  unfold Behavior.cases
-  generalize ((Factor.cases b.factors).flatMap fun c => (Factor.cases b.params).map fun x => (c, x)) = l
-  induction l with
-  | nil => rfl
-  | cons p l ih => by_cases h : b.guard p.1 p.2 <;> simp_all
-
-open Classical in
-/-- ガードを絞った振る舞いの組み合わせの一覧は、もとの振る舞いの組み合わせの一覧に、順を保って入る。
-ガードの外の組は照合されないので、ガードを狭く書けば、確かめる組はただ減る。 -/
-theorem Behavior.cases_restrict (b : Behavior) (P : Factor.Case b.factors → Prop) :
-    ((b.restrict P).cases.map (·.1)).Sublist (b.cases.map (·.1)) := by
-  have h2 : b.cases.map (·.1) = _ := Behavior.cases_map_val b
-  rw [Behavior.cases_map_val (b.restrict P)]
-  erw [h2]
-  show (List.filter (fun p : Factor.Case b.factors × Factor.Case b.params => decide ((b.restrict P).guard p.1 p.2))
-    ((Factor.cases b.factors).flatMap fun c => (Factor.cases b.params).map fun x => (c, x))).Sublist _
-  generalize ((Factor.cases b.factors).flatMap fun c => (Factor.cases b.params).map fun x => (c, x)) = l
-  induction l with
-  | nil => exact List.Sublist.slnil
-  | cons p l ih =>
-    by_cases h : b.guard p.1 p.2 <;> by_cases hp : P p.1 <;>
-      simp [Behavior.restrict, h, hp] <;> first | exact ih | exact ih.cons _ | exact ih.cons_cons _
-
-/-- ガードを絞った振る舞いの組み合わせは、もとの振る舞いの組み合わせより多くならない。 -/
-theorem Behavior.cases_restrict_length (b : Behavior) (P : Factor.Case b.factors → Prop) :
-    (b.restrict P).cases.length ≤ b.cases.length := by
-  have := (b.cases_restrict P).length_le
-  rw [List.length_map] at this
-  exact Nat.le_trans this (Nat.le_of_eq (List.length_map _))
 
 /-! ## 要件の論証
 
@@ -142,9 +106,10 @@ theorem Argued.justification_none_of_justifications_nil {α : Type} {P : α → 
 def Behavior.Matches (b : Behavior) (impl : List Implementation) (x : b.guard.Case) : Prop :=
   Implementation.observe impl b.name b.factors b.params x.1.1 x.1.2 = b.expected x
 
-/-- ユースケースを照合した。実装全体 `impl` で、始まりの状態から列の操作を順に動かして着いた状態が、ユースケース `u` の期待値と同じ。 -/
-def UseCase.Matches (u : UseCase) (impl : List Implementation) : Prop :=
-  u.RealizedBy impl
+/-- ユースケースを照合した。成果物 `a` で、始まりの状態に合う状態から、具体化した列の操作を順に動かして着いた状態が、
+ユースケース `u` の期待値に合う。 -/
+def UseCase.Matches (u : UseCase) (a : Artifact) : Prop :=
+  u.RealizedIn a
 
 /-- 加えた外から見える振る舞い。変更後の振る舞い `b` が、変更前になく、外から見える。 -/
 def Artifact.Diff.ExposedAdded (d : Artifact.Diff) (b : Behavior) : Prop :=
@@ -189,7 +154,7 @@ structure Verification (d : Artifact.Diff) (automated : List Evidence) where
   requirements : ∀ r ∈ d.after.requirements, Argued (r.ArguedFrom d.after)                -- 変更後の要件ごと（振る舞いからの論証）
   behaviors : ∀ b ∈ d.after.behaviors, ∀ x ∈ b.cases,                                     -- 変更後の振る舞いの組み合わせ（ガードを満たす状態と引数の組）ごと
     Coverage (Verification.trusted d automated b) (b.Matches d.after.code x)               -- 使ってよい自動の証拠は振る舞いごとに決まる
-  useCases : ∀ u ∈ d.after.useCases, Coverage.Checked automated (u.Matches d.after.code)  -- 変更後のユースケースごと（理由の欄がない）
+  useCases : ∀ u ∈ d.after.useCases, Coverage.Checked automated (u.Matches d.after)  -- 変更後のユースケースごと（理由の欄がない）
 
 /-- 確かめない組み合わせの理由。変更後の振る舞いごとに、確かめなかった組み合わせの理由を並べる（`Coverage.justifications` と同じ並べ方）。
 使ってよい自動の証拠（`Verification.trusted`）は型にだけ現れ、理由を並べるのには要らないので、ここで書き下す。 -/
@@ -251,7 +216,7 @@ theorem Verification.realizes_of_uncovered_nil {d : Artifact.Diff} {automated : 
 ユースケースは、理由で済ませずに、畳み込みの照合で確かめるため。 -/
 theorem Verification.useCases_realized {d : Artifact.Diff} {automated : List Evidence}
     (v : Verification d automated) (hs : ∀ e ∈ automated, e.Observed) :
-    ∀ u ∈ d.after.useCases, u.RealizedBy d.after.code := by
+    ∀ u ∈ d.after.useCases, u.RealizedIn d.after := by
   intro u hu
   obtain ⟨es, o, s⟩ := v.useCases u hu
   exact s fun e he => (List.mem_append.mp he).elim (hs e) (o e)

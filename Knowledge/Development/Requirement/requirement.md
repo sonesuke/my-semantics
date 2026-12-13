@@ -5,7 +5,7 @@ description: 成果物が満たすべき条件。下の要件に分けられ、�
 tags: [development, requirement]
 sources:
   - resource: ./Model.lean
-  - resource: ./Genre.lean
+  - resource: ../UseCase/Genre.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 ---
 
@@ -16,8 +16,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 ## Lean で読むもの
 
 - `Model.lean`：`Proposition`・`Proposition.Formal`・`Proposition.words`・`Requirement`・`Requirement.atoms`
-- `Genre.lean`：`Requirement.Reader.Question.done`・`Requirement.Move.requirements`
-- [要求](../Need/need.md)の `Genre.lean`：`Need.genre`
+- [ユースケース](../UseCase/use-case.md)の `Genre.lean`：`UseCase.Move.requirements`・`UseCase.genre`
 - [正しさと適合](../Correctness/correctness.md)の `Model.lean`：`Proposition.Holds`・`Requirement.Holds`
 
 ## 要件の状態と置き場所

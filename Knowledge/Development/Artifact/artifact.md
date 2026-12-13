@@ -20,7 +20,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`・`Fact`・`Place.Has`・`Fact.level`・`Place.level`・`Artifact.Leveled`・`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.UseCasesLeveled`・`Artifact.useCases`・`Artifact.actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.Spec.Item.question`・`Artifact.Spec.Reader.purpose`・`Artifact.Spec.reader`・`Artifact.Spec.Kind`・`Artifact.Spec.Item.kind`・`Artifact.Spec.Kind.genre`・`Artifact.Spec.Item.StatedIn`・`Artifact.Spec.Kind.Holds`・`Artifact.Spec.Item.PlacedIn`・`Artifact.SpecInGenres`・`Artifact.Spec.Kind.rank`・`Artifact.Spec.Item.ReferredBy`・`Artifact.Spec.Item.RefersTo`・`Artifact.SpecReferencesDown`
+- `Model.lean`：`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.StateOn`・`Artifact.OneState`・`Artifact.UseCasesEnriched`・`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`・`Fact`・`Place.Has`・`Fact.level`・`Place.level`・`Artifact.Leveled`・`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.UseCasesLeveled`・`Artifact.useCases`・`Artifact.actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.Spec.Item.question`・`Artifact.Spec.Reader.purpose`・`Artifact.Spec.reader`・`Artifact.Spec.Kind`・`Artifact.Spec.Item.kind`・`Artifact.Spec.Kind.genre`・`Artifact.Spec.Item.StatedIn`・`Artifact.Spec.Kind.Holds`・`Artifact.Spec.Item.PlacedIn`・`Artifact.SpecInGenres`・`Artifact.Spec.Kind.rank`・`Artifact.Spec.Item.ReferredBy`・`Artifact.Spec.Item.RefersTo`・`Artifact.SpecReferencesDown`
 
 ## 成果物について問える性質の比べ方
 
@@ -42,12 +42,12 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 | --- | --- | --- |
 | アクター | アクター | アクター |
 | 期待される振る舞い | 期待される振る舞い | 因子と水準・ガード・期待値 |
-| ユースケース | 要求と、そのユースケース、それから導かれた要件 | ユースケース・因子と水準・流れ・要件 |
+| ユースケース | 要求と、そのユースケース、それから導かれた要件 | ユースケース・シナリオ・要件 |
 | 制約 | 制約 | 制約 |
 | 設計ルール | 設計ルール | 設計ルール・出どころ |
 
 - 要件を、機能要件と非機能要件に分けない。ふつう非機能要件と呼ばれるもののうち、あるユースケースの質（応答の速さなど）は、そのユースケースの要件になる。どのユースケースにもかかる選べない条件は制約に、ソースの書き方の決まり（保守のしやすさなど）は設計ルールになる。
-- ユースケースは、振る舞いを畳み込む使い方で、振る舞いの一つの型ではない。ユースケースのドキュメントは、流れの節で振る舞いを名前で参照し、その期待値を書き写さない。要求のユースケースは、要求と同じユースケースのドキュメントに書く。
+- ユースケースは、振る舞いを畳み込む使い方で、振る舞いの一つの型ではない。ユースケースのドキュメントは、シナリオの節で振る舞いを名前で参照し、その期待値を書き写さない。要求のユースケースは、要求と同じユースケースのドキュメントに書く。
 - [アクター](../Actor/actor.md)は、要求に登場することで断面にある。ユースケースの主体は、断面のアクターのどれかの値である。
 - 参照は、依存の順で下へだけ向ける。
 
@@ -58,7 +58,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 制約 ──────────────────────────────────┘
 ```
 
-  矢印の先のドキュメントが、元の項目を名前で参照する。ユースケースのドキュメントは、流れで振る舞いを名前で参照する。ユースケースと期待される振る舞いのドキュメントは、設計ルールを参照しない。参照先の中身は書き写さないので、どの項目も正本は一つである。
+  矢印の先のドキュメントが、元の項目を名前で参照する。ユースケースのドキュメントは、シナリオで振る舞いを名前で参照する。ユースケースと期待される振る舞いのドキュメントは、設計ルールを参照しない。参照先の中身は書き写さないので、どの項目も正本は一つである。
 
 ## ほかとのつながり
 

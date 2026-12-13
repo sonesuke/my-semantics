@@ -14,10 +14,13 @@ open Knowledge.Discipline (Accepts)
 要求は、制約を満たす形で目的を実現する。目的はユースケースで実現されるので、実現したかは、
 ユースケースの観測される畳み込みとの照合で決まる。 -/
 
-/-- ユースケースが実現されている。要求 `n` のどのユースケースも、成果物 `a` の実装全体が実現している
-（始まりの状態から列の操作を順に動かして、期待値に着く）。 -/
+/-- ユースケースが成果物で実現されている。成果物 `a` のシステムの状態で、断面の振る舞いで列を具体化して、実装全体が実現している。 -/
+def UseCase.RealizedIn (u : UseCase) (a : Artifact) : Prop :=
+  ∀ fs, a.StateOn fs → u.RealizedBy fs a.behaviors a.code
+
+/-- ユースケースが実現されている。要求 `n` のどのユースケースも、成果物 `a` で実現されている。 -/
 def Need.UseCaseRealizedIn (n : Need) (a : Artifact) : Prop :=
-  ∀ u ∈ n.useCases, u.RealizedBy a.code
+  ∀ u ∈ n.useCases, u.RealizedIn a
 
 /-- `c.SatisfiedBy a` は「成果物 `a` が、制約 `c` を満たす」。 -/
 opaque Constraint.SatisfiedBy : Constraint → Artifact → Prop
@@ -59,10 +62,10 @@ def Artifact.Correct : Artifact → Prop :=
 def Artifact.Conforms : Artifact → Prop :=
   Accepts fun a => ∀ r ∈ a.rules, ∀ s ∈ a.sources, r.ConformedBy s
 
-/-- 正しい成果物で、ユースケースが振る舞いにあり、振る舞いと噛み合えば、どの要求のユースケースも実現されている。
+/-- 正しい成果物で、ユースケースが振る舞いと噛み合えば、どの要求のユースケースも実現されている。
 振る舞いの照合を畳み込むと、ユースケースの実現、ひいては要求の実現（`Need.Realized`）の根拠になる。 -/
-theorem Artifact.Correct.useCaseRealized {a : Artifact} (h : a.Correct) (hu : a.UseCasesBehave)
-    (hc : a.UseCasesCoherent) : ∀ n ∈ a.needs, n.UseCaseRealizedIn a :=
-  fun n hn u hu' => UseCase.realizedBy_of_behaviors (hc n hn u hu') fun b hb => h.2 b (hu n hn u hu' b hb)
+theorem Artifact.Correct.useCaseRealized {a : Artifact} (h : a.Correct) (hc : a.UseCasesCoherent) :
+    ∀ n ∈ a.needs, n.UseCaseRealizedIn a :=
+  fun n hn u hu fs hs => UseCase.realizedBy_of_behaviors (hc fs hs n hn u hu) h.2
 
 end Knowledge.Development

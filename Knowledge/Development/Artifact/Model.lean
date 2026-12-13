@@ -1,10 +1,12 @@
 import Knowledge.Discipline.Model
 import Knowledge.Development.Requirement.Model
 import Knowledge.Development.Actor.Genre
-import Knowledge.Development.Need.Genre
+import Knowledge.Development.UseCase.Genre
+import Knowledge.Development.Behavior.Genre
 import Knowledge.Development.Constraint.Genre
 import Knowledge.Development.Rule.Genre
 import Knowledge.Development.Need.Model
+import Knowledge.Development.UseCase.Enrich
 import Knowledge.Development.Behavior.Model
 import Knowledge.Development.Constraint.Model
 import Knowledge.Documentation.Model
@@ -91,15 +93,26 @@ def Rule.Basis.In (a : Artifact) : Rule.Basis → Prop
 def Artifact.RulesGrounded : Artifact → Prop :=
   Accepts fun a => ∀ u ∈ a.rules, ∃ b ∈ a.ruleBasis u, b.In a
 
-/-- ユースケースが振る舞いにある。どの要求のユースケースの列の振る舞いも、断面の振る舞いの一つである（条件の段）。
-ユースケースが当てる振る舞いも、ほかの振る舞いと同じく、照合の対象になる。 -/
-def Artifact.UseCasesBehave : Artifact → Prop :=
-  Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases, ∀ b ∈ u.behaviors, b ∈ a.behaviors
+/-- システムの状態。断面のどの振る舞いも、因子の並び `fs` の上の操作である。 -/
+def Artifact.StateOn (a : Artifact) (fs : List Factor) : Prop :=
+  ∀ b ∈ a.behaviors, b.factors = fs
 
-/-- ユースケースが振る舞いと噛み合う。どの要求のユースケースも、列の振る舞いの期待値を順に当てると、ユースケースの期待値に着く（条件の段）。
+/-- 状態が一つ。断面の振る舞いは、どれも同じ因子の並び（システムの状態）の上の操作である（条件の段）。 -/
+def Artifact.OneState : Artifact → Prop :=
+  Accepts fun a => ∃ fs, a.StateOn fs
+
+/-- 因子がユースケースから洗い出されている。システムの状態の因子は、どの要求のユースケースが言及した因子も広げたものである（条件の段）。 -/
+def Artifact.UseCasesEnriched : Artifact → Prop :=
+  Accepts fun a => ∀ fs, a.StateOn fs → ∀ n ∈ a.needs, ∀ u ∈ n.useCases, Factor.Enriches u.factors fs
+
+/-- ユースケースが振る舞いにある。どの要求のユースケースの一歩にも、その名前の振る舞いが断面にある（条件の段）。 -/
+def Artifact.UseCasesBehave : Artifact → Prop :=
+  Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases, ∀ s ∈ u.steps, ∃ b ∈ a.behaviors, b.name = s.name
+
+/-- ユースケースが振る舞いと噛み合う。どの要求のユースケースも、システムの状態で、断面の振る舞いと噛み合う（条件の段）。
 食い違うと、仕様が同じ使い方について二通りの終わりの状態を言うことになる。 -/
 def Artifact.UseCasesCoherent : Artifact → Prop :=
-  Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases, u.Coherent
+  Accepts fun a => ∀ fs, a.StateOn fs → ∀ n ∈ a.needs, ∀ u ∈ n.useCases, u.Coherent fs a.behaviors
 
 /-- 断面の要求の語。 -/
 def Artifact.needWords (a : Artifact) : List Documentation.Word :=
@@ -273,10 +286,10 @@ open Knowledge.Documentation
 横断的で選べない条件は制約が、ソースの書き方の決まりは設計ルールが受け持つ。 -/
 def Artifact.Spec.Item.question : Artifact.Spec.Item → Topic
   | .actor _ => Actor.Reader.Question.who
-  | .need _ => Need.Reader.Question.act
-  | .useCase _ => Need.Reader.Question.flow
+  | .need _ => UseCase.Reader.Question.act
+  | .useCase _ => UseCase.Reader.Question.scenario
   | .behavior _ => Behavior.Reader.Question.expected
-  | .requirement _ => Requirement.Reader.Question.done
+  | .requirement _ => UseCase.Reader.Question.done
   | .constraint _ => Constraint.Reader.Question.constraint
   | .rule _ => Rule.Reader.Question.rule
 
@@ -321,7 +334,7 @@ def Artifact.Spec.Item.kind : Artifact.Spec.Item → Artifact.Spec.Kind
 def Artifact.Spec.Kind.genre : Artifact.Spec.Kind → Genre
   | .actor => Actor.genre
   | .behavior => Behavior.genre
-  | .useCase => Need.genre
+  | .useCase => UseCase.genre
   | .constraint => Constraint.genre
   | .rule => Rule.genre
 
@@ -329,9 +342,9 @@ def Artifact.Spec.Kind.genre : Artifact.Spec.Kind → Genre
 theorem Artifact.Spec.Item.question_answered (x : Artifact.Spec.Item) :
     ∃ m ∈ x.kind.genre.moves, m.answers x.question := by
   cases x <;> simp [Artifact.Spec.Item.kind, Artifact.Spec.Kind.genre, Artifact.Spec.Item.question,
-    Actor.genre, Behavior.genre, Need.genre, Constraint.genre, Rule.genre,
-    Actor.Move.actor, Need.Move.useCase, Requirement.Move.requirements,
-    Behavior.Move.factors, Behavior.Move.guard, Behavior.Move.expected, Need.Move.flow,
+    Actor.genre, Behavior.genre, UseCase.genre, Constraint.genre, Rule.genre,
+    Actor.Move.actor, UseCase.Move.useCase, UseCase.Move.requirements,
+    Behavior.Move.factors, Behavior.Move.guard, Behavior.Move.expected, UseCase.Move.scenario,
     Constraint.Move.constraint, Rule.Move.rule, Rule.Move.ruleBasis]
 
 /-- `x.StatedIn s` は「節 `s` が、仕様の項目 `x` を述べている」。 -/

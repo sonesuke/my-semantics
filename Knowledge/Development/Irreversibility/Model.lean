@@ -11,8 +11,7 @@ namespace Knowledge.Development
 /-! ## 振る舞いの変化 -/
 
 /-- 振る舞いの変化。操作の名前で前後を対応づけ、加える・除く・変えるに分ける。
-ガードが変わるのも、振る舞いを変えること（`modify`）である（`Behavior.changes_replace`）。ガードを狭めれば確かめる組はただ減る
-（`Behavior.cases_restrict`）ので、ガードの変化を数えないと、確かめる組を減らす変化が、変化として見えなくなる。
+ガードが変わるのも、振る舞いを変えること（`modify`）である（`Behavior.changes_replace`）。
 外から見える振る舞いのガードを変えれば、外から見える変化として数えられる（`Behavior.changes_replace_exposed`）。 -/
 inductive Behavior.Change where
   | add (b : Behavior)              -- 加える（前に同じ名前の振る舞いがない）
@@ -92,12 +91,6 @@ theorem Behavior.changes_replace {l₁ l₂ : List Behavior} {b b' : Behavior}
   unfold Behavior.changes
   rw [hg, hf]
   simp [hn]
-
-/-- 名前が重ならない並びで、振る舞いのガードを絞り、もとと違う振る舞いになれば、変化は、それを変える（`modify`）一つだけである。 -/
-theorem Behavior.changes_restrict {l₁ l₂ : List Behavior} {b : Behavior} {P : Factor.Case b.factors → Prop}
-    (hd : ((l₁ ++ b :: l₂).map (·.name)).Nodup) (hne : b.restrict P ≠ b) :
-    Behavior.changes (l₁ ++ b :: l₂) (l₁ ++ b.restrict P :: l₂) = [.modify b (b.restrict P)] :=
-  Behavior.changes_replace hd rfl hne
 
 open Classical in
 /-- 名前が重ならない並びで、外から見える振る舞いを同じ名前の別の振る舞いに替えると、その変化は外から見える。

@@ -24,4 +24,7 @@ opaque Format.ShortCells : Format → Prop
 /-- 項目ごとの表である。項目ごとに表を一つ置き、その項目の値を行に並べる。項目ごとに行の数が違うものを一つの表にまとめない。 -/
 opaque Format.TablePerItem : Format → Prop
 
+/-- 項目ごとの小見出しである。項目ごとに、名前を小見出しに置き、その下に項目の中身を書く。 -/
+opaque Format.SectionPerItem : Format → Prop
+
 end Knowledge.Documentation
