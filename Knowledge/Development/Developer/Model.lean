@@ -1,4 +1,5 @@
 import Knowledge.Development.Artifact.Model
+import Knowledge.Development.Rule.Model
 import Knowledge.Development.Source.Model
 import Knowledge.Documentation.Model
 

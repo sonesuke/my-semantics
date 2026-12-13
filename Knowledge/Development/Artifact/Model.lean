@@ -7,6 +7,7 @@ import Knowledge.Documentation.Model
 import Knowledge.InformationArchitecture.Model
 import Knowledge.DomainModeling.Model
 import Knowledge.Development.Source.Model
+import Knowledge.Development.Rule.Model
 
 /-! # 成果物のモデル
 
@@ -96,23 +97,13 @@ theorem UseCase.realizedBy_of_behaviors {u : UseCase} {impl : List Implementatio
 
 /-! ## 成果物 -/
 
-/-- 設計ルール。ソースが従う決まり。要件でも振る舞いでもない。
-ルールは各ソースの書き方（コードとコメント）についての決まりなので、振る舞いと違いソース一つずつを相手にする。 -/
-structure Rule where
-  ConformedBy : Source → Prop  -- ソース一つがルールに適合する
-
-/-- 設計ルールの出どころ。設計ルールは、要件か制約から決まる。 -/
-inductive Rule.Basis where
-  | requirement (r : Requirement)  -- 要件
-  | constraint (c : Constraint)    -- 制約
-
 /-- 置き場所。断面のファイル（地図の葉）で、事実を置ける所。ドキュメント・ソース・それ以外のどれかである。 -/
 inductive Place where
   | document (d : Document)  -- ドキュメント
   | source (s : Source)      -- ソース
   | other (o : Other)        -- それ以外
 
-/-- 成果物。開発者が作り、保守するもの。設計ルールも含める。
+/-- 成果物。開発者が作り、保守するもの。設計ルール（`Rule`）を持つが、定めない。
 断面は、ディレクトリとファイルの地図（`Map`）として持つ。地図の葉は置き場所（ドキュメント・ソース・それ以外のどれか）で、
 ドキュメント・ソース・それ以外の並びは、地図の葉から求める（同じものを別々に持たない）。
 決定論的に生成され、手を加えないもの（`flake.lock`、`package-lock.json` など）は含めない。生成の入力には断面の外（その時点の上流）を

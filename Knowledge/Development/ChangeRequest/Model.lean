@@ -1,4 +1,5 @@
 import Knowledge.Development.Artifact.Model
+import Knowledge.Development.Rule.Model
 
 /-! # 変更要件のモデル
 
