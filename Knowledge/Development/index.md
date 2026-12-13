@@ -6,6 +6,7 @@
 
 - [成果物](./Artifact/artifact.md)
 - [振る舞い](./Behavior/behavior.md)
+- [変更要件](./ChangeRequest/change-request.md)
 - [適合の検査](./Conformance/conformance.md)
 - [制約](./Constraint/constraint.md)
 - [開発者](./Developer/developer.md)
@@ -19,6 +20,7 @@
 - [リポジトリ](./Repository/repository.md)
 - [Requestor](./Requestor/requestor.md)
 - [要件](./Requirement/requirement.md)
+- [ソース](./Source/source.md)
 - [割り方](./Split/split.md)
 - [Task](./Task/task.md)
 - [ユースケース](./UseCase/use-case.md)

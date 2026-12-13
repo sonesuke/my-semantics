@@ -12,14 +12,12 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 # 成果物
 
-成果物（`Artifact`）は、開発者が作り、保守するもの。リポジトリの断面（ある時点のブランチの中身）として扱う。[要求](../Need/need.md)・[制約](../Constraint/constraint.md)・取り込まれた[要件](../Requirement/requirement.md)・振る舞い・断面の[地図](../../InformationArchitecture/Map/map.md)（葉はドキュメント・ソース・それ以外のファイル）・設計ルールからなる。
+成果物（`Artifact`）は、開発者が作り、保守するもの。リポジトリの断面（ある時点のブランチの中身）として扱う。[要求](../Need/need.md)・[制約](../Constraint/constraint.md)・取り込まれた[要件](../Requirement/requirement.md)・振る舞い・断面の[地図](../../InformationArchitecture/Map/map.md)（葉はドキュメント・[ソース](../Source/source.md)・それ以外のファイル）・設計ルールからなる。
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。仕様のドキュメントの読者は `Reader.lean` に、種類は `Genre.lean` に置く。
+`Model.lean` に、次の順で置いている。ソースとそれ以外のファイルは[ソース](../Source/source.md)に、変更は[変更要件](../ChangeRequest/change-request.md)に置く。仕様のドキュメントの読者は `Reader.lean` に、種類は `Genre.lean` に置く。
 
-- ソース：`Implementation`・`Comment`・`Source.Form`・`Source.Form.intent`・`Source.Heading`・`Source.Body`・`Source.Block`・`Source.Block.Formed`・`Source`・`Source.code`・`Source.comments` など
-- それ以外のファイル：`Config`・`Media`・`Other`
 - 観測される振る舞い（期待される振る舞いは[振る舞い](../Behavior/behavior.md)）：`Implementation.observe`・`Behavior.RealizedBy`・`Behavior.RealizedBy.observe_eq`・`Behavior.not_realizedBy_of_case`
 - 観測される畳み込み（ユースケースは[ユースケース](../UseCase/use-case.md)）：`UseCase.observe`・`UseCase.RealizedBy`・`Behavior.RealizedBy.observe_apply`・`Behavior.foldl_observe`・`UseCase.realizedBy_of_behaviors`
 - 成果物：`Rule`・`Rule.Basis`・`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.spec_eq_iff`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
@@ -35,7 +33,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 - よく構造化されていること：`Artifact.WellStructured`・`Artifact.DocumentsGuide`・`Artifact.documents_wellStructured`
 - よく地図になっていること：`Artifact.placeAt`・`Artifact.pathOf`・`Artifact.uses`・`Place.kebab`・`Place.face`・`Artifact.WellMapped`
 - 区域：`Artifact.zonePlaces`・`Artifact.SameOutside`・`Artifact.zoneSources`・`Artifact.outsideSources` など
-- 変更：`Artifact.Files`・`Artifact.Diff`・`Artifact.ChangeRequest`・`Artifact.ChangeRequest.atoms`・`Artifact.ChangeRequest.Refined`・`Artifact.ChangeRequest.ChangesRules`・`Artifact.ChangeRequest.RequestWorded`・`Artifact.ChangeRequest.requestWorded_iff_of_speaksNeeds`・`Artifact.ChangeRequest.apply`・`Artifact.ChangeRequest.applySpec`・`Artifact.ChangeRequest.spec_apply`・`Artifact.ChangeRequest.keep`・`Artifact.ChangeRequest.applySpec_keep`
 
 ## 成果物について問える性質の比べ方
 
@@ -55,8 +52,9 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 | | 読ませるかを決めるもの | 要約を受け持つもの |
 | --- | --- | --- |
-| ソース | 宣言の形（`Source.Form.intent`）。主張（`theorem`）は主張で、定義（`def`）は docstring で止まれる | 宣言の見出し（名前と型と docstring） |
 | ドキュメント（md） | 書式の決まり：見出しは読ませる（`Artifact.DocumentsGuide`） | ファイルの説明（OKF の `description`） |
+
+ソースの受け持ちは、[ソース](../Source/source.md)の「読ませるかと要約の受け持ち」にある。
 
 ## 仕様のドキュメントの種類
 
@@ -94,5 +92,5 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 - 費用（区域のソースの費用、ルールとソースの費用、区域の中でソースが最小）は、[開発者](../Developer/developer.md)が持つ。
 - 区域は、Issue が触れてよい場所を渡すのに使う（`Issue.zone`、[Issue](../Issue/issue.md)）。
 - 変更の Task は仕様（`Artifact.Spec`）を変え、リファクタリングは仕様を変えない（[Task](../Task/task.md)）。
-- 変更要件は、Issue と PR の範囲が持つ（[Issue](../Issue/issue.md)・[PR](../PullRequest/pull-request.md)）。何も変えない変更要件は、リファクタリングの Issue の変更要件になる。
+- 仕様の変え方は、[変更要件](../ChangeRequest/change-request.md)が持つ。
 - 理由つきの写しを入れることは、PR の逸脱になる（[PR](../PullRequest/pull-request.md) の「既定路線と逸脱」）。
