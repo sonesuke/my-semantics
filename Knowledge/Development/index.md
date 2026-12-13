@@ -4,6 +4,7 @@
 
 ## 構成
 
+- [アクター](./Actor/actor.md)
 - [成果物](./Artifact/artifact.md)
 - [振る舞い](./Behavior/behavior.md)
 - [変更要件](./ChangeRequest/change-request.md)

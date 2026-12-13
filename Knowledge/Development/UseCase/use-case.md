@@ -5,6 +5,7 @@ description: 使い方を表す。始まりの状態（水準の列）を受け�
 tags: [development, use-case, behavior]
 sources:
   - resource: ./Model.lean
+  - resource: ../Actor/Model.lean
   - resource: ../Artifact/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 ---
@@ -16,6 +17,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 ## Lean で読むもの
 
 - `Model.lean`：`Behavior.Allows`・`Behavior.apply`・`Behavior.apply_of_guard`・`UseCase.Step`・`UseCase.Step.apply`・`UseCase.WalksFrom`・`UseCase`・`UseCase.behaviors`・`UseCase.planned`・`UseCase.Walks`・`UseCase.Coherent`
+- システムがアクターの一員を知る（`Model.lean`）：`Actor.Known`・`Actor.Known.Represents`・`Actor.Known.Represents.mem`・`Actor.Known.Represents.level_eq`・`Actor.Known.Represents.member_eq`・`UseCase.KnowsSubject`・`UseCase.KnowsSubject.subject_eq`・`UseCase.KnowsSubject.subject_mem`
 - 初期状態から着ける状態（`Model.lean`）：`Behavior.Reachable`・`Behavior.restrictTo`・`Behavior.allows_of_allows_restrict`・`Behavior.apply_restrict`・`Behavior.allows_restrictTo`・`Behavior.reachable_restrict`・`UseCase.restrictTo`・`UseCase.walksFrom_restrict`・`UseCase.coherent_restrict`
 - 観測される畳み込みとの照合は、実装を持つ[成果物](../Artifact/artifact.md)の `Model.lean` に置く：`UseCase.Step.observe`・`UseCase.observe`・`UseCase.RealizedBy`・`UseCase.realizedBy_of_behaviors`
 
@@ -38,7 +40,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 | john | 空・空・なし | ID を入れる（john） → パスワードを入れる（john のもの） → 送る | john・john のもの・john |
 | john | 空・空・なし | ID を入れる（john） → 送る | john・空・なし |
 
-主な流れの順番は、振る舞いの列として断面に残る。どの値を渡したかは、列の一歩ごとに読める。同じ「ID を入れる」でも、渡す値が違えば別の流れになる。主体の john は、利用者（アクター）の水準の一つで、ユースケースの起点として語られる。主な流れでは、終点で「ログイン中の人 = john」として、因子の水準にもなる。
+主な流れの順番は、振る舞いの列として断面に残る。どの値を渡したかは、列の一歩ごとに読める。同じ「ID を入れる」でも、渡す値が違えば別の流れになる。主体の john は、利用者（[アクター](../Actor/actor.md)）の一員で、ユースケースの起点として語られる。主な流れでは、終点で因子「ログイン中の人」が john を表す水準をとり、システムが主体を知る（`UseCase.KnowsSubject`）。その水準は、利用者の一員 john との対応（`Actor.Known`）で結ぶので、表の期待値の john は、主体の john と別に書いたものではない。
 
 ## ほかとのつながり
 
