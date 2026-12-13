@@ -28,20 +28,20 @@ Issue は、[Task](../Task/task.md) の計画を伝える文書である。要�
 
 | | 変更の Issue（`Task.Kind.change`） | リファクタリングの Issue（`Task.Kind.refactoring`） |
 | --- | --- | --- |
-| 持つもの | 変更要件（なぜを含む）と区域 | なぜ（区域の読む費用が高いこと）と区域 |
+| 持つもの | 変更要件（なぜを含む）と作業領域 | なぜ（作業領域の読む費用が高いこと）と作業領域 |
 | 縛り | 要件が成り立つ | 仕様を変えない（`PullRequest.Keeps`、条件の段） |
-| 終わったか | 要件が成り立つ（`PullRequest.Resolves`、条件） | 縛りを守り、区域のソースの費用が変更前より大きくない（`PullRequest.Refactors`、程度） |
+| 終わったか | 要件が成り立つ（`PullRequest.Resolves`、条件） | 縛りを守り、作業領域のソースの費用が変更前より大きくない（`PullRequest.Refactors`、程度） |
 
 - リファクタリングの Issue は、変更要件を持たない。費用を要件にすると程度に線を引くことになり、[規則の強さ](../../Discipline/discipline.md)と食い違うためである。振る舞いを変えたいなら、変更の Issue にする（[リファクタリング](../Refactoring/refactoring.md)）。
-- Issue の理由は要求の価値を述べ、PR の既定路線を定める（[既定路線と逸脱](../Deviation/deviation.md)）。Issue の区域（`Issue.zone`、[成果物](../Artifact/artifact.md)）は、PR が整えてよい変更の周りを渡す。「範囲」は PR が引き受ける変更要件の意味で使うので、触れてよい場所は区域と呼ぶ。
+- Issue の理由は要求の価値を述べ、PR の既定路線を定める（[既定路線と逸脱](../Deviation/deviation.md)）。Issue の作業領域（`Issue.workArea`、[成果物](../Artifact/artifact.md)）は、PR が整えてよい変更の周りを渡す。「範囲」は PR が引き受ける変更要件の意味で使うので、触れてよい場所は作業領域と呼ぶ。
 
 ## 本文の書き方
 
-leaf の Issue の本文は、[情報伝達](../../Documentation/documentation.md)の考え方を当てはめた文書の種類（`Issue.leafGenre`）に従う。節は、なぜこの変更を求めるか・前提・変更要件・範囲の外・区域の順に並べる。
+leaf の Issue の本文は、[情報伝達](../../Documentation/documentation.md)の考え方を当てはめた文書の種類（`Issue.leafGenre`）に従う。節は、なぜこの変更を求めるか・前提・変更要件・範囲の外・作業領域の順に並べる。
 
 - 要件は、一つずつ、満たされたかを判断できる形で、箇条書きで書く。振る舞いから来る要件は、その振る舞いの言葉で書く。
 - 前提と範囲の外は、変更要件の節の中の段落でなく、節として持つ。前提は、実装する人が始められるかを先に知れるよう、変更要件より前に置く。前提の節には、前提とする要件と、待つリファクタリングの Issue の両方を書く（`Issue.Leaf.parts`）。
-- 区域の節は省けない。Task はいつも区域を持ち、実装する人はどこまで整えてよいかを、承認者は PR が区域の外に触れたか（`PullRequest.OutOfZone`）を、[プロジェクトマネージャー](../ProjectManager/project-manager.md)は先にリファクタリングを置くべきか（`Issue.RefactoringFirst`）を、区域から知るためである。
+- 作業領域の節は省けない。Task はいつも作業領域を持ち、実装する人はどこまで整えてよいかを、承認者は PR が作業領域の外に触れたか（`PullRequest.OutOfWorkArea`）を、[プロジェクトマネージャー](../ProjectManager/project-manager.md)は先にリファクタリングを置くべきか（`Issue.RefactoringFirst`）を、作業領域から知るためである。
 - 承認者の「Issueは何を求めているのか」は、PR の承認者の問いと同じ問い（`PullRequest.Approver.Question.requested`）を使う。答えの要件一つずつは、PR の範囲の表の行になる（[PR](../PullRequest/pull-request.md)）。
 - Issue と PR で同じ語を使い、言い直さない。
 
@@ -124,4 +124,4 @@ Issue は、一度書いたら終わりの文書ではない。本文は、な�
 
 内容が親 Issue を表すことと、親 Issue の読者が目的を果たせることは、まだ定めていない。PR の側でも、親の PR と破棄の PR は内容が PR を表すことを持たないので、揃えるなら一緒に扱う。
 
-区域の節の書き方（パスで書くか、ディレクトリで書くか）と、親 Issue の区域の節、親の区域と子の区域の関係も、まだ定めていない。
+作業領域の節の書き方（パスで書くか、ディレクトリで書くか）と、親 Issue の作業領域の節、親の作業領域と子の作業領域の関係も、まだ定めていない。

@@ -239,9 +239,9 @@ theorem Repository.healthy_remedy_resplit {c : Developer} {automated : List Evid
     (s.remedy (.split i cs)).Healthy :=
   Repository.healthy_remedy_split hs h.2.2.2.1.2 hc
 
-/-! ## 区域が重なる Issue を待たせる
+/-! ## 作業領域が重なる Issue を待たせる
 
-区域が重なる開いた Issue の組（`Repository.OverlapOrdered`）への手当て。新しい手当ては作らず、一方を待たせる書き換えとして読む。
+作業領域が重なる開いた Issue の組（`Repository.OverlapOrdered`）への手当て。新しい手当ては作らず、一方を待たせる書き換えとして読む。
 - 同じ親の中：親 Issue を分解し直し（`Requestor.Remedy.split`）、子の一方 `q` を、もう一方 `p` の後に来るように置き換える。
   `p` が提案する要件を `q` の前提に足す（`Task.Plan.after`）か、`p` がリファクタリングなら、`q` に `p` を待たせる（`Task.Plan.waitOn`）。
   要件を提案しない変更の子は、どちらの形でも待てないので、ここでは扱わない。
@@ -428,7 +428,7 @@ theorem Task.Plan.healthyAt_replace_after {i p q : Task.Plan} {r : Requirement} 
     · exact .inr ⟨p, hp, hrp⟩
     · exact .inl hs
 
-/-- 前提とする要件を足すと、`q` は `p` の後に来る。区域が重なっていた組は、もう並行しない。 -/
+/-- 前提とする要件を足すと、`q` は `p` の後に来る。作業領域が重なっていた組は、もう並行しない。 -/
 theorem Task.Plan.ordered_replace_after {i p q : Task.Plan} {r : Requirement} (hp : p ∈ i.children)
     (hq : q ∈ i.children) (hne : p ≠ q) (hrp : r ∈ p.requirements) :
     (i.replace q (q.after r)).Ordered p (q.after r) := by
@@ -464,7 +464,7 @@ theorem Task.Plan.healthyAt_replace_waitOn {i p q : Task.Plan} {a : Artifact} {m
     · exact .inr hp
     · exact .inl hw
 
-/-- リファクタリングを待たせると、`q` は `p` の後に来る。区域が重なっていた組は、もう並行しない。 -/
+/-- リファクタリングを待たせると、`q` は `p` の後に来る。作業領域が重なっていた組は、もう並行しない。 -/
 theorem Task.Plan.ordered_replace_waitOn {i p q : Task.Plan} (hp : p ∈ i.children) (hq : q ∈ i.children)
     (hne : p ≠ q) (hpr : p.task.Refactoring) :
     (i.replace q (p.waitOn q)).Ordered p (p.waitOn q) := by
@@ -504,7 +504,7 @@ theorem Repository.healthy_remedy_replace {s : Repository} {P : Issue} {q q' : T
     · simp only [hxq, ite_false] at hkc hkd ⊢
       exact hc _ hxP hkc hkd
 
-/-- 同じ親の中で、区域が重なる並行な子の一方に前提を足して待たせる手当ては、区域が重なる開いた Issue を待たせる決まり
+/-- 同じ親の中で、作業領域が重なる並行な子の一方に前提を足して待たせる手当ては、作業領域が重なる開いた Issue を待たせる決まり
 （`Repository.OverlapOrdered`、条件の段）を取り戻す分解の手当てで、同じ親の健全な割り方（`Task.Plan.SplitRival`）に書き換え、
 済んだ子を残し、割り方の費用は真に下がる（`Task.Plan.splitCost_replace_after_lt`）。待たせた子は先の子の上に積まれるので、
 中の巻き込み（`Task.Plan.innerReach`）は増えうる。条件の段の規則を取り戻す手当ては、程度で比べる割り直し（`Task.Plan.Resplit`）より先に立つので、

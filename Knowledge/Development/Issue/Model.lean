@@ -30,8 +30,8 @@ def Issue.waitsFor (i : Issue) : List Issue := i.taskPlan.waitsFor.map Issue.mk
 def Issue.HasPrerequisites (i : Issue) : Prop :=
   i.prerequisites ≠ [] ∨ i.waitsFor ≠ []
 
-/-- Issue が表す Task で触れてよい区域。 -/
-def Issue.zone (i : Issue) : InformationArchitecture.Map.Zone := i.task.zone
+/-- Issue が表す Task で触れてよい作業領域。 -/
+def Issue.workArea (i : Issue) : InformationArchitecture.Map.Zone := i.task.workArea
 
 /-- Issue が表す Task の変更要件。 -/
 def Issue.changeRequest (i : Issue) : Artifact.ChangeRequest := i.task.changeRequest

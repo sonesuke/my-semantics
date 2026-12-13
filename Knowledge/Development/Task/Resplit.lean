@@ -2,7 +2,7 @@ import Knowledge.Development.Task.SplitCompare
 
 /-! # 割り方を書き換える
 
-先にリファクタリングを置く、割り直す、区域が重なる子を待たせる。どれも、割り方を辞書式に悪くしないかで見る。 -/
+先にリファクタリングを置く、割り直す、作業領域が重なる子を待たせる。どれも、割り方を辞書式に悪くしないかで見る。 -/
 
 namespace Knowledge.Development
 
@@ -11,11 +11,11 @@ open Knowledge.Discipline (NoWorse)
 
 /-! ## リファクタリングを先に置く費用
 
-エントロピーがある区域に k 個の変更の子が触れるとき、先頭にリファクタリングを足して k 個がそれを待つと、
-k 個の子はそれぞれ区域の乱れを読まずに済み、代わりにリファクタリングの子が一度だけ読む。
-割り方の費用は、区域のエントロピーの (k - 1) 倍だけ下がる。`Issue.RefactoringFirst` の費用の裏づけである。
-衝突の費用は変えない前提を置く。区域 `z` に触れる子は `ks` のすべてで、ほかの子 `os` の区域は `z` と重ならない。
-足す `r` は今の子でなく、どの子も `r` より先に来ない。`r` が `os` と並行で区域が重なれば、衝突が本当に増えるため。 -/
+エントロピーがある作業領域に k 個の変更の子が触れるとき、先頭にリファクタリングを足して k 個がそれを待つと、
+k 個の子はそれぞれ作業領域の乱れを読まずに済み、代わりにリファクタリングの子が一度だけ読む。
+割り方の費用は、作業領域のエントロピーの (k - 1) 倍だけ下がる。`Issue.RefactoringFirst` の費用の裏づけである。
+衝突の費用は変えない前提を置く。作業領域 `z` に触れる子は `ks` のすべてで、ほかの子 `os` の作業領域は `z` と重ならない。
+足す `r` は今の子でなく、どの子も `r` より先に来ない。`r` が `os` と並行で作業領域が重なれば、衝突が本当に増えるため。 -/
 
 /-- リファクタリング `r` を待たせた計画。 -/
 def Task.Plan.waitOn (r p : Task.Plan) : Task.Plan :=
@@ -29,11 +29,11 @@ def Task.Plan.refactorFirst (i r : Task.Plan) (ks os : List Task.Plan) : Task.Pl
 theorem Task.Plan.childCost_waitOn (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     (a : Artifact) {r p : Task.Plan} (hr : r.task.Refactoring) (hp : ¬p.task.Refactoring)
     (hw : ¬∃ w ∈ p.waitsFor, w.task.Refactoring) :
-    (r.waitOn p).childCost c automated upper a + a.entropy c p.task.zone = p.childCost c automated upper a := by
+    (r.waitOn p).childCost c automated upper a + a.entropy c p.task.workArea = p.childCost c automated upper a := by
   have h1 : (r.waitOn p).overrunCost c a = 0 :=
     Task.Plan.overrunCost_of_waits c a ⟨r, List.mem_cons_self .., hr⟩
   have h2 := Task.Plan.overrunCost_of_not_waits c a hp hw
-  have hd : (r.waitOn p).deviationCost c upper a + a.entropy c p.task.zone = p.deviationCost c upper a := by
+  have hd : (r.waitOn p).deviationCost c upper a + a.entropy c p.task.workArea = p.deviationCost c upper a := by
     unfold Task.Plan.deviationCost
     rw [h1, h2]
     rfl
@@ -150,13 +150,13 @@ private theorem refactorFirst_pairs {i r : Task.Plan} {ks os : List Task.Plan}
       (fun z hz w hw => hpre z hz w.1 w.2 (hL w hw).1 (hL w hw).2.1) hz hw
   exact ⟨L, rfl, hj, hiL, fun z hz => (hL z hz).1, hnr, hord⟩
 
-/-- 先にリファクタリングを置いても、衝突する組の数は変わらない。区域 `z` のリファクタリング `r` が今の子でなく、
-どの子も `r` より先に来ず、ほかの子 `os` の区域が `z` と重ならなければ成り立つ。`r` を待つ子 `ks` は `r` の後に来るので、
-`r` と衝突しない。`os` は区域が `z` と重ならないので、`r` と衝突しない。`r` の前の子がないので、`r` を通る新しい順番は、
+/-- 先にリファクタリングを置いても、衝突する組の数は変わらない。作業領域 `z` のリファクタリング `r` が今の子でなく、
+どの子も `r` より先に来ず、ほかの子 `os` の作業領域が `z` と重ならなければ成り立つ。`r` を待つ子 `ks` は `r` の後に来るので、
+`r` と衝突しない。`os` は作業領域が `z` と重ならないので、`r` と衝突しない。`r` の前の子がないので、`r` を通る新しい順番は、
 今の子どうしの並行を変えない。 -/
 theorem Task.Plan.conflictCount_refactorFirst {i r : Task.Plan} {ks os : List Task.Plan} {z : Map.Zone}
-    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
-    (hk : ∀ p ∈ ks, ¬p.task.Refactoring) (hos : ∀ o ∈ os, ¬z.Overlaps o.task.zone)
+    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.workArea = z)
+    (hk : ∀ p ∈ ks, ¬p.task.Refactoring) (hos : ∀ o ∈ os, ¬z.Overlaps o.task.workArea)
     (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) :
     (i.refactorFirst r ks os).conflictCount = i.conflictCount := by
   let j := i.refactorFirst r ks os
@@ -176,14 +176,14 @@ theorem Task.Plan.conflictCount_refactorFirst {i r : Task.Plan} {ks os : List Ta
   simp only [Task.Plan.Conflicts, Task.Plan.Parallel, hLt z hz, hLt w hw]
   exact and_congr Iff.rfl (and_congr (not_congr (hord z hz w hw)) (not_congr (hord w hw z hz)))
 
-/-- 先にリファクタリングを置いた割り方の費用。区域 `z` にエントロピー `e` がある断面で、区域 `z` に触れる、どのリファクタリングも
-待たない変更の子 `ks`（k 個）に、区域 `z` のリファクタリング `r` を待たせて先頭に足すと、割り方の費用は、
+/-- 先にリファクタリングを置いた割り方の費用。作業領域 `z` にエントロピー `e` がある断面で、作業領域 `z` に触れる、どのリファクタリングも
+待たない変更の子 `ks`（k 個）に、作業領域 `z` のリファクタリング `r` を待たせて先頭に足すと、割り方の費用は、
 k 個の子がそれぞれ読んでいた `e` が消え、`r` が読む `e` が一つ加わる。 -/
 theorem Task.Plan.splitCost_refactorFirst (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     {a : Artifact} (hc : a.Correct) (hf : a.Conforms) {i r : Task.Plan} {ks os : List Task.Plan} {z : Map.Zone}
-    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
-    (hk : ∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
-    (hos : ∀ o ∈ os, ¬z.Overlaps o.task.zone) (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) :
+    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.workArea = z)
+    (hk : ∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.workArea = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
+    (hos : ∀ o ∈ os, ¬z.Overlaps o.task.workArea) (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) :
     (i.refactorFirst r ks os).splitCost c automated upper a + ks.length * a.entropy c z =
       i.splitCost c automated upper a + a.entropy c z := by
   have hcc := Task.Plan.conflictCount_refactorFirst hi hr hrz (fun p hp => (hk p hp).1) hos hrn
@@ -191,7 +191,7 @@ theorem Task.Plan.splitCost_refactorFirst (c : Developer) (automated : List Evid
   have hrc := Task.Plan.childCost_of_refactoring c automated upper hr hc hf
   rw [hrz] at hrc
   have hks : ∀ ks : List Task.Plan,
-      (∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring) →
+      (∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.workArea = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring) →
       ((ks.map r.waitOn).map (·.childCost c automated upper a)).sum + ks.length * a.entropy c z =
         (ks.map (·.childCost c automated upper a)).sum := by
     intro ks hk
@@ -209,25 +209,25 @@ theorem Task.Plan.splitCost_refactorFirst (c : Developer) (automated : List Evid
     List.sum_append, hrc]
   omega
 
-/-- 区域にエントロピーがあり、そこに触れる変更の子が二つ以上あれば、先にリファクタリングを置くと、割り方の費用は真に下がる。 -/
+/-- 作業領域にエントロピーがあり、そこに触れる変更の子が二つ以上あれば、先にリファクタリングを置くと、割り方の費用は真に下がる。 -/
 theorem Task.Plan.splitCost_refactorFirst_lt (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     {a : Artifact} (hc : a.Correct) (hf : a.Conforms) {i r : Task.Plan} {ks os : List Task.Plan} {z : Map.Zone}
-    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
-    (hk : ∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
-    (hos : ∀ o ∈ os, ¬z.Overlaps o.task.zone) (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r)
+    (hi : i.children = ks ++ os) (hr : r.task.Refactoring) (hrz : r.task.workArea = z)
+    (hk : ∀ p ∈ ks, ¬p.task.Refactoring ∧ p.task.workArea = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
+    (hos : ∀ o ∈ os, ¬z.Overlaps o.task.workArea) (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r)
     (h2 : 2 ≤ ks.length) (he : 0 < a.entropy c z) :
     (i.refactorFirst r ks os).splitCost c automated upper a < i.splitCost c automated upper a := by
   have h := Task.Plan.splitCost_refactorFirst c automated upper hc hf hi hr hrz hk hos hrn
   have : 2 * a.entropy c z ≤ ks.length * a.entropy c z := Nat.mul_le_mul_right _ h2
   omega
 
-/-- 区域に触れる変更の子が一つだけなら、先にリファクタリングを置いても、割り方の費用は変わらない。
+/-- 作業領域に触れる変更の子が一つだけなら、先にリファクタリングを置いても、割り方の費用は変わらない。
 その子が読む乱れを、リファクタリングの子が代わりに読むだけになるため。先にリファクタリングを置かない理由の、費用の裏づけになる。 -/
 theorem Task.Plan.splitCost_refactorFirst_single (c : Developer) (automated : List Evidence)
     (upper : DomainModeling.Context) {a : Artifact} (hc : a.Correct) (hf : a.Conforms) {i r p : Task.Plan}
-    {os : List Task.Plan} {z : Map.Zone} (hi : i.children = [p] ++ os) (hr : r.task.Refactoring) (hrz : r.task.zone = z)
-    (hp : ¬p.task.Refactoring ∧ p.task.zone = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
-    (hos : ∀ o ∈ os, ¬z.Overlaps o.task.zone) (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) :
+    {os : List Task.Plan} {z : Map.Zone} (hi : i.children = [p] ++ os) (hr : r.task.Refactoring) (hrz : r.task.workArea = z)
+    (hp : ¬p.task.Refactoring ∧ p.task.workArea = z ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring)
+    (hos : ∀ o ∈ os, ¬z.Overlaps o.task.workArea) (hrn : r ∉ i.children ∧ ∀ x ∈ i.children, ¬x.Precedes r) :
     (i.refactorFirst r [p] os).splitCost c automated upper a = i.splitCost c automated upper a := by
   have h := Task.Plan.splitCost_refactorFirst c automated upper hc hf hi hr hrz (by simpa using hp) hos hrn
   simp only [List.length_singleton, Nat.one_mul] at h
@@ -423,12 +423,12 @@ theorem Task.Plan.not_resplit_refactorFirst (c : Developer) (automated : List Ev
   have := List.length_pos_iff.mpr h1
   omega
 
-/-! ## 区域が重なる子を待たせる
+/-! ## 作業領域が重なる子を待たせる
 
-区域が重なる並行な二つの子の一方を、もう一方の後に来るように割り直すと、その組は衝突しなくなる。子どうしの順番を保つかぎり、
+作業領域が重なる並行な二つの子の一方を、もう一方の後に来るように割り直すと、その組は衝突しなくなる。子どうしの順番を保つかぎり、
 ほかの組は並行でなくなることはあっても、新しく並行にはならないので、衝突は増えない。子の費用を大きくしなければ、
 割り方の費用は真に下がる。待たせ方は、待たせる子の前提に、先の子が提案する要件を足す（`Task.Precedes`）か、先の子が
-リファクタリングなら、待つリファクタリングに足す（`Task.Plan.waitOn`）。区域が重なる開いた Issue を待たせる決まりの、費用の裏づけである。 -/
+リファクタリングなら、待つリファクタリングに足す（`Task.Plan.waitOn`）。作業領域が重なる開いた Issue を待たせる決まりの、費用の裏づけである。 -/
 
 private theorem sum_map_le {f g : Task.Plan → Nat} {l : List Task.Plan} (h : ∀ x ∈ l, f x ≤ g x) :
     (l.map f).sum ≤ (l.map g).sum := by
@@ -441,12 +441,12 @@ private theorem sum_map_le {f g : Task.Plan → Nat} {l : List Task.Plan} (h : �
     omega
 
 /-- 衝突していた組を順番に並べると、割り方の費用は真に下がる。子を `f` で写して割り直し、写しが子の費用を大きくせず、
-区域を変えず、子どうしの「先に済んでいなければならない」を保ち、衝突していた二つの子 `p`・`q` について `p` の写しが
+作業領域を変えず、子どうしの「先に済んでいなければならない」を保ち、衝突していた二つの子 `p`・`q` について `p` の写しが
 `q` の写しより先に来るなら成り立つ。衝突の組は増えず、`p`・`q` の組が一つ減るため。 -/
 theorem Task.Plan.splitCost_lt_of_ordered (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     (a : Artifact) {i j : Task.Plan} {f : Task.Plan → Task.Plan} (hj : j.children = i.children.map f)
     (hcost : ∀ x ∈ i.children, (f x).childCost c automated upper a ≤ x.childCost c automated upper a)
-    (hz : ∀ x ∈ i.children, (f x).task.zone = x.task.zone)
+    (hz : ∀ x ∈ i.children, (f x).task.workArea = x.task.workArea)
     (hp : ∀ x ∈ i.children, ∀ y ∈ i.children, x.Precedes y → (f x).Precedes (f y)) {p q : Task.Plan}
     (hs : List.Sublist [p, q] i.children ∨ List.Sublist [q, p] i.children) (hc : i.Conflicts p q) (hpq : (f p).Precedes (f q))
     (hjus : 0 < c.justify) : j.splitCost c automated upper a < i.splitCost c automated upper a := by
@@ -477,7 +477,7 @@ theorem Task.Plan.splitCost_lt_of_ordered (c : Developer) (automated : List Evid
 def Task.Plan.after (q : Task.Plan) (r : Requirement) : Task.Plan :=
   { q with task := { q.task with prerequisites := r :: q.task.prerequisites } }
 
-/-- 前提とする要件を足しても、子の費用は変わらない。子の費用は、変更要件と区域と待つリファクタリングで決まり、前提によらないため。 -/
+/-- 前提とする要件を足しても、子の費用は変わらない。子の費用は、変更要件と作業領域と待つリファクタリングで決まり、前提によらないため。 -/
 theorem Task.Plan.childCost_after (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     (a : Artifact) (q : Task.Plan) (r : Requirement) :
     (q.after r).childCost c automated upper a = q.childCost c automated upper a :=
@@ -514,7 +514,7 @@ theorem Task.Plan.resplit_replace {c : Developer} {automated : List Evidence} {u
     i.Resplit c automated upper a merged (i.replace q q') :=
   ⟨⟨rfl, hh⟩, Task.Plan.replace_done_mem hd, hle⟩
 
-/-- 区域が重なる並行な二つの子の一方 `q` の前提に、もう一方 `p` が提案する要件 `r` を足して、`p` の後に来るように割り直すと、
+/-- 作業領域が重なる並行な二つの子の一方 `q` の前提に、もう一方 `p` が提案する要件 `r` を足して、`p` の後に来るように割り直すと、
 割り方の費用は真に下がる。子の費用は変わらない（`Task.Plan.childCost_after`）。`q` はリファクタリングでない子に限る。
 リファクタリングは、ほかの子の待つリファクタリングとして指されているので、置き換えるとその順番が切れるため。 -/
 theorem Task.Plan.splitCost_replace_after_lt (c : Developer) (automated : List Evidence)
@@ -546,7 +546,7 @@ theorem Task.Plan.splitCost_replace_after_lt (c : Developer) (automated : List E
   · have hfq : f q = q.after r := ite_eq_left rfl
     exact .inl ⟨r, by rw [hfq]; exact List.mem_cons_self, (hreq p).symm ▸ hr⟩
 
-/-- 区域が重なる並行な二つの子の一方 `q` を、もう一方のリファクタリング `p` を待つように割り直すと、割り方の費用は真に下がる。
+/-- 作業領域が重なる並行な二つの子の一方 `q` を、もう一方のリファクタリング `p` を待つように割り直すと、割り方の費用は真に下がる。
 子の費用は大きくならない（`Task.Plan.childCost_waitOn_le`）。リファクタリングは要件を提案しないので、前提に要件を足す形では待たせられない。 -/
 theorem Task.Plan.splitCost_replace_waitOn_lt (c : Developer) (automated : List Evidence)
     (upper : DomainModeling.Context) (a : Artifact) {i p q : Task.Plan}

@@ -1,8 +1,8 @@
 import Knowledge.Development.Artifact.Model
 
-/-! # 区域のモデル
+/-! # 作業領域
 
-断面の地図の節の並びで、触れてよい場所を渡す。 -/
+作業領域は、Task が触れてよい所で、地図の区域（`Map.Zone`）で表す。ここには、区域を成果物の断面に当てたときの見え方を置く。 -/
 
 namespace Knowledge.Development
 

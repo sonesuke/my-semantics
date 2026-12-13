@@ -7,7 +7,6 @@
 - [アクター](./Actor/actor.md)
 - [成果物](./Artifact/artifact.md)
 - [振る舞い](./Behavior/behavior.md)
-- [変更要件](./ChangeRequest/change-request.md)
 - [適合の検査](./Conformance/conformance.md)
 - [制約](./Constraint/constraint.md)
 - [正しさと適合](./Correctness/correctness.md)
@@ -29,4 +28,3 @@
 - [Task](./Task/task.md)
 - [ユースケース](./UseCase/use-case.md)
 - [検証](./Verification/verification.md)
-- [区域](./Zone/zone.md)

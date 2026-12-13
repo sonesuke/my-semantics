@@ -84,8 +84,8 @@ def ProjectManager.Norm.healthy : ProjectManager.Norm :=
   ⟨Repository.Healthy, .requestor⟩
 
 /-- 開いている leaf の Issue の本文は、どれもその Issue を表す（Requestor が受け持つ。Issue の書き手は Requestor）。
-区域がないまま着手されると、先にリファクタリングを置いているか（`Issue.RefactoringFirst`）も、PR が区域の外に触れたか
-（`PullRequest.OutOfZone`）も問えないため。Issue を書き換えたあとや足したあとに本文が合わなければ、事後に見つけて手当てを求める。
+作業領域がないまま着手されると、先にリファクタリングを置いているか（`Issue.RefactoringFirst`）も、PR が作業領域の外に触れたか
+（`PullRequest.OutOfWorkArea`）も問えないため。Issue を書き換えたあとや足したあとに本文が合わなければ、事後に見つけて手当てを求める。
 親 Issue の本文は問わない。 -/
 def ProjectManager.Norm.issueDescribes : ProjectManager.Norm :=
   ⟨fun s => ∀ i, s.OpenIssue i → i.Leaf → Issue.Leaf.Describes i (s.issueContent i), .requestor⟩
@@ -126,16 +126,16 @@ def Repository.WaitsFor (s : Repository) (i j : Issue) : Prop :=
       P.taskPlan.Ordered v.taskPlan u.taskPlan) ∨
     ∃ u v, s.Root i u ∧ s.Root j v ∧ s.RootOrdered v u
 
-/-- 区域が重なる開いた Issue は、どちらかがもう一方を待つ。開いている leaf の Issue の組で、区域が重なり（`Map.Zone.Overlaps`）、
+/-- 作業領域が重なる開いた Issue は、どちらかがもう一方を待つ。開いている leaf の Issue の組で、作業領域が重なり（`Map.Zone.Overlaps`）、
 どちらももう一方を待たない（`Repository.WaitsFor`）ものがない。並行して進めると、同じファイルを書き換えて衝突しうるため。
 一つの親の中での費用の裏づけは、割り方の費用にある。衝突していた子の組を順番に並べると、割り方の費用が真に下がる
 （`Task.Plan.splitCost_replace_after_lt`・`Task.Plan.splitCost_replace_waitOn_lt`）。
-区域の外に触れて起きる衝突（`PullRequest.OutOfZone`）は問わない。それは承認者が見る。 -/
+作業領域の外に触れて起きる衝突（`PullRequest.OutOfWorkArea`）は問わない。それは承認者が見る。 -/
 def Repository.OverlapOrdered (s : Repository) : Prop :=
-  ∀ i j, s.OpenIssue i → s.OpenIssue j → i.Leaf → j.Leaf → i ≠ j → i.zone.Overlaps j.zone →
+  ∀ i j, s.OpenIssue i → s.OpenIssue j → i.Leaf → j.Leaf → i ≠ j → i.workArea.Overlaps j.workArea →
     s.WaitsFor i j ∨ s.WaitsFor j i
 
-/-- 区域が重なる開いた Issue は、どちらかがもう一方を待つ（Requestor が受け持つ。順番は Issue の構造で、待たせるのは Requestor の手当て）。 -/
+/-- 作業領域が重なる開いた Issue は、どちらかがもう一方を待つ（Requestor が受け持つ。順番は Issue の構造で、待たせるのは Requestor の手当て）。 -/
 def ProjectManager.Norm.overlapOrdered : ProjectManager.Norm :=
   ⟨Repository.OverlapOrdered, .requestor⟩
 
@@ -165,13 +165,13 @@ def ProjectManager.Norm.reconsidered (c : Developer) (automated : List Evidence)
     ProjectManager.Norm :=
   ⟨Repository.Reconsidered c automated upper, .requestor⟩
 
-/-- 先にリファクタリングを置いている。開いている leaf の変更の Issue の区域に、断面 `a` でエントロピーがあれば、
-先にリファクタリングを待つ（`Issue.waitsFor`）か、置かない理由を持つ（逸脱の段）。乱れた区域に変更を重ねると、
-エントロピーが積み上がり、読む費用が増え続けるため。費用の裏づけは、割り方の費用にある。その区域に触れる変更の子が二つ以上なら、
+/-- 先にリファクタリングを置いている。開いている leaf の変更の Issue の作業領域に、断面 `a` でエントロピーがあれば、
+先にリファクタリングを待つ（`Issue.waitsFor`）か、置かない理由を持つ（逸脱の段）。乱れた作業領域に変更を重ねると、
+エントロピーが積み上がり、読む費用が増え続けるため。費用の裏づけは、割り方の費用にある。その作業領域に触れる変更の子が二つ以上なら、
 先にリファクタリングを置くと割り方の費用が真に下がり（`Task.Plan.splitCost_refactorFirst_lt`）、一つだけなら変わらない
 （`Task.Plan.splitCost_refactorFirst_single`）。後者が、置かない理由の裏づけになる。 -/
 def Issue.RefactoringFirst (c : Developer) (a : Artifact) (i : Issue) : Prop :=
-  Admits (i.Leaf → ¬i.Refactoring → 0 < a.entropy c i.zone → ∃ w ∈ i.waitsFor, w.Refactoring)
+  Admits (i.Leaf → ¬i.Refactoring → 0 < a.entropy c i.workArea → ∃ w ∈ i.waitsFor, w.Refactoring)
     (i.task.refactoringReason = some ·)
 
 /-- 開いている Issue は、どれも先にリファクタリングを置いている（Requestor が受け持つ）。 -/
@@ -280,18 +280,18 @@ theorem ProjectManager.Watches.asks_requestor_of_unhealthy {pm : ProjectManager}
     (h : pm.Watches s) (hn : ¬s.Healthy) : pm.asked s .requestor :=
   h ProjectManager.Norm.healthy (pm.base _ (by simp [ProjectManager.Norm.base])) hn
 
-/-- 見張っていれば、開いている leaf の Issue の本文が区域を述べないとき、Requestor に手当てを求めている。 -/
+/-- 見張っていれば、開いている leaf の Issue の本文が作業領域を述べないとき、Requestor に手当てを求めている。 -/
 theorem ProjectManager.Watches.asks_requestor_of_no_zone {pm : ProjectManager} {s : Repository}
     (h : pm.Watches s) {i : Issue} (ho : s.OpenIssue i) (hl : i.Leaf)
-    (hn : ¬∃ q ∈ (s.issueContent i).points, i.States (.zone i.zone) q ∧ q.topic = Issue.Leaf.Reader.Question.zone) :
+    (hn : ¬∃ q ∈ (s.issueContent i).points, i.States (.workArea i.workArea) q ∧ q.topic = Issue.Leaf.Reader.Question.workArea) :
     pm.asked s .requestor :=
   h ProjectManager.Norm.issueDescribes (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => hn (hall i ho hl).zone_mem
 
-/-- 見張っていれば、区域が重なり、どちらももう一方を待たない開いた leaf の Issue の組があるとき、Requestor に手当てを求めている。 -/
+/-- 見張っていれば、作業領域が重なり、どちらももう一方を待たない開いた leaf の Issue の組があるとき、Requestor に手当てを求めている。 -/
 theorem ProjectManager.Watches.asks_requestor_of_overlap {pm : ProjectManager} {s : Repository}
     (h : pm.Watches s) {i j : Issue} (hi : s.OpenIssue i) (hj : s.OpenIssue j) (hli : i.Leaf) (hlj : j.Leaf)
-    (hne : i ≠ j) (ho : i.zone.Overlaps j.zone) (hn : ¬s.WaitsFor i j) (hn' : ¬s.WaitsFor j i) :
+    (hne : i ≠ j) (ho : i.workArea.Overlaps j.workArea) (hn : ¬s.WaitsFor i j) (hn' : ¬s.WaitsFor j i) :
     pm.asked s .requestor :=
   h ProjectManager.Norm.overlapOrdered (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => (hall i j hi hj hli hlj hne ho).elim hn hn'
@@ -319,7 +319,7 @@ theorem ProjectManager.Watches.asks_requestor_of_better_resplit {pm : ProjectMan
     (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => hn (hall P hP hc hd ⟨p, hm, hp, hu⟩ j hj)
 
-/-- 見張っていれば、エントロピーがある区域の変更の Issue が、リファクタリングも置かない理由も持たないとき、
+/-- 見張っていれば、エントロピーがある作業領域の変更の Issue が、リファクタリングも置かない理由も持たないとき、
 Requestor に手当てを求めている。 -/
 theorem ProjectManager.Watches.asks_requestor_of_no_refactoring {pm : ProjectManager} {s : Repository}
     (h : pm.Watches s) {i : Issue} (ho : s.OpenIssue i) (hn : ¬Issue.RefactoringFirst pm.developer s.artifact i) :

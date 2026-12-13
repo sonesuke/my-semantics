@@ -1,4 +1,4 @@
-import Knowledge.Development.ChangeRequest.Model
+import Knowledge.Development.Task.ChangeRequest
 import Knowledge.Development.Verification.Model
 
 /-! # Task のモデル -/
@@ -14,13 +14,13 @@ inductive Task.Kind where
   | refactoring (justification : Justification)
 
 /-- Task。一つの PR が受け持つ作業の単位。何をなぜ変えるかは変更要件が定め、Task はその作業に要る前提と、
-触れてよい区域を持つ。前提は成果物に取り込まれているべき要件であり、作業どうしの順番はそこから導く。 -/
+触れてよい作業領域を持つ。前提は成果物に取り込まれているべき要件であり、作業どうしの順番はそこから導く。 -/
 structure Task where
   kind : Task.Kind                        -- 作業の目的
   prerequisites : List Requirement        -- 先に取り込まれているべき要件
-  zone : InformationArchitecture.Map.Zone -- 触れてよい区域
+  workArea : InformationArchitecture.Map.Zone -- 触れてよい作業領域
   formReason : Option Justification := none -- 既定の形から外れてよい理由
-  refactoringReason : Option Justification := none -- エントロピーがある区域で、先にリファクタリングを置かない理由
+  refactoringReason : Option Justification := none -- エントロピーがある作業領域で、先にリファクタリングを置かない理由
 
 /-- Task の計画。子を持つ節では、子の成果をまとめて取り込む仕事を根の Task が表す。
 子を並べた順に着手する必要はなく、着手の順番は前提要件と、待つリファクタリングから決まる。

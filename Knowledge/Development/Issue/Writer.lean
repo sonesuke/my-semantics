@@ -25,8 +25,8 @@ inductive Issue.Leaf.Part where
   | done                               -- どうなれば満たしたと言えるか（要件の並びと、範囲の外）
   | rules                              -- 従う設計ルールと、変える設計ルール（変更要件の設計ルールの変え方）
   | prerequisites (rs : List Requirement) (ws : List Issue)  -- 前提とする要件と、待つリファクタリングの Issue
-  | refactoringReason (j : Justification)  -- エントロピーがある区域で、先にリファクタリングを置かない理由
-  | zone (z : InformationArchitecture.Map.Zone)  -- 触れてよい区域
+  | refactoringReason (j : Justification)  -- エントロピーがある作業領域で、先にリファクタリングを置かない理由
+  | workArea (z : InformationArchitecture.Map.Zone)  -- 作業領域（触れてよい所）
 
 /-- 部分の話題。その部分を述べる事柄が答える、読者の問い。 -/
 def Issue.Leaf.Part.topic : Issue.Leaf.Part → Topic
@@ -36,13 +36,13 @@ def Issue.Leaf.Part.topic : Issue.Leaf.Part → Topic
   | .done => Issue.Leaf.Reader.Question.done
   | .rules => Issue.Leaf.Reader.Question.rules
   | .prerequisites _ _ | .refactoringReason _ => Issue.Leaf.Reader.Question.prerequisites
-  | .zone _ => Issue.Leaf.Reader.Question.zone
+  | .workArea _ => Issue.Leaf.Reader.Question.workArea
 
 open Classical in
-/-- 読者が読まなければならない部分。区域は、Task がいつも持つので、いつも読む（区域の節は省けない）。前提（前提とする要件と、待つリファクタリング）は、あるときだけ読む（前提の節は省いてよい）。
+/-- 読者が読まなければならない部分。作業領域は、Task がいつも持つので、いつも読む（作業領域の節は省けない）。前提（前提とする要件と、待つリファクタリング）は、あるときだけ読む（前提の節は省いてよい）。
 要件一つずつの部分は、PR の範囲の表の行になる並び（`Issue.atoms`）を持つ。Task の形から外れる理由があれば、なぜの節で伝える。先にリファクタリングを置かない理由があれば、前提の節で伝える。 -/
 noncomputable def Issue.Leaf.parts (i : Issue) : List Issue.Leaf.Part :=
-  [.summary, .why i.changeRequest.justification, .requested i.atoms, .done, .rules, .zone i.zone] ++
+  [.summary, .why i.changeRequest.justification, .requested i.atoms, .done, .rules, .workArea i.workArea] ++
     (if i.HasPrerequisites then [.prerequisites i.prerequisites i.waitsFor] else []) ++
     (i.task.formReason.toList.map Issue.Leaf.Part.formReason) ++
     (i.task.refactoringReason.toList.map Issue.Leaf.Part.refactoringReason)
@@ -75,11 +75,11 @@ theorem Issue.Leaf.Describes.prerequisites_mem {i : Issue} {content : Content} (
   obtain ⟨q, hq, _, ht⟩ := h.complete (.prerequisites i.prerequisites i.waitsFor) (by simp [Issue.Leaf.parts, hp])
   exact ⟨q, hq, ht⟩
 
-/-- leaf の Issue を表す内容は、区域を述べる事柄を持つ。前提と違い、区域はどの Issue にもあるので、いつも述べなければならない。
-実装する人はどこまで整えてよいかを、承認者は区域の外に触れたか（`PullRequest.OutOfZone`）を、この事柄から知る。 -/
+/-- leaf の Issue を表す内容は、作業領域を述べる事柄を持つ。前提と違い、作業領域はどの Issue にもあるので、いつも述べなければならない。
+実装する人はどこまで整えてよいかを、承認者は作業領域の外に触れたか（`PullRequest.OutOfWorkArea`）を、この事柄から知る。 -/
 theorem Issue.Leaf.Describes.zone_mem {i : Issue} {content : Content} (h : Issue.Leaf.Describes i content) :
-    ∃ q ∈ content.points, i.States (.zone i.zone) q ∧ q.topic = Issue.Leaf.Reader.Question.zone :=
-  h.complete (.zone i.zone) (by simp [Issue.Leaf.parts])
+    ∃ q ∈ content.points, i.States (.workArea i.workArea) q ∧ q.topic = Issue.Leaf.Reader.Question.workArea :=
+  h.complete (.workArea i.workArea) (by simp [Issue.Leaf.parts])
 
 /-- Task が形から外れる理由を持てば、その理由を述べる事柄が本文に要る。 -/
 theorem Issue.Leaf.Describes.formReason_mem {i : Issue} {content : Content} {j : Justification}
@@ -103,13 +103,13 @@ theorem Issue.Leaf.parts_cover {i : Issue} {g : Purpose} (hg : g ∈ (Issue.leaf
     · exact ⟨.done, by simp [Issue.Leaf.parts], rfl⟩
     · exact ⟨.rules, by simp [Issue.Leaf.parts], rfl⟩
     · exact ⟨.why i.changeRequest.justification, by simp [Issue.Leaf.parts], rfl⟩
-    · exact ⟨.zone i.zone, by simp [Issue.Leaf.parts], rfl⟩
+    · exact ⟨.workArea i.workArea, by simp [Issue.Leaf.parts], rfl⟩
     · exact ⟨.prerequisites i.prerequisites i.waitsFor, by simp [Issue.Leaf.parts, hp], rfl⟩
   · rcases ht with rfl | rfl | rfl | rfl
     · exact ⟨.requested i.atoms, by simp [Issue.Leaf.parts], rfl⟩
     · exact ⟨.done, by simp [Issue.Leaf.parts], rfl⟩
     · exact ⟨.why i.changeRequest.justification, by simp [Issue.Leaf.parts], rfl⟩
-    · exact ⟨.zone i.zone, by simp [Issue.Leaf.parts], rfl⟩
+    · exact ⟨.workArea i.workArea, by simp [Issue.Leaf.parts], rfl⟩
 
 /-- leaf の Issue を表す内容を理解したモデルは、leaf の Issue の読者の目的を果たせる。内容が読まなければならない部分ごとに、
 その話題に答える事柄を持つので、それを理解すれば、実装する人（終わりの基準）と承認者（判断の基準）が必要とする話題を網羅する。 -/

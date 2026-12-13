@@ -1,10 +1,12 @@
 ---
 type: concept
 title: Task
-description: 一つの PR が受け持つ作業の単位。仕様を変える変更と、変えないリファクタリングに分かれる。変更要件が何をなぜ変えるかを定め、Task は前提と区域を持つ。構造化 Issue は Task の計画を伝える。計画の割り方は、取り返しのつかなさ（外の巻き込み・中の巻き込み）と人が払う費用の順に比べる。
+description: 一つの PR が受け持つ作業の単位。仕様を変える変更と、変えないリファクタリングに分かれる。変更要件が何をなぜ変えるかを定め、Task は前提と作業領域を持つ。構造化 Issue は Task の計画を伝える。計画の割り方は、取り返しのつかなさ（外の巻き込み・中の巻き込み）と人が払う費用の順に比べる。
 tags: [development, task, dependency]
 sources:
   - resource: ./Model.lean
+  - resource: ./ChangeRequest.lean
+  - resource: ./WorkArea.lean
   - resource: ./SplitCost.lean
   - resource: ./SplitCompare.lean
   - resource: ./Resplit.lean
@@ -25,14 +27,16 @@ generated: { by: "openai/codex", at: "2026-12-06T00:00:00Z" }
 ## Lean で読むもの
 
 - `Model.lean`：`Task`・`Task.Kind`・`Task.Plan`・`Task.changeRequest`・`Task.Refactoring`・`Task.Bundled`・`Task.GoodForm`・`Task.FormJustified`・`Task.Precedes`・`Task.Plan.Precedes`・`Task.BlockedAt`・`Task.DoneAt`・`Task.Plan.BlockedAt`・`Task.Plan.Covered`・`Task.Plan.StartableAt`・`Task.Plan.Acyclic`・`Task.Plan.PrerequisitesClosed`・`Task.Plan.ProgressingAt`・`Task.Plan.HealthyAt`・`Task.exposedChanges`・`Task.outerReach`
-- `SplitCost.lean`：`Evidence.Covers`・`Task.addedBehaviors`・`Task.checkCost`・`Task.exposedCheckCost`・`Task.ForcedOutOfZone`・`Task.Plan.OverrunExpected`・`Task.OffForm`・`Task.Plan.overrunCost`・`Task.Plan.deviationCost`・`Task.Plan.Ordered`・`Task.Plan.Parallel`・`Task.Plan.Conflicts`・`Task.Plan.conflictCount`・`Task.Plan.conflictCost`・`Task.Plan.refactoringCost`・`Task.Plan.childCost`・`Task.Plan.splitCost`
+- `SplitCost.lean`：`Evidence.Covers`・`Task.addedBehaviors`・`Task.checkCost`・`Task.exposedCheckCost`・`Task.ForcedOutOfWorkArea`・`Task.Plan.OverrunExpected`・`Task.OffForm`・`Task.Plan.overrunCost`・`Task.Plan.deviationCost`・`Task.Plan.Ordered`・`Task.Plan.Parallel`・`Task.Plan.Conflicts`・`Task.Plan.conflictCount`・`Task.Plan.conflictCost`・`Task.Plan.refactoringCost`・`Task.Plan.childCost`・`Task.Plan.splitCost`
 - `SplitCompare.lean`：`Task.Plan.outerReach`・`Task.Plan.waiters`・`Task.Plan.waiterCount`・`Task.Plan.innerReach`・`Task.Plan.SplitNoWorse`・`Task.Plan.SplitRival`・`Task.Plan.leastOuterReach`・`Task.Plan.OuterLeast`・`Task.Plan.leastInnerReach`・`Task.Plan.InnerLeast`・`Task.Plan.leastSplitCost`・`Task.Plan.outerExcess`・`Task.Plan.innerExcess`・`Task.Plan.splitEntropy`
 - `Resplit.lean`：`Task.Plan.waitOn`・`Task.Plan.refactorFirst`・`Task.Plan.Resplit`・`Task.Plan.after`・`Task.Plan.replace`
 - `SplitActual.lean`：`PullRequest.undertaken`・`PullRequest.checkedCost`・`PullRequest.Unforeseen`
 - [Issue](../Issue/issue.md)の `Model.lean`：`Issue.taskPlan`
 - [開発者](../Developer/developer.md)の `Model.lean`：`Developer`
 - [振る舞い](../Behavior/behavior.md)の `Model.lean`：`Behavior.Exposed`
-- [変更要件](../ChangeRequest/change-request.md)の `Model.lean`：`Behavior.Change`・`Behavior.changes`
+- `WorkArea.lean`：`Artifact.zonePlaces`・`Artifact.zoneSources`・`Artifact.outsideSources`・`Artifact.SameOutside`
+- `ChangeRequest.lean`：`Artifact.ChangeRequest`・`Artifact.ChangeRequest.atoms`・`Artifact.ChangeRequest.Refined`・`Artifact.ChangeRequest.RequestWorded`・`Artifact.ChangeRequest.apply`・`Artifact.ChangeRequest.applySpec`・`Artifact.ChangeRequest.ChangesRules`・`Artifact.ChangeRequest.keep`
+- [成果物](../Artifact/artifact.md)の `Diff.lean`：`Artifact.Files`・`Artifact.Diff`・`Behavior.Change`・`Behavior.changes`
 
 ## 断面の語と作業の語
 
@@ -44,7 +48,7 @@ generated: { by: "openai/codex", at: "2026-12-06T00:00:00Z" }
 | --- | --- | --- |
 | 守る条件 | 制約・設計ルール | 縛り（リファクタリングは仕様を変えない） |
 | 求めるもの | 要件 | 変更要件（なぜを含む） |
-| 始める条件・触る場所 | — | 前提・区域 |
+| 始める条件・触る場所 | — | 前提・作業領域 |
 
 - 作業に対する条件は「縛り」と呼び、「制約」とは呼ばない。
 - Task の種類は「変更」と「リファクタリング」と呼ぶ（`Task.Kind`）。
@@ -138,32 +142,32 @@ generated: { by: "openai/codex", at: "2026-12-06T00:00:00Z" }
 
 ログイン画面に「送る」の操作を加える Issue を、二通りに割る。
 
-| 割り方 | 区域の外 | 既定の形 | 人が確かめる |
+| 割り方 | 作業領域の外 | 既定の形 | 人が確かめる |
 | --- | --- | --- | --- |
-| DB・API・画面の層で三つに割る | 触れにくい（区域が層に沿う） | 前の二つの子は、要件が内部の言葉になり外れる | 「送る」を加える子だけが確かめる |
-| 操作「送る」を一つの子にする | 区域が層をまたぐなら触れうる | 外れない | 「送る」を加える子が確かめる |
+| DB・API・画面の層で三つに割る | 触れにくい（作業領域が層に沿う） | 前の二つの子は、要件が内部の言葉になり外れる | 「送る」を加える子だけが確かめる |
+| 操作「送る」を一つの子にする | 作業領域が層をまたぐなら触れうる | 外れない | 「送る」を加える子が確かめる |
 
-逸脱のうち区域の外だけを数えると、層で割るほうが良く見える。既定の形と人が確かめる費用まで数えて、はじめて比べられる。
+逸脱のうち作業領域の外だけを数えると、層で割るほうが良く見える。既定の形と人が確かめる費用まで数えて、はじめて比べられる。
 
-### 区域が重なる並行な子の衝突
+### 作業領域が重なる並行な子の衝突
 
-並行して進めた子の区域が重なると、あとから入る子の PR で衝突を解く。子ごとの費用だけを数えると、区域の重なる子を並行させても、順番に並べても、同じ費用に見える。そこで、子の組ごとに衝突を数える。
+並行して進めた子の作業領域が重なると、あとから入る子の PR で衝突を解く。子ごとの費用だけを数えると、作業領域の重なる子を並行させても、順番に並べても、同じ費用に見える。そこで、子の組ごとに衝突を数える。
 
 | 子の組 | 衝突の費用 |
 | --- | --- |
-| 区域が重なり（`Map.Zone.Overlaps`、[地図](../../InformationArchitecture/Map/map.md)）、どちらももう一方の後に来ない | あり |
-| 区域が重ならない | なし |
+| 作業領域が重なり（`Map.Zone.Overlaps`、[地図](../../InformationArchitecture/Map/map.md)）、どちらももう一方の後に来ない | あり |
+| 作業領域が重ならない | なし |
 | 一方がもう一方の後に来る（`Task.Plan.Precedes` をたどって） | なし |
 
-区域が重なる並行な二つの子の一方を、もう一方の後に来るように書き換えると、その組の衝突が消え、ほかの組の衝突は増えないので、割り方の費用は真に下がる。待たせ方は、先の子が変更なら、待たせる子の前提にその要件を足し（`Task.Plan.splitCost_replace_after_lt`）、先の子がリファクタリングなら、待つリファクタリングに足す（`Task.Plan.splitCost_replace_waitOn_lt`）。これが、[プロジェクトマネージャー](../ProjectManager/project-manager.md)の見張る、区域が重なる開いた Issue を待たせる決まりの、費用の裏づけになる。
+作業領域が重なる並行な二つの子の一方を、もう一方の後に来るように書き換えると、その組の衝突が消え、ほかの組の衝突は増えないので、割り方の費用は真に下がる。待たせ方は、先の子が変更なら、待たせる子の前提にその要件を足し（`Task.Plan.splitCost_replace_after_lt`）、先の子がリファクタリングなら、待つリファクタリングに足す（`Task.Plan.splitCost_replace_waitOn_lt`）。これが、[プロジェクトマネージャー](../ProjectManager/project-manager.md)の見張る、作業領域が重なる開いた Issue を待たせる決まりの、費用の裏づけになる。
 
-ただし、待たせた子は先の子の上に積まれるので、中の巻き込みは増えうる。そのため、この書き換えは辞書式に悪くならないとは限らず、割り直し（`Task.Plan.Resplit`）とは限らない。区域が重なる開いた Issue を待たせる決まり（`Repository.OverlapOrdered`）は条件の段の規則で、条件の段の規則は、程度で比べる規則より先に立つ。条件の規則を取り戻す手当ては、割り直しの規則（取り返しのつかなさを増やさない）に縛られない。[Requestor](../Requestor/requestor.md) の待たせる手当ては、割り直しではなく、決まりを取り戻す分解の手当てとして、健全さを保ち、費用を真に下げる（`Requestor.splits_replace_after`）。
+ただし、待たせた子は先の子の上に積まれるので、中の巻き込みは増えうる。そのため、この書き換えは辞書式に悪くならないとは限らず、割り直し（`Task.Plan.Resplit`）とは限らない。作業領域が重なる開いた Issue を待たせる決まり（`Repository.OverlapOrdered`）は条件の段の規則で、条件の段の規則は、程度で比べる規則より先に立つ。条件の規則を取り戻す手当ては、割り直しの規則（取り返しのつかなさを増やさない）に縛られない。[Requestor](../Requestor/requestor.md) の待たせる手当ては、割り直しではなく、決まりを取り戻す分解の手当てとして、健全さを保ち、費用を真に下げる（`Requestor.splits_replace_after`）。
 
 ### 見積もりの超過を読む費用で数える
 
-見積もりの超過は、理由を書いて読む費用ではなく、区域のエントロピー分の読む費用で数える。理由で数えると、超過の重さが区域の乱れ方によらず、リファクタリングの子の費用もただになるので、先にリファクタリングを置く効き目を大きく見積もりすぎる。読む費用で数えると、リファクタリングの子も区域を一度読む費用を払う。
+見積もりの超過は、理由を書いて読む費用ではなく、作業領域のエントロピー分の読む費用で数える。理由で数えると、超過の重さが作業領域の乱れ方によらず、リファクタリングの子の費用もただになるので、先にリファクタリングを置く効き目を大きく見積もりすぎる。読む費用で数えると、リファクタリングの子も作業領域を一度読む費用を払う。
 
-そのため、区域 z にエントロピー e がある断面で、z に触れる変更の子 k 個の先頭にリファクタリングを置くと、割り方の費用は (k − 1)·e だけ動く。
+そのため、作業領域 z にエントロピー e がある断面で、z に触れる変更の子 k 個の先頭にリファクタリングを置くと、割り方の費用は (k − 1)·e だけ動く。
 
 | 触れる変更の子 | 先にリファクタリングを置くと |
 | --- | --- |
@@ -174,7 +178,7 @@ generated: { by: "openai/codex", at: "2026-12-06T00:00:00Z" }
 
 ただし、先にリファクタリングを置くと、待たせた子がどれもリファクタリングの上に積まれるので、中の巻き込みは少なくとも待たせた子の数だけ増える（`Task.Plan.innerReach_refactorFirst`）。外の巻き込みは変わらない（`Task.Plan.outerReach_refactorFirst`）。そのため、人が払う費用が下がっても、辞書式には悪くなり、割り直しではない（`Task.Plan.not_resplit_refactorFirst`）。先にリファクタリングを置く決まりは逸脱の段の規則（置かない理由で例外を認める）なので、中の巻き込みが増えることは、置かない理由になりうる。
 
-先頭に足すリファクタリングは、衝突の費用を変えない場合に限って比べる（`Task.Plan.conflictCount_refactorFirst`）。区域 z に触れる子は k 個の子のすべてで、ほかの子の区域は z と重ならず、足すリファクタリングは今の子でなく、どの子もそれより先に来ない。ほかの子が z と重なれば、先頭のリファクタリングとその子が並行に重なり、衝突が本当に増える。
+先頭に足すリファクタリングは、衝突の費用を変えない場合に限って比べる（`Task.Plan.conflictCount_refactorFirst`）。作業領域 z に触れる子は k 個の子のすべてで、ほかの子の作業領域は z と重ならず、足すリファクタリングは今の子でなく、どの子もそれより先に来ない。ほかの子が z と重なれば、先頭のリファクタリングとその子が並行に重なり、衝突が本当に増える。
 
 ### 割り直し
 
@@ -207,7 +211,7 @@ generated: { by: "openai/codex", at: "2026-12-06T00:00:00Z" }
 - 見込みと実績で、外の巻き込みを比べるか。今は、取り返しのつかなさを、割る時点の見込みでだけ比べる。
 
 - 「同じ親」は、計画の根の作業（`task`）が同じことと読む。待つリファクタリングと子の分け方は、割り方の一部なので違ってよい。Issue の文書の違い（題や前提の書き方）は比べない。
-- 先にリファクタリングを置く費用は、k 個の子がリファクタリングと同じ区域に触れる場合に限って示した。区域が部分的に重なる場合は扱わない。
+- 先にリファクタリングを置く費用は、k 個の子がリファクタリングと同じ作業領域に触れる場合に限って示した。作業領域が部分的に重なる場合は扱わない。
 - 衝突を解く費用を、理由を書いて読む費用（`Developer.justify`）と分けるか。今は、衝突をどう解いたかを書いて読むことを、理由一つを書いて読むことと同じ形と見て、同じ単位で数える。
 - 前提に要件を足して待たせる形（`Task.Plan.splitCost_replace_after_lt`）は、待たせる子がリファクタリングでない場合に限って示した。リファクタリングは、ほかの子の待つリファクタリングとして指されうるので、置き換えるとその順番が切れる。
 - 割り直しで閉じた Issue に応える PR も、解決済みのままリポジトリに残る親 Issue の子なら、その親について、親のブランチへ入れない逸脱を運ぶ。解決済みの親は開いた Issue ではないので、閉じるかを決めるときには数えない。閉じた Issue の PR とブランチの片づけと合わせて扱う。

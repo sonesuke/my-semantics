@@ -1,7 +1,7 @@
 import Knowledge.Development.Correctness.Model
 import Knowledge.Development.SingleSource.Model
-import Knowledge.Development.Zone.Model
-import Knowledge.Development.ChangeRequest.Model
+import Knowledge.Development.Task.WorkArea
+import Knowledge.Development.Task.ChangeRequest
 import Knowledge.Development.Issue.Model
 import Knowledge.Development.Verification.Model
 import Knowledge.Development.Conformance.Model
@@ -61,19 +61,19 @@ structure PullRequest.CopyDeviation where
 def PullRequest.CopyDeviation.Introduced (d : PullRequest.CopyDeviation) (base result : Artifact) : Prop :=
   result.JustifiedCopy d.origin d.copy ∧ ¬base.JustifiedCopy d.origin d.copy
 
-/-! ## 区域の逸脱 -/
+/-! ## 作業領域の逸脱 -/
 
-/-- 区域の外に触れた。結果の断面が、Issue の区域（`Issue.zone`）の外で、作った時点の断面と一致しない。
-PR が整えるのは区域の中までで、区域の外に触れるには理由が要る（範囲を変えた `PullRequest.Rescoped` と同じ形）。 -/
-def PullRequest.Body.OutOfZone (issue : Issue) (base result : Artifact) : Prop :=
-  ¬Artifact.SameOutside issue.task.zone base result
+/-- 作業領域の外に触れた。結果の断面が、Issue の作業領域（`Issue.workArea`）の外で、作った時点の断面と一致しない。
+PR が整えるのは作業領域の中までで、作業領域の外に触れるには理由が要る（範囲を変えた `PullRequest.Rescoped` と同じ形）。 -/
+def PullRequest.Body.OutOfWorkArea (issue : Issue) (base result : Artifact) : Prop :=
+  ¬Artifact.SameOutside issue.task.workArea base result
 
 /-! ## 本文 -/
 
 /-- 本文。Issue、作った時点の成果物 `base`、変更後のファイル `fs` に依存し、その変更の検証しか持てない。
 CI結果 `ci` にも依存し、検証ではCI結果を書き写さずに証拠として使える。
 入れた理由つきの写しも、結果の断面から決まるので、どれにも理由を持たせ、書かずに済ませられないようにする。
-区域の外に触れたかも、結果の断面から決まるので、触れたなら理由を持たせる。
+作業領域の外に触れたかも、結果の断面から決まるので、触れたなら理由を持たせる。
 見積もりは既定路線のルールとソースの費用で、既定路線のソースはないので提案者が見積もる。 -/
 structure PullRequest.Body (issue : Issue) (base : Artifact) (fs : Artifact.Files)
     (ci : PullRequest.CI) where
@@ -86,9 +86,9 @@ structure PullRequest.Body (issue : Issue) (base : Artifact) (fs : Artifact.File
   copyDeviations : List (PullRequest.CopyDeviation × Justification)                         -- 写しの逸脱と、その時点の理由
   copies : ∀ d : PullRequest.CopyDeviation,                                                -- 入れた理由つきの写しは、どれも理由を持つ
     Admits (¬d.Introduced base (scope.changeRequest.apply base fs)) fun j => (d, j) ∈ copyDeviations
-  zoneJustification : Option Justification                                                  -- 区域の外に触れた理由
-  zone : Admits (¬PullRequest.Body.OutOfZone issue base (scope.changeRequest.apply base fs))  -- 区域の外に触れないか、触れた理由を持つ
-    (zoneJustification = some ·)
+  workAreaJustification : Option Justification                                                  -- 作業領域の外に触れた理由
+  workArea : Admits (¬PullRequest.Body.OutOfWorkArea issue base (scope.changeRequest.apply base fs))  -- 作業領域の外に触れないか、触れた理由を持つ
+    (workAreaJustification = some ·)
 
 /-- 要約。本文に依存させ、その本文の要約でしかあり得ないようにする。 -/
 opaque PullRequest.Summary {issue : Issue} {base : Artifact} {fs : Artifact.Files}
@@ -133,14 +133,14 @@ def PullRequest.Applicable (p : PullRequest) (a : Artifact) : Prop :=
 def PullRequest.Rescoped (p : PullRequest) : Prop :=
   p.changeRequest ≠ p.issue.changeRequest
 
-/-- 区域の外に触れた。結果の断面が、Issue の区域の外で、作った時点の断面と一致しない。 -/
-def PullRequest.OutOfZone (p : PullRequest) : Prop :=
-  PullRequest.Body.OutOfZone p.issue p.base p.result
+/-- 作業領域の外に触れた。結果の断面が、Issue の作業領域の外で、作った時点の断面と一致しない。 -/
+def PullRequest.OutOfWorkArea (p : PullRequest) : Prop :=
+  PullRequest.Body.OutOfWorkArea p.issue p.base p.result
 
-/-- 区域の外に触れた PR は、触れた理由を持つ。 -/
-theorem PullRequest.zoneJustification_of_outOfZone {p : PullRequest} (h : p.OutOfZone) :
-    ∃ j, p.body.zoneJustification = some j :=
-  p.body.zone.resolve_left (Classical.not_not.mpr h)
+/-- 作業領域の外に触れた PR は、触れた理由を持つ。 -/
+theorem PullRequest.zoneJustification_of_outOfZone {p : PullRequest} (h : p.OutOfWorkArea) :
+    ∃ j, p.body.workAreaJustification = some j :=
+  p.body.workArea.resolve_left (Classical.not_not.mpr h)
 
 /-- 届ける。引き受けた範囲の変更要件を当てた変更後の成果物が、正しく、ルールに適合する。
 Issue の変更要件どおりかは問わない（それは解決する `PullRequest.Resolves`）。 -/
@@ -284,12 +284,12 @@ abbrev PullRequest.Approved := (p : PullRequest) × PullRequest.Approval p
 /-! ## 既定路線と逸脱
 
 PR は、変更の一つ（`Change`）である。既定路線と、見積もりとの比較は、PR を変更として見て、逸脱の考え方（`Deviation/`）を当てる。
-既定路線で当てる変更要件は Issue の変更要件、区域は Issue の区域で、PR が引き受けた変更要件ではない。
-逸脱の個々の種類（範囲・検証・見積もり・ブランチ・写し・区域）は、PR が何をしたかという PR の性質なので、ここで集める。 -/
+既定路線で当てる変更要件は Issue の変更要件、作業領域は Issue の作業領域で、PR が引き受けた変更要件ではない。
+逸脱の個々の種類（範囲・検証・見積もり・ブランチ・写し・作業領域）は、PR が何をしたかという PR の性質なので、ここで集める。 -/
 
-/-- PR を変更として見たもの。作った時点と変更後の成果物、既定路線で当てる Issue の変更要件と区域、見積もりと、超えてよい理由。 -/
+/-- PR を変更として見たもの。作った時点と変更後の成果物、既定路線で当てる Issue の変更要件と作業領域、見積もりと、超えてよい理由。 -/
 def PullRequest.change (p : PullRequest) : Change :=
-  ⟨p.base, p.result, p.issue.changeRequest, p.issue.zone, p.body.estimate, p.body.implementationJustification⟩
+  ⟨p.base, p.result, p.issue.changeRequest, p.issue.workArea, p.body.estimate, p.body.implementationJustification⟩
 
 /-- PR の既定路線。PR を変更として見たときの既定路線（`Change.DefaultMinimalSource`）。 -/
 def PullRequest.DefaultMinimalSource (c : Developer) (p : PullRequest) (b : Artifact) : Prop :=
@@ -317,7 +317,7 @@ theorem PullRequest.cost_le_default (c : Developer) (p : PullRequest)
   p.change.cost_le_default c hacc hover
 
 open Classical in
-/-- 逸脱。既定路線との差のうち、承認で理由を読まなければならないもの。逸脱の段の規則（範囲・検証・見積もり・ブランチ・写し・区域）の、
+/-- 逸脱。既定路線との差のうち、承認で理由を読まなければならないもの。逸脱の段の規則（範囲・検証・見積もり・ブランチ・写し・作業領域）の、
 満たさなかった規則に添えた理由の集まり。検証と適合の検査の確かめない理由は、どちらも確かめない理由として一緒に読む。 -/
 noncomputable def PullRequest.deviations (c : Developer) (p : PullRequest) : List Justification :=
   p.body.scope.justification.toList ++
@@ -325,7 +325,7 @@ noncomputable def PullRequest.deviations (c : Developer) (p : PullRequest) : Lis
     (if p.OverEstimate c then [p.body.implementationJustification] else []) ++
     p.body.branchDeviations.map (·.2) ++
     p.body.copyDeviations.map (·.2) ++
-    p.body.zoneJustification.toList
+    p.body.workAreaJustification.toList
 
 /-- PR が理由つきの写しを入れれば、PR の逸脱は空でない。そのため、PR の文書には逸脱の理由の節がある
 （`PullRequest.Describes.deviation_mem`）。 -/
@@ -339,9 +339,9 @@ theorem PullRequest.deviations_ne_nil_of_copy (c : Developer) (p : PullRequest) 
   rw [he] at hm
   cases hm
 
-/-- PR が区域の外に触れれば、PR の逸脱は空でない。そのため、PR の文書には逸脱の理由の節がある
+/-- PR が作業領域の外に触れれば、PR の逸脱は空でない。そのため、PR の文書には逸脱の理由の節がある
 （`PullRequest.Describes.deviation_mem`）。 -/
-theorem PullRequest.deviations_ne_nil_of_outOfZone (c : Developer) (p : PullRequest) (h : p.OutOfZone) :
+theorem PullRequest.deviations_ne_nil_of_outOfZone (c : Developer) (p : PullRequest) (h : p.OutOfWorkArea) :
     p.deviations c ≠ [] := by
   intro he
   obtain ⟨j, hj⟩ := PullRequest.zoneJustification_of_outOfZone h

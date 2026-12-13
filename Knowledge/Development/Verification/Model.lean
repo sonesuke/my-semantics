@@ -1,6 +1,6 @@
 import Knowledge.Development.Observation.Model
 import Knowledge.Development.Correctness.Model
-import Knowledge.Development.ChangeRequest.Model
+import Knowledge.Development.Task.ChangeRequest
 
 /-! # 検証のモデル -/
 

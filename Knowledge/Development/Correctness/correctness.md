@@ -22,4 +22,4 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 - ユースケースが振る舞いにあり、振る舞いと噛み合うこと（`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`）は、仕様の条件として[成果物](../Artifact/artifact.md)が持つ。
 - 差分の変更後の成果物が正しいかは[検証](../Verification/verification.md)で、適合するかは[適合の検査](../Conformance/conformance.md)で確かめる。
-- 正しく適合する成果物のうちで、区域のソースの費用が最小のものを、[開発者](../Developer/developer.md)が持つ。
+- 正しく適合する成果物のうちで、作業領域のソースの費用が最小のものを、[開発者](../Developer/developer.md)が持つ。
