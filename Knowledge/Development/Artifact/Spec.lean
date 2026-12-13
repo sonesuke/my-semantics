@@ -67,14 +67,6 @@ def Artifact.Spec.BehaviorsUsed : Artifact.Spec → Prop :=
 def Artifact.Spec.UseCasesCoherent : Artifact.Spec → Prop :=
   Accepts fun s => ∀ fs, s.StateOn fs → ∀ u ∈ s.useCases, u.Coherent fs s.behaviors
 
-/-- 断面のユースケースの語。 -/
-def Artifact.Spec.useCaseWords (a : Artifact.Spec) : List Documentation.Word :=
-  a.useCases.flatMap UseCase.words
-
-/-- 上のコンテキスト `upper` が、断面のユースケースの語でできている。要件を書く、使う人から見た言葉の出どころが、ユースケースであること。 -/
-def Artifact.Spec.SpeaksUseCases (a : Artifact.Spec) (upper : DomainModeling.Context) : Prop :=
-  ∀ w, w ∈ upper.words ↔ w ∈ a.useCaseWords
-
 /-- 断面のアクター。ユースケースが語るアクター。アクターは、ユースケースに語られることで断面にあるので、成果物は別に持たない。 -/
 def Artifact.Spec.actors (s : Artifact.Spec) : List Actor :=
   s.useCases.flatMap UseCase.actors

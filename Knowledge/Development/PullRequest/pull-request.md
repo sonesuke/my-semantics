@@ -82,7 +82,7 @@ PR は、いつもの PR・親の PR・破棄の PR の選言（`AnyPullRequest`
 
 ## ほかとのつながり
 
-- 設計ルールは、要件を実現するときの枠である。PR が設計ルールを変えるのは、Issue の変更要件が設計ルールの変更を求めているとき（`Artifact.ChangeRequest.ChangesRules`、[変更要件](../Task/task.md)）だけで、範囲を変えても理由があっても、要請のない変更は受け入れない。設計ルールを変えたくなったら、Issue を書き換えてからにする。
+- 設計ルールは、要件を実現するときの枠である。PR が設計ルールを変えるのは、Issue の変更要件が設計ルールの変更を求めているとき（`Task.ChangeRequest.ChangesRules`、[変更要件](../Task/task.md)）だけで、範囲を変えても理由があっても、要請のない変更は受け入れない。設計ルールを変えたくなったら、Issue を書き換えてからにする。
 
 - PR の文書の種類は、[文書の種類](../../Documentation/Document/Genre/genre.md)の実例である。
 - 承認された PR だけがリポジトリの履歴に入り、提案どおりに実行される（[リポジトリ](../Repository/repository.md)）。

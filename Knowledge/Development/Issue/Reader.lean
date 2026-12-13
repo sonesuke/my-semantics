@@ -23,10 +23,10 @@ def Issue.Leaf.Reader.Question.summary : Topic := ⟨"要するに、何を求�
 /-- どうなれば満たしたと言えるのか。実装する人には終わりの基準、承認者には判断の基準になる。 -/
 def Issue.Leaf.Reader.Question.done : Topic := ⟨"どうなれば満たしたと言えるのか"⟩
 
-/-- どの設計ルールに従い、どれを変えるのか（変更要件の設計ルールの変え方 `Artifact.ChangeRequest.rules`） -/
+/-- どの設計ルールに従い、どれを変えるのか（変更要件の設計ルールの変え方 `Task.ChangeRequest.rules`） -/
 def Issue.Leaf.Reader.Question.rules : Topic := ⟨"どの設計ルールに従い、どれを変えるのか"⟩
 
-/-- なぜ求めるのか（変更要件の理由 `Artifact.ChangeRequest.justification`）。実装する人が範囲を変えるかを判断する拠り所であり、
+/-- なぜ求めるのか（変更要件の理由 `Task.ChangeRequest.justification`）。実装する人が範囲を変えるかを判断する拠り所であり、
 承認者が要求の価値を判断する拠り所でもある。 -/
 def Issue.Leaf.Reader.Question.why : Topic := ⟨"なぜ求めるのか"⟩
 

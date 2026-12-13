@@ -46,9 +46,6 @@ structure UseCase where
   steps : List UseCase.Step       -- 列（当てる順に、振る舞いの名前と言及した引数）
   expected : Factor.Case factors  -- 期待値（終わりの状態）
 
-/-- ユースケースを言い表す語（主体と、一歩で指す振る舞いの名前の語）。要件を書く、使う人から見た言葉は、この語である（`Artifact.Spec.SpeaksUseCases`）。 -/
-opaque UseCase.words : UseCase → List Documentation.Word
-
 /-- ユースケースが語るアクター。主体と、一歩を操作する者の種類。 -/
 def UseCase.actors (u : UseCase) : List Actor :=
   u.subject.actor :: u.steps.map (·.actor.actor)

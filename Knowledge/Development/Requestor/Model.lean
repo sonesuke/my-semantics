@@ -1,5 +1,6 @@
 import Knowledge.Development.ProjectManager.Model
-import Knowledge.Development.Task.SplitActual
+import Knowledge.Development.Task.Resplit
+import Knowledge.Development.Task.Reconsider
 
 /-! # Requestor のモデル
 
@@ -44,7 +45,7 @@ Issue の本文の書き直しで、実装や PR には手を入れない。 -/
 /-- 手当て。 -/
 inductive Requestor.Remedy where
   | split (i : Issue) (cs : List Issue)                  -- 分解する：大きすぎる Issue を、子に分ける
-  | refine (i : Issue) (cr : Artifact.ChangeRequest)     -- 詰める：詰め終わっていない Issue の変更要件を詰める
+  | refine (i : Issue) (cr : Task.ChangeRequest)     -- 詰める：詰め終わっていない Issue の変更要件を詰める
   | prerequisite (j : Issue)                             -- 前提の Issue を立てる：誰も提案していない前提を提案する
   | rewrite (i j : Issue)                                -- そのほかの書き換え（親から要件を外すなど）
   | describe (i : Issue) (c : Content)                   -- 本文を書き直す：本文を Issue に合わせる（書き換えたり足したりした Issue を含む）

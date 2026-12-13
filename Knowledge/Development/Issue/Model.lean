@@ -1,4 +1,4 @@
-import Knowledge.Development.Task.Model
+import Knowledge.Development.Task.Plan
 
 /-! # Issue のモデル -/
 
@@ -34,14 +34,14 @@ def Issue.HasPrerequisites (i : Issue) : Prop :=
 def Issue.workArea (i : Issue) : InformationArchitecture.Map.Zone := i.task.workArea
 
 /-- Issue が表す Task の変更要件。 -/
-def Issue.changeRequest (i : Issue) : Artifact.ChangeRequest := i.task.changeRequest
+def Issue.changeRequest (i : Issue) : Task.ChangeRequest := i.task.changeRequest
 
 /-- リファクタリングの Task を伝える Issue である。 -/
 def Issue.Refactoring (i : Issue) : Prop := i.task.Refactoring
 
 /-- リファクタリングの Issue の変更要件は、何も変えない変更要件である。 -/
 theorem Issue.changeRequest_of_refactoring {i : Issue} (h : i.Refactoring) :
-    ∃ j, i.changeRequest = Artifact.ChangeRequest.keep j :=
+    ∃ j, i.changeRequest = Task.ChangeRequest.keep j :=
   i.task.changeRequest_of_refactoring h
 
 /-- リファクタリングの Issue は、何も提案しない。 -/
