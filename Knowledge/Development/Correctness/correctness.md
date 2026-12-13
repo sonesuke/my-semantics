@@ -1,7 +1,7 @@
 ---
 type: concept
 title: 正しさと適合
-description: 成果物が正しいか（要件が成り立ち、振る舞いが実現される）、設計ルールに適合するか、要求が実現されているか。
+description: 成果物が正しいか（要件が成り立ち、振る舞いが実現される）、設計ルールに適合するか、ユースケースが実現されているか。
 tags: [development, correctness]
 sources:
   - resource: ./Model.lean
@@ -12,11 +12,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 # 正しさと適合
 
-正しさは仕様（[要件](../Requirement/requirement.md)と[期待される振る舞い](../Behavior/behavior.md)）に照らして、適合は[設計ルール](../Rule/rule.md)に照らして、[成果物](../Artifact/artifact.md)を見れば決まる。振る舞いの実現は[観測](../Observation/observation.md)との照合で決まり、それを畳み込むと[要求](../Need/need.md)の実現の根拠になる。
+正しさは仕様（[要件](../Requirement/requirement.md)と[期待される振る舞い](../Behavior/behavior.md)）に照らして、適合は[設計ルール](../Rule/rule.md)に照らして、[成果物](../Artifact/artifact.md)を見れば決まる。振る舞いの実現は[観測](../Observation/observation.md)との照合で決まり、それを畳み込むと[ユースケース](../UseCase/use-case.md)の実現の根拠になる。
 
 ## Lean で読むもの
 
-- `Model.lean`：`UseCase.RealizedIn`・`Need.UseCaseRealizedIn`・`Constraint.SatisfiedBy`・`Need.Realized`・`Proposition.Holds`・`Requirement.Holds`・`Artifact.Correct`・`Artifact.Conforms`
+- `Model.lean`：`UseCase.RealizedIn`・`Proposition.Holds`・`Requirement.Holds`・`Artifact.Correct`・`Artifact.Conforms`
 
 ## ほかとのつながり
 

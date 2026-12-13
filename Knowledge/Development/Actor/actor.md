@@ -7,14 +7,13 @@ sources:
   - resource: ./Model.lean
   - resource: ./Genre.lean
   - resource: ../UseCase/Model.lean
-  - resource: ../Need/Model.lean
   - resource: ../Artifact/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 ---
 
 # アクター
 
-アクターは、システムの外にいて成果物を使う者の種類で、種類ごとに値の型がある。たとえば、利用者や開発者が種類で、john は利用者の値である。どの種類の値も、アクターの値（`Actor.Value`）である。アクターは、[ユースケース](../UseCase/use-case.md)の主体として起点で（「john が」）、[要求](../Need/need.md)の操作の対象として終点で（「bob が止められる」）語られる。
+アクターは、システムの外にいて成果物を使う者の種類で、種類ごとに値の型がある。たとえば、利用者や開発者が種類で、john は利用者の値である。どの種類の値も、アクターの値（`Actor.Value`）である。アクターの値は、[ユースケース](../UseCase/use-case.md)の主体（「john が」）や、一歩を操作する者（「bob が送る」）として語られる。
 
 ## Lean で読むもの
 
@@ -22,4 +21,3 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 - `Genre.lean`：`Actor.Reader.Question.who`・`Actor.Move.actor`・`Actor.genre`
 - [成果物](../Artifact/artifact.md)の `Model.lean`：`Artifact.Spec.Kind.genre`・`Artifact.actors`
 - [ユースケース](../UseCase/use-case.md)の `Model.lean`：`UseCase`・`UseCase.Step`
-- [要求](../Need/need.md)の `Model.lean`：`Need`

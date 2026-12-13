@@ -1,5 +1,6 @@
 import Knowledge.Development.Actor.Model
 import Knowledge.Development.Behavior.Model
+import Knowledge.Documentation.Model
 
 /-! # ユースケースのモデル
 
@@ -22,5 +23,8 @@ structure UseCase where
   start : Factor.Case factors     -- 始まりの状態
   steps : List UseCase.Step       -- 列（当てる順に、振る舞いの名前と言及した引数）
   expected : Factor.Case factors  -- 期待値（終わりの状態）
+
+/-- ユースケースを言い表す語（主体と、一歩で指す振る舞いの名前の語）。要件を書く、使う人から見た言葉は、この語である（`Artifact.SpeaksUseCases`）。 -/
+opaque UseCase.words : UseCase → List Documentation.Word
 
 end Knowledge.Development

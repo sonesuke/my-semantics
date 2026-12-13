@@ -1,4 +1,5 @@
 import Knowledge.Development.Behavior.Model
+import Knowledge.Development.Requirement.Genre
 import Knowledge.Documentation.Model
 
 /-! # 期待される振る舞いのドキュメント
@@ -36,9 +37,9 @@ def Behavior.Move.expected : Move where
   answers t := t = Behavior.Reader.Question.expected
   style s := s.format.Tabular ∧ s.format.TablePerItem ∧ s.diction.Concrete
 
-/-- 期待される振る舞いのドキュメントの種類。因子と水準、ガード、期待値の順に置く。節をまたいで同じ語を使い、言い直さない。 -/
+/-- 期待される振る舞いのドキュメントの種類。因子と水準、ガード、期待値、要件の順に置く。節をまたいで同じ語を使い、言い直さない。 -/
 def Behavior.genre : Genre :=
-  ⟨[Behavior.Move.factors, Behavior.Move.guard, Behavior.Move.expected], fun ss => Diction.NoRephrasing (ss.map (·.diction))⟩
+  ⟨[Behavior.Move.factors, Behavior.Move.guard, Behavior.Move.expected, Requirement.Move.requirements], fun ss => Diction.NoRephrasing (ss.map (·.diction))⟩
 
 /-- 検算。期待値だけの期待される振る舞いのドキュメントは、種類に従わない（因子と水準を省けない）。 -/
 example (ss : List Section) (h : ss.map (·.heading) = ["期待値"]) :

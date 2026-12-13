@@ -78,7 +78,7 @@ theorem Task.doneAt_iff_of_refactoring {t : Task} {a : Artifact} {merged : Prop}
 
 /-! ## 作業の既定の形 -/
 
-/-- 要求の言葉で書かれた要件を、一通りの実動作確認で確かめられる単位に束ねる。 -/
+/-- 使う人から見た言葉で書かれた要件を、一通りの実動作確認で確かめられる単位に束ねる。 -/
 def Task.GoodForm (t : Task) (upper : DomainModeling.Context) : Prop :=
   t.changeRequest.RequestWorded upper ∧ t.Bundled
 

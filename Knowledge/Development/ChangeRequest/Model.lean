@@ -31,8 +31,8 @@ structure Artifact.ChangeRequest where
   proposed_mem : ∀ rs, ∀ r ∈ proposed, r ∈ requirements rs  -- 変え方は、提案する要件を加える
   behaviors : List Behavior → List Behavior           -- 振る舞いの変え方
   rules : List Rule → List Rule                       -- 設計ルールの変え方
-  needs : List Need → List Need                       -- 要求の変え方
-  derivedFrom : (Requirement → List Need) → Requirement → List Need  -- 要件を導いた要求の変え方
+  useCases : List UseCase → List UseCase              -- ユースケースの変え方
+  derivedFrom : (Requirement → List Requirement.Basis) → Requirement → List Requirement.Basis  -- 要件の出どころの変え方
   constraints : List Constraint → List Constraint     -- 制約の変え方
   ruleBasis : (Rule → List Rule.Basis) → Rule → List Rule.Basis  -- 設計ルールの出どころの変え方
   justification : Justification                       -- なぜこの変更を求めるか
@@ -45,16 +45,16 @@ def Artifact.ChangeRequest.atoms (cr : Artifact.ChangeRequest) : List Propositio
 def Artifact.ChangeRequest.Refined (cr : Artifact.ChangeRequest) : Prop :=
   ∀ p ∈ cr.atoms, p.Formal
 
-/-- 要件一つずつが、使う人から見た要求の言葉（上のコンテキスト `upper`）で書かれている。
+/-- 要件一つずつが、使う人から見た言葉（上のコンテキスト `upper`）で書かれている。
 層で横に分けると内部の振る舞いの言葉になり、満たしても困りごとがどう解消するかが見えにくい。 -/
 def Artifact.ChangeRequest.RequestWorded (cr : Artifact.ChangeRequest)
     (upper : Knowledge.DomainModeling.Context) : Prop :=
   ∀ p ∈ cr.atoms, ∀ w ∈ p.words, w ∈ upper.words
 
-/-- 上のコンテキストが断面の要求の語でできていれば、要求の言葉で書かれているとは、要件の葉の語がどれも要求の語であること。 -/
-theorem Artifact.ChangeRequest.requestWorded_iff_of_speaksNeeds {a : Artifact} {upper : DomainModeling.Context}
-    (h : a.SpeaksNeeds upper) (cr : Artifact.ChangeRequest) :
-    cr.RequestWorded upper ↔ ∀ p ∈ cr.atoms, ∀ w ∈ p.words, w ∈ a.needWords := by
+/-- 上のコンテキストが断面のユースケースの語でできていれば、使う人から見た言葉で書かれているとは、要件の葉の語がどれもユースケースの語であること。 -/
+theorem Artifact.ChangeRequest.requestWorded_iff_of_speaksUseCases {a : Artifact} {upper : DomainModeling.Context}
+    (h : a.SpeaksUseCases upper) (cr : Artifact.ChangeRequest) :
+    cr.RequestWorded upper ↔ ∀ p ∈ cr.atoms, ∀ w ∈ p.words, w ∈ a.useCaseWords := by
   unfold Artifact.ChangeRequest.RequestWorded
   exact forall₂_congr fun _ _ => forall₂_congr fun w _ => h w
 
@@ -66,14 +66,14 @@ def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
     map := fs.map
     refs := fs.refs
     rules := cr.rules a.rules
-    needs := cr.needs a.needs
+    useCases := cr.useCases a.useCases
     derivedFrom := cr.derivedFrom a.derivedFrom
     constraints := cr.constraints a.constraints
     ruleBasis := cr.ruleBasis a.ruleBasis }
 
 /-- 変更要件を、仕様に当てたもの。 -/
 def Artifact.ChangeRequest.applySpec (cr : Artifact.ChangeRequest) (s : Artifact.Spec) : Artifact.Spec :=
-  ⟨cr.requirements s.requirements, cr.behaviors s.behaviors, cr.rules s.rules, cr.needs s.needs,
+  ⟨cr.requirements s.requirements, cr.behaviors s.behaviors, cr.rules s.rules, cr.useCases s.useCases,
     cr.derivedFrom s.derivedFrom, cr.constraints s.constraints, cr.ruleBasis s.ruleBasis⟩
 
 /-- 変更要件を当てた成果物の仕様は、変更要件を仕様に当てたもの。 -/
@@ -93,7 +93,7 @@ def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest whe
   proposed_mem := by simp
   behaviors := id
   rules := id
-  needs := id
+  useCases := id
   derivedFrom := id
   constraints := id
   ruleBasis := id

@@ -139,7 +139,7 @@ theorem Verification.mem_trusted {d : Artifact.Diff} {automated : List Evidence}
 /-- 検証。差分 `d` の変更後の振る舞いの組み合わせごとに、観測が期待値と同じであることを、確かめたか、確かめない理由を持つ（逸脱の段）。
 振る舞いの組み合わせは、ガードを満たす状態と引数の組である。ガードの外の組は、操作ができず期待値を持たないので、
 確かめる組にも、確かめない理由を書く組にも現れない。振る舞いは、一回当てた照合（y = f1 x）で確かめても、畳み込んだ照合（y = f1 (f2 x)）で確かめてもよい。
-変更後のどのユースケースも、畳み込みの照合で確かめる。確かめない理由を持てない（条件の段）。ユースケースは要求であり、
+変更後のどのユースケースも、畳み込みの照合で確かめる。確かめない理由を持てない（条件の段）。ユースケースは使い方そのものであり、
 満たさなければシステムは出荷できない。振る舞いの一部を理由つきで確かめずにおくと、確かめた振る舞いを畳み込んだ道筋が、
 確かめていない状態を通ることがあり、振る舞いの照合からは使い方が確かめられないためでもある。
 ユースケースの照合の証拠は、その道筋で通った振る舞いの組み合わせの確かめたに使ってよい。
@@ -220,13 +220,6 @@ theorem Verification.useCases_realized {d : Artifact.Diff} {automated : List Evi
   intro u hu
   obtain ⟨es, o, s⟩ := v.useCases u hu
   exact s fun e he => (List.mem_append.mp he).elim (hs e) (o e)
-
-/-- 自動で確かめられた証拠が観測されていれば、確かめない理由の有無によらず、変更後のどの要求のユースケースも実現されている。
-要求の実現（`Need.Realized`）は、あとは制約を満たすかだけで決まる。 -/
-theorem Verification.needs_useCaseRealized {d : Artifact.Diff} {automated : List Evidence}
-    (v : Verification d automated) (hs : ∀ e ∈ automated, e.Observed) :
-    ∀ n ∈ d.after.needs, n.UseCaseRealizedIn d.after :=
-  fun n hn u hu => v.useCases_realized hs u (List.mem_flatMap.mpr ⟨n, hn, hu⟩)
 
 /-- 確かめない組み合わせがなければ、加えた外から見える振る舞いは実現されている。自動の証拠が観測されたことを前提にしない。
 加えた外から見える振る舞いは、自動の証拠に頼らず、実動作の証拠だけで確かめるため。 -/

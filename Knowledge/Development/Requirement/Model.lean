@@ -1,4 +1,6 @@
 import Knowledge.Documentation.Model
+import Knowledge.Development.Behavior.Model
+import Knowledge.Development.Constraint.Model
 
 /-! # 要件のモデル
 
@@ -14,7 +16,7 @@ opaque Proposition : Type
 葉まで分けた要件の葉に求めるもので、一つひとつを実動作で検証できる必要はない。 -/
 opaque Proposition.Formal : Proposition → Prop
 
-/-- 命題を書いている語。要件が、どのコンテキストの言葉（要求の言葉か、実装の言葉か）で書かれているかを見るのに使う。 -/
+/-- 命題を書いている語。要件が、どのコンテキストの言葉（使う人から見た言葉か、実装の言葉か）で書かれているかを見るのに使う。 -/
 opaque Proposition.words : Proposition → List Documentation.Word
 
 /-- 要件。葉の命題か、下の要件にいくつかに分けたもの。分けた要件は、下の要件がすべて成り立つときに成り立つ。
@@ -23,6 +25,11 @@ opaque Proposition.words : Proposition → List Documentation.Word
 inductive Requirement where
   | atom (p : Proposition)          -- 葉の命題（要件一つ）
   | all (parts : List Requirement)  -- 下の要件に分けたもの（すべてのかつ）
+
+/-- 要件の出どころ。要件は、振る舞いか制約から来る。振る舞いから来る要件は、その振る舞いの言葉で書く。 -/
+inductive Requirement.Basis where
+  | behavior (b : Behavior)      -- 振る舞い
+  | constraint (c : Constraint)  -- 制約
 
 /-- 葉の要件（要件一つ）の並び。 -/
 def Requirement.atoms : Requirement → List Proposition

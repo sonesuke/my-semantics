@@ -5,7 +5,8 @@ import Knowledge.Development.UseCase.Genre
 import Knowledge.Development.Behavior.Genre
 import Knowledge.Development.Constraint.Genre
 import Knowledge.Development.Rule.Genre
-import Knowledge.Development.Need.Model
+import Knowledge.Development.UseCase.Model
+import Knowledge.Development.Requirement.Genre
 import Knowledge.Development.UseCase.Enrich
 import Knowledge.Development.Behavior.Model
 import Knowledge.Development.Constraint.Model
@@ -45,8 +46,8 @@ structure Artifact where
   map : Map Place                  -- 断面の地図（葉はドキュメント・ソース・それ以外）
   refs : List String → List (List String)  -- 道 `p` の置き場所が参照する置き場所の道（Lean の import と md の `sources`）
   rules : List Rule                -- 設計ルール
-  needs : List Need                -- 要求
-  derivedFrom : Requirement → List Need  -- 要件を導いた要求
+  useCases : List UseCase         -- ユースケース
+  derivedFrom : Requirement → List Requirement.Basis  -- 要件の出どころ（振る舞いと制約）
   constraints : List Constraint    -- 制約
   ruleBasis : Rule → List Rule.Basis  -- 設計ルールを決めた要件と制約
 
@@ -58,30 +59,35 @@ structure Artifact.Spec where
   requirements : List Requirement  -- 取り込まれた要件
   behaviors : List Behavior        -- 振る舞い
   rules : List Rule                -- 設計ルール
-  needs : List Need                -- 要求
-  derivedFrom : Requirement → List Need  -- 要件を導いた要求
+  useCases : List UseCase         -- ユースケース
+  derivedFrom : Requirement → List Requirement.Basis  -- 要件の出どころ（振る舞いと制約）
   constraints : List Constraint    -- 制約
   ruleBasis : Rule → List Rule.Basis  -- 設計ルールを決めた要件と制約
 
 /-- 成果物の仕様。 -/
 def Artifact.spec (a : Artifact) : Artifact.Spec :=
-  ⟨a.requirements, a.behaviors, a.rules, a.needs, a.derivedFrom, a.constraints, a.ruleBasis⟩
+  ⟨a.requirements, a.behaviors, a.rules, a.useCases, a.derivedFrom, a.constraints, a.ruleBasis⟩
 
 /-- 仕様が同じなら、仕様のどの部分も同じ。 -/
 theorem Artifact.spec_eq_iff {a b : Artifact} :
     a.spec = b.spec ↔ a.requirements = b.requirements ∧ a.behaviors = b.behaviors ∧ a.rules = b.rules ∧
-      a.needs = b.needs ∧ a.derivedFrom = b.derivedFrom ∧ a.constraints = b.constraints ∧
+      a.useCases = b.useCases ∧ a.derivedFrom = b.derivedFrom ∧ a.constraints = b.constraints ∧
       a.ruleBasis = b.ruleBasis := by
   simp [Artifact.spec]
 
 /-! ## 仕様のつながり
 
-基礎は要求と制約。要求は、制約を満たす形でユースケースを実現する。要件は要求から導かれ、設計ルールは要件と制約から決まる。 -/
+基礎はユースケースと制約。振る舞いはユースケースから洗い出し、要件は振る舞いと制約から来て、設計ルールは要件と制約から決まる。 -/
 
-/-- 要件が要求から導かれている。どの要件も、断面にある要求を一つ以上指す（条件の段）。
-要件の理由（誰の何のためか）が、過去の Issue を読まずに断面で分かる。 -/
+/-- 出どころが断面にある。振る舞いなら断面の振る舞いに、制約なら断面の制約にある。 -/
+def Requirement.Basis.In (a : Artifact) : Requirement.Basis → Prop
+  | .behavior b => b ∈ a.behaviors
+  | .constraint c => c ∈ a.constraints
+
+/-- 要件の出どころがある。どの要件も、断面にある振る舞いか制約を一つ以上指す（条件の段）。
+要件の理由が、過去の Issue を読まずに断面で分かる。振る舞いから来る要件は、その振る舞いを使うユースケースまでたどれる。 -/
 def Artifact.Derived : Artifact → Prop :=
-  Accepts fun a => ∀ r ∈ a.requirements, ∃ n ∈ a.derivedFrom r, n ∈ a.needs
+  Accepts fun a => ∀ r ∈ a.requirements, ∃ b ∈ a.derivedFrom r, b.In a
 
 /-- 出どころが断面にある。要件なら取り込まれた要件に、制約なら断面の制約にある。 -/
 def Rule.Basis.In (a : Artifact) : Rule.Basis → Prop
@@ -101,26 +107,31 @@ def Artifact.StateOn (a : Artifact) (fs : List Factor) : Prop :=
 def Artifact.OneState : Artifact → Prop :=
   Accepts fun a => ∃ fs, a.StateOn fs
 
-/-- 因子がユースケースから洗い出されている。システムの状態の因子は、どの要求のユースケースが言及した因子も広げたものである（条件の段）。 -/
+/-- 因子がユースケースから洗い出されている。システムの状態の因子は、どのユースケースが言及した因子も広げたものである（条件の段）。 -/
 def Artifact.UseCasesEnriched : Artifact → Prop :=
-  Accepts fun a => ∀ fs, a.StateOn fs → ∀ n ∈ a.needs, ∀ u ∈ n.useCases, Factor.Enriches u.factors fs
+  Accepts fun a => ∀ fs, a.StateOn fs → ∀ u ∈ a.useCases, Factor.Enriches u.factors fs
 
-/-- ユースケースが振る舞いにある。どの要求のユースケースの一歩にも、その名前の振る舞いが断面にある（条件の段）。 -/
+/-- ユースケースが振る舞いにある。どのユースケースの一歩にも、その名前の振る舞いが断面にある（条件の段）。 -/
 def Artifact.UseCasesBehave : Artifact → Prop :=
-  Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases, ∀ s ∈ u.steps, ∃ b ∈ a.behaviors, b.name = s.name
+  Accepts fun a => ∀ u ∈ a.useCases, ∀ s ∈ u.steps, ∃ b ∈ a.behaviors, b.name = s.name
 
-/-- ユースケースが振る舞いと噛み合う。どの要求のユースケースも、システムの状態で、断面の振る舞いと噛み合う（条件の段）。
+/-- 振る舞いがユースケースから洗い出されている。どの振る舞いも、どれかのユースケースの一歩が、その名前で指す（条件の段）。
+振る舞いから来る要件が、誰の何のためにあるかを、振る舞いを使うユースケースまでたどれる。 -/
+def Artifact.BehaviorsUsed : Artifact → Prop :=
+  Accepts fun a => ∀ b ∈ a.behaviors, ∃ u ∈ a.useCases, ∃ s ∈ u.steps, s.name = b.name
+
+/-- ユースケースが振る舞いと噛み合う。どのユースケースも、システムの状態で、断面の振る舞いと噛み合う（条件の段）。
 食い違うと、仕様が同じ使い方について二通りの終わりの状態を言うことになる。 -/
 def Artifact.UseCasesCoherent : Artifact → Prop :=
-  Accepts fun a => ∀ fs, a.StateOn fs → ∀ n ∈ a.needs, ∀ u ∈ n.useCases, u.Coherent fs a.behaviors
+  Accepts fun a => ∀ fs, a.StateOn fs → ∀ u ∈ a.useCases, u.Coherent fs a.behaviors
 
-/-- 断面の要求の語。 -/
-def Artifact.needWords (a : Artifact) : List Documentation.Word :=
-  a.needs.flatMap Need.words
+/-- 断面のユースケースの語。 -/
+def Artifact.useCaseWords (a : Artifact) : List Documentation.Word :=
+  a.useCases.flatMap UseCase.words
 
-/-- 上のコンテキスト `upper` が、断面の要求の語でできている。要件を書く「要求の言葉」の出どころが、要求であること。 -/
-def Artifact.SpeaksNeeds (a : Artifact) (upper : DomainModeling.Context) : Prop :=
-  ∀ w, w ∈ upper.words ↔ w ∈ a.needWords
+/-- 上のコンテキスト `upper` が、断面のユースケースの語でできている。要件を書く、使う人から見た言葉の出どころが、ユースケースであること。 -/
+def Artifact.SpeaksUseCases (a : Artifact) (upper : DomainModeling.Context) : Prop :=
+  ∀ w, w ∈ upper.words ↔ w ∈ a.useCaseWords
 
 /-- 断面の置き場所の並び。地図の葉（ファイル）を、地図の順に並べる。 -/
 def Artifact.places (a : Artifact) : List Place :=
@@ -213,40 +224,34 @@ Issue と PR は差分で、何をどう変えたかを持つ。ドキュメン�
 /-- 仕様の項目。ドキュメントに正本を持つべきもの。 -/
 inductive Artifact.Spec.Item where
   | actor (x : Actor)             -- アクター
-  | need (n : Need)               -- 要求
   | useCase (u : UseCase)         -- ユースケース
   | behavior (b : Behavior)       -- 期待される振る舞い
-  | requirement (r : Requirement) -- 要件
+  | requirement (r : Requirement) (b : Requirement.Basis)  -- 要件（出どころごと）
   | constraint (c : Constraint)   -- 制約
   | rule (u : Rule)               -- 設計ルール
 
 /-- 項目が言う事実。 -/
 noncomputable opaque Artifact.Spec.Item.fact : Artifact.Spec.Item → Fact
 
-/-- ユースケースは、要求と同じ抽象度にある（条件の段）。 -/
-def Artifact.UseCasesLeveled : Artifact → Prop :=
-  Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases,
-    (Artifact.Spec.Item.useCase u).fact.level = (Artifact.Spec.Item.need n).fact.level
-
-/-- 断面のユースケース。要求が持つユースケース。 -/
-def Artifact.useCases (a : Artifact) : List UseCase :=
-  a.needs.flatMap (·.useCases)
-
-/-- 断面のアクター。要求のユースケースに、主体や対象として語られるアクター。アクターは、ユースケースに語られることで断面にあるので、
+/-- 断面のアクター。ユースケースの主体と、一歩を操作する者の種類。アクターは、ユースケースに語られることで断面にあるので、
 成果物は別に持たない。 -/
 def Artifact.actors (a : Artifact) : List Actor :=
-  a.needs.flatMap fun n => n.actor :: n.objects
+  a.useCases.flatMap fun u => u.subject.actor :: u.steps.map (·.actor.actor)
 
-/-- 断面のどのユースケースの主体も、断面のアクターのどれかの値である。主体は、要求の主体のアクターの値なので、
-断面のアクターとして語られる。 -/
+/-- 断面のどのユースケースの主体も、断面のアクターのどれかの値である。 -/
 theorem Artifact.subject_mem_actors {a : Artifact} {u : UseCase} (hu : u ∈ a.useCases) :
-    ∃ x ∈ a.actors, u.subject.actor = x := by
-  obtain ⟨n, hn, hu⟩ := List.mem_flatMap.mp hu
-  exact ⟨n.actor, List.mem_flatMap.mpr ⟨n, hn, List.mem_cons_self⟩, n.subject_actor u hu⟩
+    ∃ x ∈ a.actors, u.subject.actor = x :=
+  ⟨u.subject.actor, List.mem_flatMap.mpr ⟨u, hu, List.mem_cons_self⟩, rfl⟩
 
-/-- 断面の仕様の項目（アクター・要求・ユースケース・期待される振る舞い・要件・制約・設計ルール）。 -/
+/-- 要件の出どころの項目。振る舞いか制約。 -/
+def Requirement.Basis.item : Requirement.Basis → Artifact.Spec.Item
+  | .behavior b => .behavior b
+  | .constraint c => .constraint c
+
+/-- 断面の仕様の項目（アクター・ユースケース・期待される振る舞い・要件・制約・設計ルール）。要件は、出どころごとに一つの項目とする。 -/
 def Artifact.specItems (a : Artifact) : List Artifact.Spec.Item :=
-  a.actors.map .actor ++ a.needs.map .need ++ a.useCases.map .useCase ++ a.behaviors.map .behavior ++ a.requirements.map .requirement ++ a.constraints.map .constraint ++ a.rules.map .rule
+  a.actors.map .actor ++ a.useCases.map .useCase ++ a.behaviors.map .behavior ++
+    a.requirements.flatMap (fun r => (a.derivedFrom r).map (.requirement r)) ++ a.constraints.map .constraint ++ a.rules.map .rule
 
 /-- 仕様がドキュメントで読める。仕様のどの項目も、断面のドキュメントのどれかが持つ（条件の段）。
 過去の Issue と PR を読まなくても、今の仕様が分かる。 -/
@@ -281,15 +286,12 @@ theorem Artifact.SpecDocumented.not_in_sources {a : Artifact} (hl : a.Leveled) (
 section
 open Knowledge.Documentation
 
-/-- 項目が答える問い。要件は、それを導いた要求が実現したと言えるかの条件に答える。
-機能要件と非機能要件は分けない。どちらも、要求が実現したと言えるかに答えるので、同じ問いになる。
-横断的で選べない条件は制約が、ソースの書き方の決まりは設計ルールが受け持つ。 -/
+/-- 項目が答える問い。 -/
 def Artifact.Spec.Item.question : Artifact.Spec.Item → Topic
   | .actor _ => Actor.Reader.Question.who
-  | .need _ => UseCase.Reader.Question.act
   | .useCase _ => UseCase.Reader.Question.scenario
   | .behavior _ => Behavior.Reader.Question.expected
-  | .requirement _ => UseCase.Reader.Question.done
+  | .requirement _ _ => Requirement.Reader.Question.done
   | .constraint _ => Constraint.Reader.Question.constraint
   | .rule _ => Rule.Reader.Question.rule
 
@@ -308,24 +310,24 @@ def Artifact.Spec.reader : Role :=
 
 仕様の項目を、どの種類のドキュメントの、どの節に書くかを定める。種類ごとの働きと並びは、項目ごとに、その項目の節に置く。
 文書の知識（Documentation）を、断面の仕様に当てはめる。Issue と PR の文書の種類（`Issue.genre`・`AnyPullRequest.genre`）と並ぶ。
-種類は、アクター・期待される振る舞い・ユースケース・制約・設計ルールの五つ。要求と、そのユースケースと、それから導かれた要件は、
-同じユースケースのドキュメントに書く。
+種類は、アクター・期待される振る舞い・ユースケース・制約・設計ルールの五つ。要件は、その出どころ（振る舞いか制約）のドキュメントに書く。
 読者は、項目の種類から、どのドキュメントのどの節を読めばよいかが分かる。 -/
 
 /-- 仕様のドキュメントの種類の別。 -/
 inductive Artifact.Spec.Kind where
   | actor       -- アクター
   | behavior    -- 期待される振る舞い
-  | useCase     -- ユースケース（要求と、そのユースケースと、それから導かれた要件）
+  | useCase     -- ユースケース
   | constraint  -- 制約
   | rule        -- 設計ルール
   deriving DecidableEq
 
-/-- 項目を書くドキュメントの種類の別。要求とユースケースと要件は、ユースケースのドキュメントに書く。 -/
+/-- 項目を書くドキュメントの種類の別。要件は、出どころの種類のドキュメントに書く。 -/
 def Artifact.Spec.Item.kind : Artifact.Spec.Item → Artifact.Spec.Kind
   | .actor _ => .actor
-  | .behavior _ => .behavior
-  | .need _ | .useCase _ | .requirement _ => .useCase
+  | .behavior _ | .requirement _ (.behavior _) => .behavior
+  | .useCase _ => .useCase
+  | .requirement _ (.constraint _) => .constraint
   | .constraint _ => .constraint
   | .rule _ => .rule
 
@@ -341,9 +343,9 @@ def Artifact.Spec.Kind.genre : Artifact.Spec.Kind → Genre
 /-- どの項目にも、その種類のドキュメントに、項目の問いに答える働きがある。 -/
 theorem Artifact.Spec.Item.question_answered (x : Artifact.Spec.Item) :
     ∃ m ∈ x.kind.genre.moves, m.answers x.question := by
-  cases x <;> simp [Artifact.Spec.Item.kind, Artifact.Spec.Kind.genre, Artifact.Spec.Item.question,
+  rcases x with _ | _ | _ | ⟨_, _ | _⟩ | _ | _ <;> simp [Artifact.Spec.Item.kind, Artifact.Spec.Kind.genre, Artifact.Spec.Item.question,
     Actor.genre, Behavior.genre, UseCase.genre, Constraint.genre, Rule.genre,
-    Actor.Move.actor, UseCase.Move.useCase, UseCase.Move.requirements,
+    Actor.Move.actor, Requirement.Move.requirements,
     Behavior.Move.factors, Behavior.Move.guard, Behavior.Move.expected, UseCase.Move.scenario,
     Constraint.Move.constraint, Rule.Move.rule, Rule.Move.ruleBasis]
 
@@ -362,23 +364,20 @@ def Artifact.Spec.Item.PlacedIn (x : Artifact.Spec.Item) (d : Document) : Prop :
     ∃ s ∈ d.sections, ∃ m, s.Indicates d.genre m ∧ m.answers x.question ∧ x.StatedIn s
 
 /-- 仕様が、種類ごとのドキュメントで読める（条件の段）。仕様のどの項目も、断面のドキュメントのどれかの、然るべき節に書かれている。
-どの要件も、それを導いた要求の一つと、同じユースケースのドキュメントに書かれている。
-どの要求のユースケースも、その要求と同じユースケースのドキュメントに書かれている。
+どの要件も、断面にある出どころの一つと、同じドキュメントに書かれている。
 読者は、項目の種類から、どのドキュメントのどの節を読めばよいかが分かる。 -/
 def Artifact.SpecInGenres : Artifact → Prop :=
   Accepts fun a => (∀ x ∈ a.specItems, ∃ d ∈ a.documents, x.PlacedIn d) ∧
-    (∀ r ∈ a.requirements, ∃ n ∈ a.derivedFrom r, n ∈ a.needs ∧
-      ∃ d ∈ a.documents, (Artifact.Spec.Item.requirement r).PlacedIn d ∧ (Artifact.Spec.Item.need n).PlacedIn d) ∧
-    ∀ n ∈ a.needs, ∀ u ∈ n.useCases, ∃ d ∈ a.documents,
-      (Artifact.Spec.Item.need n).PlacedIn d ∧ (Artifact.Spec.Item.useCase u).PlacedIn d
+    ∀ r ∈ a.requirements, ∃ b ∈ a.derivedFrom r, b.In a ∧
+      ∃ d ∈ a.documents, (Artifact.Spec.Item.requirement r b).PlacedIn d ∧ b.item.PlacedIn d
 
 /-- 仕様が種類ごとのドキュメントで読めれば、仕様はドキュメントで読める。 -/
 theorem Artifact.SpecInGenres.specDocumented {a : Artifact} (h : a.SpecInGenres) : a.SpecDocumented :=
   fun x hx => (h.1 x hx).imp fun _ ⟨hd, hp⟩ => ⟨hd, hp.2.1⟩
 
-/-- 仕様が種類ごとのドキュメントで読めれば、どの要件も断面の要求から導かれている。 -/
+/-- 仕様が種類ごとのドキュメントで読めれば、どの要件も断面の出どころを持つ。 -/
 theorem Artifact.SpecInGenres.derived {a : Artifact} (h : a.SpecInGenres) : a.Derived :=
-  fun r hr => (h.2.1 r hr).imp fun _ ⟨hn, hm, _⟩ => ⟨hn, hm⟩
+  fun r hr => (h.2 r hr).imp fun _ ⟨hn, hm, _⟩ => ⟨hn, hm⟩
 
 end
 
@@ -391,7 +390,7 @@ open Knowledge.Documentation
 参照は依存の順に沿って下へだけ向け、名前で指すだけで、参照先の事実を書き写さない。逆向きの参照や循環が入らず、
 どの項目も正本が一つになる（`Artifact.SingleSource`）。 -/
 
-/-- 依存の順の段。アクターがいちばん下で、期待される振る舞い・制約がその上、振る舞いを畳み込むユースケース（要求と要件）がさらに上、
+/-- 依存の順の段。アクターがいちばん下で、期待される振る舞い・制約がその上、振る舞いを名前で指すユースケースがさらに上、
 設計ルールがいちばん上。同じ段のものは、互いを参照しない。 -/
 def Artifact.Spec.Kind.rank : Artifact.Spec.Kind → Nat
   | .actor => 0
