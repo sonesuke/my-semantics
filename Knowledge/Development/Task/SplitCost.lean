@@ -1,4 +1,4 @@
-import Knowledge.Development.Task.Model
+import Knowledge.Development.Task.Plan
 import Knowledge.Development.Developer.Model
 import Knowledge.Development.PullRequest.Model
 
@@ -7,16 +7,7 @@ import Knowledge.Development.PullRequest.Model
 Issue の割り方（計画の子の分け方）は、子の PR で人が払う認知負荷を決める。割り方が下手だと、子の PR に逸脱が増え、
 人が確かめる検証の費用が重なる。並行する子の作業領域が重なれば、あとの子の PR で衝突を解く費用もかかる。
 そこで、割り方の費用を、子ごとの、人が確かめる費用と逸脱の費用に、作業領域が重なる並行な子の組ごとの衝突の費用を足したものとする。
-割り方を比べるには、子の PR が出る前に測れなければならないので、どれも割る時点の断面から見込む。
-
-二つの費用は、逆を向くことがある。一つの操作をレイヤーで割ると、子は作業領域に沿うので作業領域の外に触れにくいが、
-子の要件は内部の言葉になり、既定の形から外れる（`Task.GoodForm`）。操作そのものは、それを仕様に加える子でしか確かめられない。
-操作の単位で割ると、その逆になる。どちらか一方だけを数えると、割り方を見誤る。
-
-ただし、間違えたときに戻すのが高いもの、戻せないもの（取り返しのつかなさ）は、人が払う費用より優先する。
-割り方は、外の巻き込み、中の巻き込み、人が払う費用の順に、辞書式に比べる（`Task.Plan.SplitNoWorse`）。
-
-割り方が正しいか（`Task.Plan.HealthyAt`）は条件の段で問う。うまいかは、同じ親の、別の健全な割り方と辞書式に比べる程度である。 -/
+どれも割る時点の断面から見込む。 -/
 
 namespace Knowledge.Development
 
@@ -49,16 +40,6 @@ open Classical in
 noncomputable def Task.exposedCheckCost (c : Developer) (a : Artifact) (t : Task) : Nat :=
   (((t.addedBehaviors a).filter fun b => decide b.Exposed).map fun b => (b.cases.map (c.check b)).sum).sum
 
-/-- リファクタリングは、仕様に振る舞いを加えない。仕様を変えないため。 -/
-theorem Task.addedBehaviors_of_refactoring {t : Task} (h : t.Refactoring) (a : Artifact) : t.addedBehaviors a = [] := by
-  obtain ⟨j, hj⟩ := t.changeRequest_of_refactoring h
-  simp [Task.addedBehaviors, hj, Artifact.ChangeRequest.applySpec_keep, Artifact.spec]
-
-/-- リファクタリングの子は、人が確かめる費用が 0 である。振る舞いを加えないので、加えた振る舞いを人が確かめることがない。 -/
-theorem Task.checkCost_of_refactoring (c : Developer) (automated : List Evidence) {t : Task} (h : t.Refactoring)
-    (a : Artifact) : t.checkCost c automated a = 0 := by
-  simp [Task.checkCost, Task.addedBehaviors_of_refactoring h a]
-
 /-! ## 逸脱の費用
 
 割る時点の断面から見込める逸脱を数える。写しを入れるかは実装を書くまで分からないので、見込まない。 -/
@@ -67,12 +48,6 @@ theorem Task.checkCost_of_refactoring (c : Developer) (automated : List Evidence
 作業領域の中だけでは作れないので、子の PR は作業領域の外に触れる理由を持つことになる。 -/
 def Task.ForcedOutOfWorkArea (a : Artifact) (t : Task) : Prop :=
   ¬∃ b : Artifact, b.spec = t.changeRequest.applySpec a.spec ∧ b.Correct ∧ b.Conforms ∧ Artifact.SameOutside t.workArea a b
-
-/-- 正しく、設計ルールに適合する断面では、リファクタリングは作業領域の外に触れずに済む。断面そのものが、変更後の仕様を実現するため。 -/
-theorem Task.not_forcedOutOfZone_of_refactoring {a : Artifact} {t : Task} (h : t.Refactoring)
-    (hc : a.Correct) (hf : a.Conforms) : ¬t.ForcedOutOfWorkArea a := by
-  obtain ⟨j, hj⟩ := t.changeRequest_of_refactoring h
-  exact fun hn => hn ⟨a, by rw [hj, Artifact.ChangeRequest.applySpec_keep], hc, hf, Map.Zone.SameOutside.refl _ a.map⟩
 
 /-- 見積もりを超える見込み。変更の作業の作業領域に、断面 `a` でエントロピーがあり、先にリファクタリングを待たない。
 乱れた作業領域では、既定路線の費用を見積もっても、乱れた分を読むことになる。 -/
@@ -102,34 +77,10 @@ noncomputable def Task.Plan.deviationCost (c : Developer) (upper : DomainModelin
   c.justify * ((if p.task.ForcedOutOfWorkArea a then 1 else 0) + (if p.task.OffForm upper then 1 else 0)) +
     p.overrunCost c a
 
-/-- 既定の形から外れる子は、少なくとも理由一つ分の逸脱の費用がかかる。 -/
-theorem Task.Plan.justify_le_deviationCost_of_offForm (c : Developer) (a : Artifact) {upper : DomainModeling.Context}
-    {p : Task.Plan} (h : p.task.OffForm upper) : c.justify ≤ p.deviationCost c upper a := by
-  unfold Task.Plan.deviationCost
-  rw [ite_eq_left h]
-  exact Nat.le_trans (Nat.le_mul_of_pos_right _ (by omega)) (Nat.le_add_right _ _)
-
-/-- エントロピーがある作業領域の変更の子は、先にリファクタリングを待たなければ、作業領域のエントロピー分を読む。
-エントロピーが 0 なら、超過の見込みはなく、読む費用も 0 なので、どちらでも作業領域のエントロピーに等しい。 -/
-theorem Task.Plan.overrunCost_of_not_waits (c : Developer) (a : Artifact) {p : Task.Plan} (hr : ¬p.task.Refactoring)
-    (hw : ¬∃ w ∈ p.waitsFor, w.task.Refactoring) : p.overrunCost c a = a.entropy c p.task.workArea := by
-  unfold Task.Plan.overrunCost
-  by_cases he : 0 < a.entropy c p.task.workArea
-  · rw [ite_eq_left ⟨hr, he, hw⟩]
-  · rw [ite_eq_right fun h => he h.2.1]; omega
-
 /-- 先にリファクタリングを待つ子は、見積もりの超過の費用が 0 である。 -/
 theorem Task.Plan.overrunCost_of_waits (c : Developer) (a : Artifact) {p : Task.Plan}
     (h : ∃ w ∈ p.waitsFor, w.task.Refactoring) : p.overrunCost c a = 0 := by
   simp [Task.Plan.overrunCost, Task.Plan.not_overrunExpected_of_waits c a h]
-
-/-- 正しく、設計ルールに適合する断面では、リファクタリングの子は逸脱の費用が 0 である。 -/
-theorem Task.Plan.deviationCost_of_refactoring (c : Developer) (upper : DomainModeling.Context) {a : Artifact}
-    {p : Task.Plan} (h : p.task.Refactoring) (hc : a.Correct) (hf : a.Conforms) : p.deviationCost c upper a = 0 := by
-  have h1 := Task.not_forcedOutOfZone_of_refactoring h hc hf
-  have h2 : ¬p.OverrunExpected c a := fun hn => hn.1 h
-  have h3 : ¬p.task.OffForm upper := fun hn => hn.1 h
-  simp [Task.Plan.deviationCost, Task.Plan.overrunCost, h1, h2, h3]
 
 /-! ## 衝突の費用
 
@@ -222,17 +173,6 @@ theorem pairCount_lt {α : Type} {P Q : α → α → Prop} {l : List α}
       have := pairCount_le h'
       omega
 
-theorem pairCount_congr {α : Type} {P Q : α → α → Prop} {l : List α}
-    (h : ∀ x ∈ l, ∀ y ∈ l, Q x y ↔ P x y) : pairCount Q l = pairCount P l :=
-  Nat.le_antisymm (pairCount_le fun x hx y hy => (h x hx y hy).mp)
-    (pairCount_le fun x hx y hy => (h x hx y hy).mpr)
-
-theorem pairCount_cons_of_none {α : Type} {P : α → α → Prop} {x : α} {l : List α}
-    (h : ∀ y ∈ l, ¬P x y) : pairCount P (x :: l) = pairCount P l := by
-  simp only [pairCount]
-  rw [List.filter_eq_nil_iff.mpr (by simpa using h)]
-  simp
-
 /-- 衝突する組の数。子の並びの、位置の違う二つの子の組のうち、衝突するもの。
 同じ計画が並びに二度あれば、作業領域が空でなく順番に循環がないかぎり、自分自身と衝突する組として数える。 -/
 noncomputable def Task.Plan.conflictCount (i : Task.Plan) : Nat :=
@@ -270,19 +210,5 @@ noncomputable def Task.Plan.childCost (c : Developer) (automated : List Evidence
 noncomputable def Task.Plan.splitCost (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     (a : Artifact) (i : Task.Plan) : Nat :=
   (i.children.map (·.childCost c automated upper a)).sum + i.conflictCost c
-
-/-- 子の費用は、割り方の費用に含まれる。 -/
-theorem Task.Plan.childCost_le_splitCost (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
-    (a : Artifact) {i p : Task.Plan} (hp : p ∈ i.children) :
-    p.childCost c automated upper a ≤ i.splitCost c automated upper a :=
-  Nat.le_trans (Knowledge.InformationArchitecture.le_sum_of_mem (List.mem_map.mpr ⟨p, hp, rfl⟩)) (Nat.le_add_right _ _)
-
-/-- 正しく、設計ルールに適合する断面では、リファクタリングの子の費用は、作業領域のエントロピーである。振る舞いを加えず、作業領域の外に触れず、
-見積もりの超過も既定の形も問われず、作業領域の乱れを読む費用だけがかかるため。 -/
-theorem Task.Plan.childCost_of_refactoring (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
-    {a : Artifact} {p : Task.Plan} (h : p.task.Refactoring) (hc : a.Correct) (hf : a.Conforms) :
-    p.childCost c automated upper a = a.entropy c p.task.workArea := by
-  simp [Task.Plan.childCost, Task.checkCost_of_refactoring c automated h a,
-    Task.Plan.deviationCost_of_refactoring c upper h hc hf, Task.Plan.refactoringCost, h]
 
 end Knowledge.Development

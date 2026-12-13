@@ -18,7 +18,7 @@ open Knowledge.InformationArchitecture (Map)
 structure Change where
   base : Artifact                     -- 作った時点の成果物
   result : Artifact                   -- 変更後の成果物
-  request : Artifact.ChangeRequest    -- 既定路線で当てる変更要件
+  request : Task.ChangeRequest    -- 既定路線で当てる変更要件
   workArea : Map.Zone                     -- 作業領域（触れてよい場所）
   estimate : Nat                      -- 既定路線の費用の見積もり
   overrun : Justification             -- 費用が見積もりを超えてよい理由

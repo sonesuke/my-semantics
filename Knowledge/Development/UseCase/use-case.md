@@ -18,7 +18,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`UseCase.Step`・`UseCase`・`UseCase.words`・`UseCase.actors`
+- `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`UseCase.Step`・`UseCase`・`UseCase.actors`
 - `Genre.lean`：`UseCase.Reader.Question.scenario`・`UseCase.Move.scenario`・`UseCase.genre`
 - [振る舞い](../Behavior/behavior.md)の `Enrich.lean`：`Factor.Enriches`・`UseCase.Coherent`
 - [観測](../Observation/observation.md)の `Model.lean`：`Behavior.Step.observe`・`UseCase.RealizedBy`

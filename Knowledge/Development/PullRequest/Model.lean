@@ -32,7 +32,7 @@ opaque PullRequest.CI.Passed : PullRequest.CI → Prop
 /-- 範囲。このPRが引き受ける変更要件。Issueのとおりであるか、変えた理由を持つ（逸脱の段）。
 変えたなら、変えた変更要件と、なぜ変えたかの理由を持つ。変更要件の理由は「なぜこの変更をするか」のままにする。 -/
 structure PullRequest.Scope (issue : Issue) where
-  changeRequest : Artifact.ChangeRequest                                          -- 引き受けた変更要件
+  changeRequest : Task.ChangeRequest                                          -- 引き受けた変更要件
   justification : Option Justification                                            -- 変えた理由
   admits : Admits (changeRequest = issue.changeRequest) (justification = some ·)  -- Issueのとおりか、変えた理由を持つ
 
@@ -114,7 +114,7 @@ structure PullRequest where
 def PullRequest.task (p : PullRequest) : Task := p.issue.task
 
 /-- 引き受けた変更要件 -/
-def PullRequest.changeRequest (p : PullRequest) : Artifact.ChangeRequest :=
+def PullRequest.changeRequest (p : PullRequest) : Task.ChangeRequest :=
   p.body.scope.changeRequest
 
 /-- 変更後の成果物 -/
@@ -168,14 +168,14 @@ theorem PullRequest.resolves_iff_of_refactoring (p : PullRequest) (h : p.issue.R
     p.Resolves ↔ p.Keeps ∧ p.result.Correct ∧ p.result.Conforms := by
   obtain ⟨j, hj⟩ := Issue.changeRequest_of_refactoring h
   have hk : p.issue.changeRequest.applySpec p.base.spec = p.base.spec := by
-    rw [hj, Artifact.ChangeRequest.applySpec_keep]
+    rw [hj, Task.ChangeRequest.applySpec_keep]
   simp only [PullRequest.Resolves, PullRequest.Keeps, Accepts, hk]
 
 /-- 範囲を変えていなければ、届けることと解決することは一致する。 -/
 theorem PullRequest.delivers_iff_resolves (p : PullRequest) (h : ¬p.Rescoped) :
     p.Delivers ↔ p.Resolves := by
   have hs : p.changeRequest = p.issue.changeRequest := Classical.not_not.mp h
-  simp [PullRequest.Delivers, PullRequest.Resolves, PullRequest.result, Artifact.ChangeRequest.spec_apply, hs]
+  simp [PullRequest.Delivers, PullRequest.Resolves, PullRequest.result, Task.ChangeRequest.apply, hs]
 
 /-- 届けるなら、引き受けた変更要件の提案する要件は、変更後の成果物で成り立つ。 -/
 theorem PullRequest.Delivers.proposed_holds {p : PullRequest} (h : p.Delivers)
@@ -194,7 +194,7 @@ theorem PullRequest.Resolves.requirements_hold {p : PullRequest} (h : p.Resolves
 
 設計ルールは、要件を実現するときの枠である。要件が設計ルールを変えうるのは、そうしろという明確な要請があるときだけで、
 要請がなければ、要件は今ある設計ルールを満たす形で実現する。要請は、Issue の変更要件が設計ルールを変えることで表す
-（`Artifact.ChangeRequest.ChangesRules`。leaf の Issue の「変更要件」の節が、どの設計ルールに従い、どれを変えるかを示す）。 -/
+（`Task.ChangeRequest.ChangesRules`。leaf の Issue の「変更要件」の節が、どの設計ルールに従い、どれを変えるかを示す）。 -/
 
 /-- ルールを変えた。変更後の成果物のルール（中身・出どころ・判断）が、作った時点と違う。 -/
 def PullRequest.ChangesRules (p : PullRequest) : Prop :=
@@ -210,7 +210,7 @@ def PullRequest.RulesRequested : PullRequest → Prop :=
 theorem PullRequest.Resolves.rulesRequested {p : PullRequest} (h : p.Resolves) : p.RulesRequested := by
   have hr : p.result.spec.rules = p.issue.changeRequest.rules p.base.spec.rules := congrArg Artifact.Spec.rules h.1
   intro hc
-  simpa [PullRequest.ChangesRules, Artifact.ChangeRequest.ChangesRules, hr] using hc
+  simpa [PullRequest.ChangesRules, Task.ChangeRequest.ChangesRules, hr] using hc
 
 /-- 要請がなければ、解決する PR は設計ルールを変えず、変更後のどのソースも、作った時点の設計ルールに適合する。
 要件は、今ある設計ルールを満たす形で実現される。 -/
