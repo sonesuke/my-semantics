@@ -38,7 +38,7 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 | Blocked で、前提を別の Issue が提案している | 待つ。その Issue をキックする |
 | 子を持つ | 子をキックする |
 
-- 本文が Issue を表さない（区域を述べないなど）と手当てを求められたら、本文を書き直す（`Remedy.describe`）。分解した子や前提の Issue のように足した Issue の本文も、これで合わせる。書き換えや Issue を足すことは、本文を変えないためである。
+- 本文が Issue を表さない（作業領域を述べないなど）と手当てを求められたら、本文を書き直す（`Remedy.describe`）。分解した子や前提の Issue のように足した Issue の本文も、これで合わせる。書き換えや Issue を足すことは、本文を変えないためである。
 
 ## 割り直し
 
@@ -62,9 +62,9 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 
 リポジトリは Issue の状態を持たないので、閉じることは、リポジトリの Issue から外すこと（`Repository.close`）になる。解決は Issue の並びによらないので、すでに解決された元の子は、解決されたまま残る（`Repository.resolved_with_issues`）。
 
-## 区域が重なる Issue を待たせる
+## 作業領域が重なる Issue を待たせる
 
-区域が重なり、どちらももう一方を待たない開いた leaf の Issue の組があると、[プロジェクトマネージャー](../ProjectManager/project-manager.md)に手当てを求められる（`Repository.OverlapOrdered`）。新しい手当ては作らず、一方を待たせる書き換えとして読む。
+作業領域が重なり、どちらももう一方を待たない開いた leaf の Issue の組があると、[プロジェクトマネージャー](../ProjectManager/project-manager.md)に手当てを求められる（`Repository.OverlapOrdered`）。新しい手当ては作らず、一方を待たせる書き換えとして読む。
 
 | 組 | 手当て | 健全さ | 循環 |
 | --- | --- | --- | --- |

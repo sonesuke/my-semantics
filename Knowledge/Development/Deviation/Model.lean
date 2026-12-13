@@ -1,5 +1,5 @@
 import Knowledge.Development.Developer.Model
-import Knowledge.Development.ChangeRequest.Model
+import Knowledge.Development.Task.ChangeRequest
 
 /-! # 既定路線と逸脱
 
@@ -13,20 +13,20 @@ open Knowledge.Discipline (Justification Admits NoWorse NoWorseThan)
 
 open Knowledge.InformationArchitecture (Map)
 
-/-- 変更。作った時点の成果物に、変更要件を当てて変更後の成果物にするもの。既定路線を決めるもの（当てる変更要件と区域）と、
+/-- 変更。作った時点の成果物に、変更要件を当てて変更後の成果物にするもの。既定路線を決めるもの（当てる変更要件と作業領域）と、
 既定路線の費用の見積もりと、見積もりを超えてよい理由を持つ。PR は、変更の一つである。 -/
 structure Change where
   base : Artifact                     -- 作った時点の成果物
   result : Artifact                   -- 変更後の成果物
   request : Artifact.ChangeRequest    -- 既定路線で当てる変更要件
-  zone : Map.Zone                     -- 区域（触れてよい場所）
+  workArea : Map.Zone                     -- 作業領域（触れてよい場所）
   estimate : Nat                      -- 既定路線の費用の見積もり
   overrun : Justification             -- 費用が見積もりを超えてよい理由
 
-/-- 既定路線。作った時点の成果物の仕様に変更要件をそのまま当て、区域の外は作った時点のままで、
-区域の中でソースが最小である成果物 `b`。区域の外の汚れ（前からあるデッドコードなど）は、既定路線でも残る。 -/
+/-- 既定路線。作った時点の成果物の仕様に変更要件をそのまま当て、作業領域の外は作った時点のままで、
+作業領域の中でソースが最小である成果物 `b`。作業領域の外の汚れ（前からあるデッドコードなど）は、既定路線でも残る。 -/
 def Change.DefaultMinimalSource (c : Developer) (ch : Change) (b : Artifact) : Prop :=
-  b.spec = ch.request.applySpec ch.base.spec ∧ b.MinimalSource c ch.zone ch.base
+  b.spec = ch.request.applySpec ch.base.spec ∧ b.MinimalSource c ch.workArea ch.base
 
 /-- 見積もりが正確。既定路線の成果物があり、その費用が見積もりと一致する。承認では、これを判断する。 -/
 def Change.EstimateAccurate (c : Developer) (ch : Change) : Prop :=
@@ -64,20 +64,20 @@ theorem Change.cost_le_default (c : Developer) (ch : Change)
     _ = b'.ruleSourceCost c := heq.symm
     _ ≤ b.ruleSourceCost c := hle
 
-/-- 既定路線では、区域の外のソースは作った時点と同じ。そのため、既定路線をたどる変更は、区域の外の費用を変えない。
-区域の外の費用を下げられるのは、区域の外まで区域に入れた変更（リファクタリング）だけである。 -/
+/-- 既定路線では、作業領域の外のソースは作った時点と同じ。そのため、既定路線をたどる変更は、作業領域の外の費用を変えない。
+作業領域の外の費用を下げられるのは、作業領域の外まで作業領域に入れた変更（リファクタリング）だけである。 -/
 theorem Change.outsideSources_eq_of_default {c : Developer} {ch : Change} {b : Artifact}
-    (h : ch.DefaultMinimalSource c b) : b.outsideSources ch.zone = ch.base.outsideSources ch.zone :=
+    (h : ch.DefaultMinimalSource c b) : b.outsideSources ch.workArea = ch.base.outsideSources ch.workArea :=
   (Artifact.SameOutside.outsideSources_eq h.2.2.2.1).symm
 
-/-- 作った時点の成果物の仕様が同じで、区域の外で一致する二つの変更は、変更要件と区域が同じなら、既定路線が同じである。 -/
+/-- 作った時点の成果物の仕様が同じで、作業領域の外で一致する二つの変更は、変更要件と作業領域が同じなら、既定路線が同じである。 -/
 theorem Change.defaultMinimalSource_iff_of_sameOutside {c : Developer} {ch ch' : Change}
-    (hr : ch'.request = ch.request) (hz : ch'.zone = ch.zone)
+    (hr : ch'.request = ch.request) (hz : ch'.workArea = ch.workArea)
     (hs : ch'.base.spec = ch.base.spec)
-    (ho : Artifact.SameOutside ch.zone ch.base ch'.base) (b : Artifact) :
+    (ho : Artifact.SameOutside ch.workArea ch.base ch'.base) (b : Artifact) :
     ch.DefaultMinimalSource c b ↔ ch'.DefaultMinimalSource c b := by
-  have ho' : Artifact.SameOutside ch.zone ch'.base ch.base := Map.Zone.SameOutside.symm ho
-  have hx : ∀ x, Artifact.SameOutside ch.zone ch.base x ↔ Artifact.SameOutside ch.zone ch'.base x :=
+  have ho' : Artifact.SameOutside ch.workArea ch'.base ch.base := Map.Zone.SameOutside.symm ho
+  have hx : ∀ x, Artifact.SameOutside ch.workArea ch.base x ↔ Artifact.SameOutside ch.workArea ch'.base x :=
     fun x => ⟨fun h => Map.Zone.SameOutside.trans ho' h, fun h => Map.Zone.SameOutside.trans ho h⟩
   simp only [Change.DefaultMinimalSource, Artifact.MinimalSource, hr, hz, hs, hx]
 

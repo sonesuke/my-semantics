@@ -5,11 +5,11 @@ import Knowledge.Development.PullRequest.Model
 /-! # 割り方のモデル
 
 Issue の割り方（計画の子の分け方）は、子の PR で人が払う認知負荷を決める。割り方が下手だと、子の PR に逸脱が増え、
-人が確かめる検証の費用が重なる。並行する子の区域が重なれば、あとの子の PR で衝突を解く費用もかかる。
-そこで、割り方の費用を、子ごとの、人が確かめる費用と逸脱の費用に、区域が重なる並行な子の組ごとの衝突の費用を足したものとする。
+人が確かめる検証の費用が重なる。並行する子の作業領域が重なれば、あとの子の PR で衝突を解く費用もかかる。
+そこで、割り方の費用を、子ごとの、人が確かめる費用と逸脱の費用に、作業領域が重なる並行な子の組ごとの衝突の費用を足したものとする。
 割り方を比べるには、子の PR が出る前に測れなければならないので、どれも割る時点の断面から見込む。
 
-二つの費用は、逆を向くことがある。一つの操作をレイヤーで割ると、子は区域に沿うので区域の外に触れにくいが、
+二つの費用は、逆を向くことがある。一つの操作をレイヤーで割ると、子は作業領域に沿うので作業領域の外に触れにくいが、
 子の要件は内部の言葉になり、既定の形から外れる（`Task.GoodForm`）。操作そのものは、それを仕様に加える子でしか確かめられない。
 操作の単位で割ると、その逆になる。どちらか一方だけを数えると、割り方を見誤る。
 
@@ -63,21 +63,21 @@ theorem Task.checkCost_of_refactoring (c : Developer) (automated : List Evidence
 
 割る時点の断面から見込める逸脱を数える。写しを入れるかは実装を書くまで分からないので、見込まない。 -/
 
-/-- 区域の外に触れる見込み。区域の外を断面 `a` のままにして、変更後の仕様を、正しく、設計ルールに適合して実現する成果物がない。
-区域の中だけでは作れないので、子の PR は区域の外に触れる理由を持つことになる。 -/
-def Task.ForcedOutOfZone (a : Artifact) (t : Task) : Prop :=
-  ¬∃ b : Artifact, b.spec = t.changeRequest.applySpec a.spec ∧ b.Correct ∧ b.Conforms ∧ Artifact.SameOutside t.zone a b
+/-- 作業領域の外に触れる見込み。作業領域の外を断面 `a` のままにして、変更後の仕様を、正しく、設計ルールに適合して実現する成果物がない。
+作業領域の中だけでは作れないので、子の PR は作業領域の外に触れる理由を持つことになる。 -/
+def Task.ForcedOutOfWorkArea (a : Artifact) (t : Task) : Prop :=
+  ¬∃ b : Artifact, b.spec = t.changeRequest.applySpec a.spec ∧ b.Correct ∧ b.Conforms ∧ Artifact.SameOutside t.workArea a b
 
-/-- 正しく、設計ルールに適合する断面では、リファクタリングは区域の外に触れずに済む。断面そのものが、変更後の仕様を実現するため。 -/
+/-- 正しく、設計ルールに適合する断面では、リファクタリングは作業領域の外に触れずに済む。断面そのものが、変更後の仕様を実現するため。 -/
 theorem Task.not_forcedOutOfZone_of_refactoring {a : Artifact} {t : Task} (h : t.Refactoring)
-    (hc : a.Correct) (hf : a.Conforms) : ¬t.ForcedOutOfZone a := by
+    (hc : a.Correct) (hf : a.Conforms) : ¬t.ForcedOutOfWorkArea a := by
   obtain ⟨j, hj⟩ := t.changeRequest_of_refactoring h
   exact fun hn => hn ⟨a, by rw [hj, Artifact.ChangeRequest.applySpec_keep], hc, hf, Map.Zone.SameOutside.refl _ a.map⟩
 
-/-- 見積もりを超える見込み。変更の作業の区域に、断面 `a` でエントロピーがあり、先にリファクタリングを待たない。
-乱れた区域では、既定路線の費用を見積もっても、乱れた分を読むことになる。 -/
+/-- 見積もりを超える見込み。変更の作業の作業領域に、断面 `a` でエントロピーがあり、先にリファクタリングを待たない。
+乱れた作業領域では、既定路線の費用を見積もっても、乱れた分を読むことになる。 -/
 def Task.Plan.OverrunExpected (c : Developer) (a : Artifact) (p : Task.Plan) : Prop :=
-  ¬p.task.Refactoring ∧ 0 < a.entropy c p.task.zone ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring
+  ¬p.task.Refactoring ∧ 0 < a.entropy c p.task.workArea ∧ ¬∃ w ∈ p.waitsFor, w.task.Refactoring
 
 /-- 先にリファクタリングを待つ子は、見積もりを超える見込みがない。 -/
 theorem Task.Plan.not_overrunExpected_of_waits (c : Developer) (a : Artifact) {p : Task.Plan}
@@ -90,16 +90,16 @@ def Task.OffForm (upper : DomainModeling.Context) (t : Task) : Prop :=
   ¬t.Refactoring ∧ ¬t.GoodForm upper
 
 open Classical in
-/-- 見積もりの超過の費用（見込み）。見積もりを超える見込みの子は、区域のエントロピー分を余計に読む。
-理由を書いて読む費用で数えると、超過の重さが区域の乱れ方によらなくなり、リファクタリングの効き目が現れないため、読む費用で数える。 -/
+/-- 見積もりの超過の費用（見込み）。見積もりを超える見込みの子は、作業領域のエントロピー分を余計に読む。
+理由を書いて読む費用で数えると、超過の重さが作業領域の乱れ方によらなくなり、リファクタリングの効き目が現れないため、読む費用で数える。 -/
 noncomputable def Task.Plan.overrunCost (c : Developer) (a : Artifact) (p : Task.Plan) : Nat :=
-  if p.OverrunExpected c a then a.entropy c p.task.zone else 0
+  if p.OverrunExpected c a then a.entropy c p.task.workArea else 0
 
 open Classical in
-/-- 逸脱の費用（見込み）。割る時点で見込める逸脱のうち、区域の外と既定の形には、それぞれ理由を書いて読む費用がかかる。
-見積もりの超過には、区域のエントロピー分の読む費用（`Task.Plan.overrunCost`）がかかる。 -/
+/-- 逸脱の費用（見込み）。割る時点で見込める逸脱のうち、作業領域の外と既定の形には、それぞれ理由を書いて読む費用がかかる。
+見積もりの超過には、作業領域のエントロピー分の読む費用（`Task.Plan.overrunCost`）がかかる。 -/
 noncomputable def Task.Plan.deviationCost (c : Developer) (upper : DomainModeling.Context) (a : Artifact) (p : Task.Plan) : Nat :=
-  c.justify * ((if p.task.ForcedOutOfZone a then 1 else 0) + (if p.task.OffForm upper then 1 else 0)) +
+  c.justify * ((if p.task.ForcedOutOfWorkArea a then 1 else 0) + (if p.task.OffForm upper then 1 else 0)) +
     p.overrunCost c a
 
 /-- 既定の形から外れる子は、少なくとも理由一つ分の逸脱の費用がかかる。 -/
@@ -109,12 +109,12 @@ theorem Task.Plan.justify_le_deviationCost_of_offForm (c : Developer) (a : Artif
   rw [ite_eq_left h]
   exact Nat.le_trans (Nat.le_mul_of_pos_right _ (by omega)) (Nat.le_add_right _ _)
 
-/-- エントロピーがある区域の変更の子は、先にリファクタリングを待たなければ、区域のエントロピー分を読む。
-エントロピーが 0 なら、超過の見込みはなく、読む費用も 0 なので、どちらでも区域のエントロピーに等しい。 -/
+/-- エントロピーがある作業領域の変更の子は、先にリファクタリングを待たなければ、作業領域のエントロピー分を読む。
+エントロピーが 0 なら、超過の見込みはなく、読む費用も 0 なので、どちらでも作業領域のエントロピーに等しい。 -/
 theorem Task.Plan.overrunCost_of_not_waits (c : Developer) (a : Artifact) {p : Task.Plan} (hr : ¬p.task.Refactoring)
-    (hw : ¬∃ w ∈ p.waitsFor, w.task.Refactoring) : p.overrunCost c a = a.entropy c p.task.zone := by
+    (hw : ¬∃ w ∈ p.waitsFor, w.task.Refactoring) : p.overrunCost c a = a.entropy c p.task.workArea := by
   unfold Task.Plan.overrunCost
-  by_cases he : 0 < a.entropy c p.task.zone
+  by_cases he : 0 < a.entropy c p.task.workArea
   · rw [ite_eq_left ⟨hr, he, hw⟩]
   · rw [ite_eq_right fun h => he h.2.1]; omega
 
@@ -133,9 +133,9 @@ theorem Task.Plan.deviationCost_of_refactoring (c : Developer) (upper : DomainMo
 
 /-! ## 衝突の費用
 
-並行して進めた子の区域が重なると、あとから入る子の PR で、先に入った子の変更との衝突を解く。衝突をどう解いたかは、
+並行して進めた子の作業領域が重なると、あとから入る子の PR で、先に入った子の変更との衝突を解く。衝突をどう解いたかは、
 解いた人が PR の文書に書き、承認者が読む。これは逸脱の理由一つを書いて読む費用と同じ形なので、同じ単位（`Developer.justify`）で数える。
-衝突は、区域と子どうしの順番だけで決まるので、割る時点の断面と計画から、子の PR が出る前に見込める。 -/
+衝突は、作業領域と子どうしの順番だけで決まるので、割る時点の断面と計画から、子の PR が出る前に見込める。 -/
 
 /-- 先に来る。子 `p` から子 `q` まで、子どうしの「先に済んでいなければならない」（`Task.Plan.Precedes`）をたどれる。
 直接の前後だけを見ると、`p` → `m` → `q` と並ぶ `p` と `q` を並行と見誤るので、たどる。 -/
@@ -146,10 +146,10 @@ def Task.Plan.Ordered (i p q : Task.Plan) : Prop :=
 def Task.Plan.Parallel (i p q : Task.Plan) : Prop :=
   ¬i.Ordered p q ∧ ¬i.Ordered q p
 
-/-- 衝突する。二つの子の区域が重なり（`Map.Zone.Overlaps`）、並行して進められる。
-一方がもう一方の後に来る組は、あとの子が先の子の変更の上で作るので、衝突を解かない。区域が重ならない組は、同じファイルに触れない。 -/
+/-- 衝突する。二つの子の作業領域が重なり（`Map.Zone.Overlaps`）、並行して進められる。
+一方がもう一方の後に来る組は、あとの子が先の子の変更の上で作るので、衝突を解かない。作業領域が重ならない組は、同じファイルに触れない。 -/
 def Task.Plan.Conflicts (i p q : Task.Plan) : Prop :=
-  p.task.zone.Overlaps q.task.zone ∧ i.Parallel p q
+  p.task.workArea.Overlaps q.task.workArea ∧ i.Parallel p q
 
 /-- 衝突することは、対称である。 -/
 theorem Task.Plan.Conflicts.symm {i p q : Task.Plan} (h : i.Conflicts p q) : i.Conflicts q p :=
@@ -234,7 +234,7 @@ theorem pairCount_cons_of_none {α : Type} {P : α → α → Prop} {x : α} {l 
   simp
 
 /-- 衝突する組の数。子の並びの、位置の違う二つの子の組のうち、衝突するもの。
-同じ計画が並びに二度あれば、区域が空でなく順番に循環がないかぎり、自分自身と衝突する組として数える。 -/
+同じ計画が並びに二度あれば、作業領域が空でなく順番に循環がないかぎり、自分自身と衝突する組として数える。 -/
 noncomputable def Task.Plan.conflictCount (i : Task.Plan) : Nat :=
   pairCount i.Conflicts i.children
 
@@ -255,17 +255,17 @@ theorem Task.Plan.Ordered.map {i j : Task.Plan} {f : Task.Plan → Task.Plan}
 /-! ## 割り方の費用 -/
 
 open Classical in
-/-- リファクタリングの子が区域を読む費用（見込み）。リファクタリングは、区域の乱れを読んで整えるので、区域のエントロピー分を読む。
+/-- リファクタリングの子が作業領域を読む費用（見込み）。リファクタリングは、作業領域の乱れを読んで整えるので、作業領域のエントロピー分を読む。
 変更の子は 0 とする。変更の子が乱れを読む費用は、見積もりの超過（`Task.Plan.overrunCost`）で数える。 -/
 noncomputable def Task.Plan.refactoringCost (c : Developer) (a : Artifact) (p : Task.Plan) : Nat :=
-  if p.task.Refactoring then a.entropy c p.task.zone else 0
+  if p.task.Refactoring then a.entropy c p.task.workArea else 0
 
-/-- 子の費用（見込み）。子が表す作業の、人が確かめる費用と逸脱の費用と、リファクタリングが区域を読む費用の和。 -/
+/-- 子の費用（見込み）。子が表す作業の、人が確かめる費用と逸脱の費用と、リファクタリングが作業領域を読む費用の和。 -/
 noncomputable def Task.Plan.childCost (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     (a : Artifact) (p : Task.Plan) : Nat :=
   p.task.checkCost c automated a + p.deviationCost c upper a + p.refactoringCost c a
 
-/-- 割り方の費用（見込み）。計画の子ごとの費用と、並行する子の区域が重なって起きる衝突の費用の和。
+/-- 割り方の費用（見込み）。計画の子ごとの費用と、並行する子の作業領域が重なって起きる衝突の費用の和。
 割る時点の断面 `a` と計画から見込むので、子の PR が出る前に、割り方どうしを比べられる。 -/
 noncomputable def Task.Plan.splitCost (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     (a : Artifact) (i : Task.Plan) : Nat :=
@@ -277,11 +277,11 @@ theorem Task.Plan.childCost_le_splitCost (c : Developer) (automated : List Evide
     p.childCost c automated upper a ≤ i.splitCost c automated upper a :=
   Nat.le_trans (Knowledge.InformationArchitecture.le_sum_of_mem (List.mem_map.mpr ⟨p, hp, rfl⟩)) (Nat.le_add_right _ _)
 
-/-- 正しく、設計ルールに適合する断面では、リファクタリングの子の費用は、区域のエントロピーである。振る舞いを加えず、区域の外に触れず、
-見積もりの超過も既定の形も問われず、区域の乱れを読む費用だけがかかるため。 -/
+/-- 正しく、設計ルールに適合する断面では、リファクタリングの子の費用は、作業領域のエントロピーである。振る舞いを加えず、作業領域の外に触れず、
+見積もりの超過も既定の形も問われず、作業領域の乱れを読む費用だけがかかるため。 -/
 theorem Task.Plan.childCost_of_refactoring (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
     {a : Artifact} {p : Task.Plan} (h : p.task.Refactoring) (hc : a.Correct) (hf : a.Conforms) :
-    p.childCost c automated upper a = a.entropy c p.task.zone := by
+    p.childCost c automated upper a = a.entropy c p.task.workArea := by
   simp [Task.Plan.childCost, Task.checkCost_of_refactoring c automated h a,
     Task.Plan.deviationCost_of_refactoring c upper h hc hf, Task.Plan.refactoringCost, h]
 

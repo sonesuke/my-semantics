@@ -5,6 +5,7 @@ description: 開発者が作り保守するもの。リポジトリの断面と�
 tags: [development, artifact]
 sources:
   - resource: ./Model.lean
+  - resource: ./Diff.lean
   - resource: ../Actor/Model.lean
   - resource: ../Behavior/Model.lean
   - resource: ../Requirement/Model.lean
@@ -20,6 +21,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ## Lean で読むもの
 
 - `Model.lean`：`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Requirement.Basis.In`・`Artifact.Derived`・`Artifact.RulesGrounded`・`Artifact.RulesJudged`・`Artifact.ConstraintsRuled`・`Constraint.FulfilledIn`・`Artifact.StateOn`・`Artifact.OneState`・`Artifact.UseCasesEnriched`・`Artifact.UseCasesBehave`・`Artifact.BehaviorsUsed`・`Artifact.UseCasesCoherent`・`Artifact.useCaseWords`・`Artifact.SpeaksUseCases`・`Artifact.places`・`Rule.ExpressedIn`・`Artifact.OperationsExpressed`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`・`Fact`・`Place.Has`・`Fact.level`・`Place.level`・`Artifact.Leveled`・`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.actors`・`Requirement.Basis.item`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.Spec.Item.question`・`Artifact.Spec.Reader.purpose`・`Artifact.Spec.reader`・`Artifact.Spec.Kind`・`Artifact.Spec.Item.kind`・`Artifact.Spec.Kind.genre`・`Artifact.Spec.Item.StatedIn`・`Artifact.Spec.Kind.Holds`・`Artifact.Spec.Item.PlacedIn`・`Artifact.SpecInGenres`・`Artifact.Spec.Kind.rank`・`Artifact.Spec.Item.ReferredBy`・`Artifact.Spec.Item.RefersTo`・`Artifact.SpecReferencesDown`
+- `Diff.lean`：`Artifact.Files`・`Artifact.Diff`・`Behavior.Change`・`Behavior.Change.name`・`Behavior.Change.Exposed`・`Behavior.changes`
 
 ## 成果物について問える性質の比べ方
 
@@ -61,8 +63,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 ## ほかとのつながり
 
-- 費用（区域のソースの費用、ルールとソースの費用、区域の中でソースが最小）は、[開発者](../Developer/developer.md)が持つ。
-- 区域は、Issue が触れてよい場所を渡すのに使う（[区域](../Zone/zone.md)）。
+- 費用（作業領域のソースの費用、ルールとソースの費用、作業領域の中でソースが最小）は、[開発者](../Developer/developer.md)が持つ。
+- 作業領域は、Task が触れてよい場所を渡すのに使う（[Task](../Task/task.md)）。
 - 変更の Task は仕様（`Artifact.Spec`）を変え、リファクタリングは仕様を変えない（[Task](../Task/task.md)）。
-- 仕様の変え方は、[変更要件](../ChangeRequest/change-request.md)が持つ。
+- 仕様の変え方は、[Task](../Task/task.md) の変更要件が持つ。
 - 写しと理由つきの写しは、[SSoT](../SingleSource/single-source.md)が持つ。

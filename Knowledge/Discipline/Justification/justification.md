@@ -23,7 +23,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 | 置かれる場所 | 述べること |
 | --- | --- |
 | Issue の変更要件（[Issue](../../Development/Issue/issue.md)） | なぜその変更を求めるか（要求の価値）。これが PR の既定路線を定める |
-| PR（[PR](../../Development/PullRequest/pull-request.md)） | 既定路線との差がなぜ妥当か（範囲を変えた理由、確かめない部分の理由、見積もりを超えた理由、ブランチの逸脱の理由、写しを入れた時点の理由、区域の外に触れた理由） |
+| PR（[PR](../../Development/PullRequest/pull-request.md)） | 既定路線との差がなぜ妥当か（範囲を変えた理由、確かめない部分の理由、見積もりを超えた理由、ブランチの逸脱の理由、写しを入れた時点の理由、作業領域の外に触れた理由） |
 | 理由つきの写し（[SSoT](../../Development/SingleSource/single-source.md)） | 写しが、なぜそうあり続けてよいか。写しのそばに置き、PR の理由とは別の事実である |
 
 Issue の理由は、差を正当化するものではない。要求を足せば費用は増えるが、それは価値と引き換えに払うものだからである。差を正当化するのは PR の理由だけで、その差の数だけ承認する人が読む理由が増え、承認の費用が上がる（[PR](../../Development/PullRequest/pull-request.md) の「承認の費用と ROI」）。

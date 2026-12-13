@@ -19,7 +19,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 - `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`Behavior.Guard`・`Behavior.Guard.Case`・`Behavior.Expected`・`Behavior`・`Behavior.Exposed`
 - `Genre.lean`：`Behavior.Reader.Question.factors`・`Behavior.Reader.Question.guard`・`Behavior.Reader.Question.expected`・`Behavior.Move.factors`・`Behavior.Move.guard`・`Behavior.Move.expected`・`Behavior.genre`
 - [要件](../Requirement/requirement.md)の `Genre.lean`：`Requirement.Move.requirements`
-- [変更要件](../ChangeRequest/change-request.md)の `Model.lean`：`Behavior.Change`・`Behavior.changes`
+- [成果物](../Artifact/artifact.md)の `Diff.lean`：`Behavior.Change`・`Behavior.changes`
 - [Task](../Task/task.md)の `Model.lean`：`Task.outerReach`
 - [観測](../Observation/observation.md)の `Model.lean`：`Implementation.observe`・`Behavior.RealizedBy`
 - [検証](../Verification/verification.md)の `Model.lean`：`Factor.cases`・`Behavior.cases`・`Behavior.Matches`

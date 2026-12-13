@@ -38,11 +38,11 @@ theorem PullRequest.Describes.deviation_mem {c : Developer} {p : PullRequest} {c
     (hd : p.deviations c ≠ []) :
     PullRequest.Move.deviation.name ∈ sections.map (·.heading) := by
   obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil _ hd
-  -- 逸脱の理由は、範囲・確かめない部分・見積もりの超過・ブランチの決まり・写し・区域のどれかの理由の部分として、承認者が読む部分にある
+  -- 逸脱の理由は、範囲・確かめない部分・見積もりの超過・ブランチの決まり・写し・作業領域のどれかの理由の部分として、承認者が読む部分にある
   have hx : ∃ x ∈ PullRequest.Approver.parts c p, x.topic = PullRequest.Approver.Question.rescopeReason ∨
       x.topic = PullRequest.Approver.Question.unverifiedReason ∨ x.topic = PullRequest.Approver.Question.overrunReason ∨
       x.topic = PullRequest.Approver.Question.branchDeviationReason ∨ x.topic = PullRequest.Approver.Question.copyReason ∨
-      x.topic = PullRequest.Approver.Question.zoneReason := by
+      x.topic = PullRequest.Approver.Question.workAreaReason := by
     simp only [PullRequest.deviations, List.mem_append] at hj
     rcases hj with ((((hj | hj) | hj) | hj) | hj) | hj
     · have hs : p.body.scope.justification = some j := by simpa using hj
@@ -58,8 +58,8 @@ theorem PullRequest.Describes.deviation_mem {c : Developer} {p : PullRequest} {c
     · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hj
       exact ⟨.copyReason x.1 x.2, by simp [PullRequest.Approver.parts, hx],
         by simp [PullRequest.Approver.Part.topic]⟩
-    · have hz : p.body.zoneJustification = some j := by simpa using hj
-      exact ⟨.zoneReason j, by simp [PullRequest.Approver.parts, hz], by simp [PullRequest.Approver.Part.topic]⟩
+    · have hz : p.body.workAreaJustification = some j := by simpa using hj
+      exact ⟨.workAreaReason j, by simp [PullRequest.Approver.parts, hz], by simp [PullRequest.Approver.Part.topic]⟩
   obtain ⟨x, hx, hxt⟩ := hx
   obtain ⟨q, hq, _, htop⟩ := h.complete _ hx
   obtain ⟨s, hs, hqs⟩ := hf.1 q hq
@@ -80,7 +80,7 @@ theorem PullRequest.Describes.deviation_mem {c : Developer} {p : PullRequest} {c
       PullRequest.Approver.Question.verified, PullRequest.Approver.Question.unverified,
       PullRequest.Approver.Question.rescopeReason, PullRequest.Approver.Question.unverifiedReason,
       PullRequest.Approver.Question.overrunReason, PullRequest.Approver.Question.branchDeviationReason,
-      PullRequest.Approver.Question.copyReason, PullRequest.Approver.Question.zoneReason] at hp
+      PullRequest.Approver.Question.copyReason, PullRequest.Approver.Question.workAreaReason] at hp
 
 /-- PRを表す内容を理解したモデルは、承認者の目的を果たせる。内容が伝えるべき部分ごとに、その話題に答える事柄を持つので、
 それを理解すれば、承認者が必要とする話題を網羅する。 -/

@@ -10,7 +10,7 @@ open Knowledge.Discipline (NoWorse)
 /-! ## 見込みと実績
 
 割り方の費用は割る時点の見込みで、子の PR で初めて分かることもある。子の PR を、作った時点の断面で見込んだ子の費用と、
-逸脱の種類ごとに比べる。費用の単位は種類ごとに違う（理由を書いて読む費用、区域を読む費用、人が確かめる費用）ので、足して比べない。
+逸脱の種類ごとに比べる。費用の単位は種類ごとに違う（理由を書いて読む費用、作業領域を読む費用、人が確かめる費用）ので、足して比べない。
 写し・ブランチの逸脱・確かめない理由は、割り方の見込みに入らないので比べない。既定の形から外れるかは Issue の性質で、
 PR では変わらないので比べない。 -/
 
@@ -35,10 +35,10 @@ theorem PullRequest.checkedCost_of_not_rescoped (c : Developer) {p : PullRequest
 /-- 子の PR が見込みを外れた。作った時点の断面で見込まなかった逸脱を持つ。
 - 範囲を変えた。割り方は、Issue の変更要件のとおりに作ることを見込むため。人が確かめる費用が見込みと違うのも、ここに入る
   （`PullRequest.unforeseen_of_checkedCost_ne`）。
-- 区域の外に触れたが、区域の外に触れる見込み（`Task.ForcedOutOfZone`）はなかった。
+- 作業領域の外に触れたが、作業領域の外に触れる見込み（`Task.ForcedOutOfWorkArea`）はなかった。
 - 見積もりを超えたが、見積もりを超える見込み（`Task.Plan.OverrunExpected`）はなかった。 -/
 def PullRequest.Unforeseen (c : Developer) (p : PullRequest) : Prop :=
-  p.Rescoped ∨ (p.OutOfZone ∧ ¬p.task.ForcedOutOfZone p.base) ∨
+  p.Rescoped ∨ (p.OutOfWorkArea ∧ ¬p.task.ForcedOutOfWorkArea p.base) ∨
     (p.OverEstimate c ∧ ¬p.issue.taskPlan.OverrunExpected c p.base)
 
 /-- 人が確かめた費用が見込みと違えば、子の PR は見込みを外れた。 -/

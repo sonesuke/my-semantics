@@ -1,5 +1,5 @@
 import Knowledge.Development.Correctness.Model
-import Knowledge.Development.Zone.Model
+import Knowledge.Development.Task.WorkArea
 import Knowledge.Development.Rule.Model
 import Knowledge.Development.Source.Model
 import Knowledge.Documentation.Model

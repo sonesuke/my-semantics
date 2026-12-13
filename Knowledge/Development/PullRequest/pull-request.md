@@ -21,7 +21,7 @@ PR（`PullRequest`）は、[Issue](../Issue/issue.md) が伝える [Task](../Tas
 
 ## Lean で読むもの
 
-- `Model.lean`：`PullRequest.CI`・`PullRequest.CI.Passed`・`PullRequest.Scope`・`PullRequest.BranchDeviation`・`PullRequest.CopyDeviation`・`PullRequest.Body.OutOfZone`・`PullRequest.Body`・`PullRequest.Summary`・`PullRequest`・`PullRequest.task`・`PullRequest.result`・`PullRequest.Rescoped`・`PullRequest.OutOfZone`・`PullRequest.Delivers`・`PullRequest.Resolves`・`PullRequest.Keeps`・`PullRequest.ChangesRules`・`PullRequest.RulesRequested`・`PullRequest.scopeAtoms`・`PullRequest.coveredAtoms`・`PullRequest.uncoveredAtoms`・`PullRequest.addedAtoms`・`PullRequest.Proposal`・`PullRequest.Approval`・`PullRequest.change`・`PullRequest.DefaultMinimalSource`・`PullRequest.EstimateAccurate`・`PullRequest.OverEstimate`・`PullRequest.deviations`・`PullRequest.Approver.Question.requested`・`PullRequest.NumbersShown`・`DiscardPullRequest`・`ParentPullRequest`・`ParentPullRequest.task`・`AnyPullRequest`・`AnyPullRequest.task?`・`AnyPullRequest.ci?`
+- `Model.lean`：`PullRequest.CI`・`PullRequest.CI.Passed`・`PullRequest.Scope`・`PullRequest.BranchDeviation`・`PullRequest.CopyDeviation`・`PullRequest.Body.OutOfWorkArea`・`PullRequest.Body`・`PullRequest.Summary`・`PullRequest`・`PullRequest.task`・`PullRequest.result`・`PullRequest.Rescoped`・`PullRequest.OutOfWorkArea`・`PullRequest.Delivers`・`PullRequest.Resolves`・`PullRequest.Keeps`・`PullRequest.ChangesRules`・`PullRequest.RulesRequested`・`PullRequest.scopeAtoms`・`PullRequest.coveredAtoms`・`PullRequest.uncoveredAtoms`・`PullRequest.addedAtoms`・`PullRequest.Proposal`・`PullRequest.Approval`・`PullRequest.change`・`PullRequest.DefaultMinimalSource`・`PullRequest.EstimateAccurate`・`PullRequest.OverEstimate`・`PullRequest.deviations`・`PullRequest.Approver.Question.requested`・`PullRequest.NumbersShown`・`DiscardPullRequest`・`ParentPullRequest`・`ParentPullRequest.task`・`AnyPullRequest`・`AnyPullRequest.task?`・`AnyPullRequest.ci?`
 - `Approver.lean`：`PullRequest.Approver.Question.*`・`PullRequest.Approver.parts`・`PullRequest.approver`・`PullRequest.ReadsAsApprover`・`PullRequest.approvalCost`・`PullRequest.roi`
 - `Genre.lean`：`PullRequest.Move.*`・`PullRequest.genre`
 - `Writer.lean`：`PullRequest.Describes`・`PullRequest.writer`
@@ -30,7 +30,7 @@ PR（`PullRequest`）は、[Issue](../Issue/issue.md) が伝える [Task](../Tas
 
 ## 既定路線と逸脱
 
-PR は、変更の一つである（`PullRequest.change`、[既定路線と逸脱](../Deviation/deviation.md)）。既定路線で当てるのは Issue の変更要件と Issue の区域で、PR が引き受けた変更要件ではない。PR の逸脱（`PullRequest.deviations`）は、ほかのトピックから来る六つである。
+PR は、変更の一つである（`PullRequest.change`、[既定路線と逸脱](../Deviation/deviation.md)）。既定路線で当てるのは Issue の変更要件と Issue の作業領域で、PR が引き受けた変更要件ではない。PR の逸脱（`PullRequest.deviations`）は、ほかのトピックから来る六つである。
 
 | 逸脱 | 読む理由 |
 | --- | --- |
@@ -39,7 +39,7 @@ PR は、変更の一つである（`PullRequest.change`、[既定路線と逸�
 | 見積もりを超えた（`PullRequest.OverEstimate`） | 実装の理由 |
 | ブランチの決まりから外れた（`PullRequest.BranchDeviation`、[リポジトリ](../Repository/repository.md)） | ブランチの逸脱の理由 |
 | 理由つきの写しを入れた（`PullRequest.CopyDeviation`、[成果物](../Artifact/artifact.md)） | 写しを入れた、その時点の理由 |
-| 区域の外に触れた（`PullRequest.OutOfZone`、[Issue](../Issue/issue.md)） | 区域の外に触れた理由 |
+| 作業領域の外に触れた（`PullRequest.OutOfWorkArea`、[Issue](../Issue/issue.md)） | 作業領域の外に触れた理由 |
 
 - どの逸脱も、本文が持たなければ PR を作れない（書かずに済ませられない）。逸脱があれば、PR の文書には逸脱の理由の節があり、それを読む費用が承認の費用に加わる。
 - 写しのそばの理由は「そうあり続ける理由」、PR の理由は「その時点の理由」で、二つは別の事実である。
@@ -82,7 +82,7 @@ PR は、いつもの PR・親の PR・破棄の PR の選言（`AnyPullRequest`
 
 ## ほかとのつながり
 
-- 設計ルールは、要件を実現するときの枠である。PR が設計ルールを変えるのは、Issue の変更要件が設計ルールの変更を求めているとき（`Artifact.ChangeRequest.ChangesRules`、[変更要件](../ChangeRequest/change-request.md)）だけで、範囲を変えても理由があっても、要請のない変更は受け入れない。設計ルールを変えたくなったら、Issue を書き換えてからにする。
+- 設計ルールは、要件を実現するときの枠である。PR が設計ルールを変えるのは、Issue の変更要件が設計ルールの変更を求めているとき（`Artifact.ChangeRequest.ChangesRules`、[変更要件](../Task/task.md)）だけで、範囲を変えても理由があっても、要請のない変更は受け入れない。設計ルールを変えたくなったら、Issue を書き換えてからにする。
 
 - PR の文書の種類は、[文書の種類](../../Documentation/Document/Genre/genre.md)の実例である。
 - 承認された PR だけがリポジトリの履歴に入り、提案どおりに実行される（[リポジトリ](../Repository/repository.md)）。
