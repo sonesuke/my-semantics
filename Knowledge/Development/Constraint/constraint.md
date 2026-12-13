@@ -5,6 +5,7 @@ description: システムに対する、選べない条件。要求と並ぶ断�
 tags: [development, constraint, rule]
 sources:
   - resource: ./Model.lean
+  - resource: ./Genre.lean
   - resource: ../Rule/Model.lean
   - resource: ../Artifact/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-07T00:00:00Z" }
@@ -16,7 +17,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-07T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Constraint`・`Constraint.Reader.Question.constraint`・`Constraint.Move.constraint`・`Constraint.genre`
+- `Model.lean`：`Constraint`
+- `Genre.lean`：`Constraint.Reader.Question.constraint`・`Constraint.Move.constraint`・`Constraint.genre`
 - [正しさと適合](../Correctness/correctness.md)の `Model.lean`：`Constraint.SatisfiedBy`・`Need.Realized`
 - [設計ルール](../Rule/rule.md)の `Model.lean`：`Rule.Basis`
 - [成果物](../Artifact/artifact.md)の `Model.lean`：`Rule.Basis.In`・`Artifact.RulesGrounded`
