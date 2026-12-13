@@ -12,11 +12,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 
 # 検証
 
-検証（`Verification`）は、差分の変更後について、期待される振る舞いと観測される振る舞いが同じであることを、組み合わせ一つずつ確かめる（`Behavior.Matches`、[振る舞い](../Behavior/behavior.md)）。組み合わせは、ガードを満たす、状態と、操作が受け取る値（引数）の組である。ガードの外の組は、操作ができず期待値を持たないので、確かめる組にも、確かめない理由を書く組にも現れない。要件は観測できないので、直接は確かめず、確かめた振る舞いから論証で導く（`Requirement.ArguedFrom`）。設計ルールに適合することは、期待と観測の照合ではないので、検証とは別の[適合の検査](../Conformance/conformance.md)が確かめる。変更後のどの振る舞いの組み合わせにも、確かめたか、確かめない理由を持つかのどちらかを、どの要件にも、論証したか、示さない理由を持つかのどちらかを持たせる（逸脱＋理由の段、`Admits`、[規則の強さ](../../Discipline/discipline.md)）。
-
-## Lean で読むもの
-
-- `Model.lean`：`Evidence`・`Evidence.Observed`・`Evidence.Exercises`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`・`Factor.cases`・`Behavior.cases`・`Requirement.ArguedFrom`・`Argued`・`Argued.justifications`・`Behavior.Matches`・`UseCase.Matches`・`Artifact.Diff.ExposedAdded`・`Verification.trusted`・`Verification`・`Verification.behaviorJustifications`・`Verification.uncovered`
+操作を試した結果を期待値と照らすときは `Behavior.Matches`、その結果から[要件](../Requirement/requirement.md)が成り立つと言えるかを調べるときは `Requirement.ArguedFrom` を読む。変更したソースが設計ルールを守るかは[適合の検査](../Conformance/conformance.md)に進む。
 
 ## 振る舞いとユースケースの段
 
@@ -41,7 +37,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 
 そのため、加えた外から見える振る舞いは、確かめない組み合わせがなければ、自動の証拠が観測されたことを前提にせずに実現されている（`Verification.exposedAdded_realized`）。確かめない理由を持てるのは、ほかの組み合わせと同じ（逸脱の段）で、その理由は確かめない部分（`Verification.uncovered`）として承認者が読む。この確かめは、割り方では人が確かめる費用に数える（`Task.checkCost`）。
 
-## ほかとのつながり
+## 確かめた組み合わせから要件と PR をたどる
 
 - 組み合わせは、状態の因子と引数の因子の水準を掛け合わせ、ガードを満たすものを残した一覧（`Behavior.cases`）から取る。一覧にはガードを満たすどの組み合わせもあるので、一覧をすべて確かめれば、振る舞いは実現されている。組み合わせが多すぎて確かめないものは、理由を持つ。
 - 同じ証拠（e2e テストなど）を、いくつもの組み合わせの確かめたで使ってよい（[Issue](../Issue/issue.md) の「二つの検証」）。CI のように自動で確かめられた証拠は、加えた外から見える振る舞いのほかでは、書き写さずに使える。
@@ -52,3 +48,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 
 - 変える振る舞いのうち、変える前だけが外から見え、変えた後は外から見えないもの（`Behavior.Change.Exposed` の `modify` で古い側だけが外から見える）は、外の巻き込みには数えるが、人が実動作で確かめる対象には入れない。外から観測できない振る舞いは、外から実動作で確かめられないため。外から見えなくなったことを人がどう確かめるかは、まだ決めていない。
 - ガードの外で実装が何をするか（その操作ができないことを確かめるか）。このモデルでは確かめない。外から見える操作では、ガードの外の動きを確かめないことが、取り返しのつかない穴になり得る。
+
+## Lean で読むもの
+
+- `Model.lean`：`Evidence`・`Evidence.Observed`・`Evidence.Exercises`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`・`Factor.cases`・`Behavior.cases`・`Requirement.ArguedFrom`・`Argued`・`Argued.justifications`・`Behavior.Matches`・`UseCase.Matches`・`Artifact.Diff.ExposedAdded`・`Verification.trusted`・`Verification`・`Verification.behaviorJustifications`・`Verification.uncovered`

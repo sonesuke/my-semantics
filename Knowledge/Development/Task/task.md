@@ -27,6 +27,14 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 Task は、一つの PR が受け持つ作業の単位である。[構造化 Issue](../Issue/issue.md) は Task の計画を伝え、[PR](../PullRequest/pull-request.md) はその作業を引き受ける。
 
+## タスクをどう割るか
+
+1. **一つの PR にどこまで束ねるか。** 変更タスクの切り目を決めるときは `Task.GoodForm` を読む。
+2. **その分け方で親の仕事を進められるか。** 子を並べて計画全体を点検するときは `Task.Plan.HealthyAt` に進む。
+3. **二つの分割案からどちらを選ぶか。** どちらも健全なら、案を比べる基準は `Task.Plan.SplitNoWorse` にある。
+
+子 PR を進める途中で計画を見直すときは、見直しのきっかけを `PullRequest.Unforeseen` で、割り直した案に求める条件を `Task.Plan.Resplit` で読む。
+
 ## Lean で読むもの
 
 - `Model.lean`：`Task`・`Task.Kind`・`Task.changeRequest`・`Task.Refactoring`・`Task.Bundled`・`Task.GoodForm`・`Task.Precedes`・`Task.BlockedAt`・`Task.DoneAt`・`Task.exposedChanges`・`Task.outerReach`

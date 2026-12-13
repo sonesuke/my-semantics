@@ -12,10 +12,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 規則は、どの強さで持つかを選ぶ。強い順に、型・条件・逸脱＋理由・程度の四つの段がある。開発も文章も、規則はここに定めた段のどれかで持つ。
 
-## Lean で読むもの
-
-- `Model.lean`：`Typed`・`Accepts`・`Admits`・`NoWorse`・`NoWorseThan`
-
 ## 段の比べ方
 
 | 段 | 破るとどうなるか |
@@ -35,3 +31,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - どの規則がどの段にあるかの対応表は、定義の写しになるので書かない。段は、それぞれの規則の定義の中に現れる。
 - トレードオフがあるかは、Lean では定義しない。段を選ぶのは人である。
 - 原理的に判定できることと、CI で実際に判定していることは、区別しない。
+
+## Lean で読むもの
+
+- `Model.lean`：`Typed`・`Accepts`・`Admits`・`NoWorse`・`NoWorseThan`

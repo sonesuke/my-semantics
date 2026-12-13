@@ -15,11 +15,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 プロジェクトマネージャー（`ProjectManager`）は、リポジトリに正しい変更が入っているか、仕事が正しいプロセスで行われているかを見張る。[承認者](../PullRequest/pull-request.md)が一つの PR をその時点で受け入れるかを判断するのに対し、プロジェクトマネージャーは、取り込まれ続けた結果を流れ全体で見る。
 
-## Lean で読むもの
-
-- `Model.lean`：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.ciPassed`・`ProjectManager.Norm.conforms`・`Repository.Healthy`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.issueDescribes`・`Issue.Descends`・`Repository.IsRoot`・`Repository.Root`・`Repository.RootPrecedes`・`Repository.RootOrdered`・`Repository.WaitsFor`・`Repository.OverlapOrdered`・`ProjectManager.Norm.overlapOrdered`・`ProjectManager.Norm.pullRequestDescribes`・`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`Repository.Rehomed`・`ProjectManager.Norm.rehomed`・`Repository.Retrospected`・`ProjectManager.Norm.retrospected`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`ProjectManager.Norm.staged`・`ProjectManager.Norm.base`・`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.introduce`・`ProjectManager.RuleIssue`
-- [リポジトリ](../Repository/repository.md)の `Deploy.lean`：`Repository.deploy`
-
 ## 見張る決まりと受け持ち
 
 - 受け持ちは、[Requestor](../Requestor/requestor.md)・[開発者](../Developer/developer.md)・承認者（[PR](../PullRequest/pull-request.md)・[デプロイ](../Repository/repository.md)）のどれかである。
@@ -74,3 +69,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ## 扱わないこと
 
 - 日程や人の割り当て。このモデルには時間がない。
+
+## Lean で読むもの
+
+- `Model.lean`：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.ciPassed`・`ProjectManager.Norm.conforms`・`Repository.Healthy`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.issueDescribes`・`Issue.Descends`・`Repository.IsRoot`・`Repository.Root`・`Repository.RootPrecedes`・`Repository.RootOrdered`・`Repository.WaitsFor`・`Repository.OverlapOrdered`・`ProjectManager.Norm.overlapOrdered`・`ProjectManager.Norm.pullRequestDescribes`・`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`Repository.Rehomed`・`ProjectManager.Norm.rehomed`・`Repository.Retrospected`・`ProjectManager.Norm.retrospected`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`ProjectManager.Norm.staged`・`ProjectManager.Norm.base`・`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.introduce`・`ProjectManager.RuleIssue`
+- [リポジトリ](../Repository/repository.md)の `Deploy.lean`：`Repository.deploy`

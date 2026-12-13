@@ -12,11 +12,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 読者（`Reader`）は、ある[役割](../Role/role.md)で文書を読み、[頭の中のモデル](./MentalModel/mental-model.md)を作る人。何のために読み、何に答えが要るかは役割（期待）が持ち、読者は実際に読む人の側（読む前と読み終えたモデル、読む費用）を持つ。
 
+## 節をたどる費用をどう読むか
+
+節を読む費用は、節を[ブロックの木](../../InformationArchitecture/Block/block.md)としてたどる費用（`Block.cost`）を、読者の見出しと本文の費用で測ったものである。
+
 ## Lean で読むもの
 
 - `Model.lean`：`Reader`・`Reader.blockCost`・`Reader.treeCost`
 - [情報伝達](../documentation.md)の `Model.lean`：`Reader.Fulfills`・`Reader.genreCost`・`Reader.vocabularyCost`・`Reader.totalCost`
-
-## ほかとのつながり
-
-節を読む費用は、節を[ブロックの木](../../InformationArchitecture/Block/block.md)としてたどる費用（`Block.cost`）を、読者の見出しと本文の費用で測ったものである。

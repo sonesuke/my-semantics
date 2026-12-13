@@ -16,14 +16,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 人が読むものは、[ブロックの木](../Block/block.md)だけではない。ディレクトリとファイルも、名前の木をなしている。これを地図（`Map`）と呼ぶ。地図の葉はファイルで、ファイルの中はブロックの木が受け持つ。
 
-## Lean で読むもの
-
-- `Shape.lean`：`Map`・`Map.name`・`Map.children`・`Map.files`・`Map.nodes`・`Map.child?`・`Map.select`
-- `Zone.lean`：`Map.leaves`・`Map.Zone`・`Map.Zone.Contains`・`Map.Zone.files`・`Map.Zone.outsideFiles`・`Map.Zone.SameOutside`・`Map.Zone.Sub`・`Map.Zone.Overlaps`・`Map.Zone.whole`
-- `Search.lean`：`Map.Searcher`・`Map.Searcher.narrowCost`・`Map.Searcher.zoneCost`・`Map.Summarizes`・`Map.Searcher.searchCost`・`Map.Along`
-- `Uses.lean`：`Map.seen`・`Map.face`・`Map.seenFaces`・`Map.UsesSeen`・`Map.Searcher.findCost`・`Map.Searcher.understandCost`
-- `Model.lean`：`Map.WellMapped`・`Map.Everywhere`・`Map.Says`・`Map.Exhaustive`
-
 ## ブロックの木との比べ方
 
 | | ブロックの木 | 地図 |
@@ -35,7 +27,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ブロックの木の読む費用は通読の費用で、中身のないディレクトリを載せると下を全部読むことになり、地図の価値が式に出てこない。そのため、地図には探す費用を別に置く。
 
-## ほかとのつながり
+## ファイルの入口、作業領域、依存先をたどる
 
 - 地図の形はファイルの種類によらない。ファイルが何であるかは、使う側が決める。どのファイルを節の表（入口）とするかも使う側が決めるが、中身を開かずに見つけられるよう、フォルダ名とファイル名で決める。[成果物](../../Development/Artifact/artifact.md)では、葉は置き場所（`Place`）で、表は `index.md`（OKF の仕様）と、フォルダの `Model.lean` と、フォルダ名をケバブケースにした説明の md（このリポジトリの決まり、`Place.face`、[構造](../../Development/Artifact/artifact.md)）である。
 - 節の並びとしての区域（`Map.Zone`）は、触れてよい場所を渡すのに使う（[Task](../../Development/Task/task.md)・[Issue](../../Development/Issue/issue.md)）。
@@ -45,3 +37,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | --- | --- | --- |
 | `Map.Exhaustive` | 名前の言う事実が、どこに置かれているか | 名前で探しているもの |
 | `Map.UsesSeen` | 置き場所が、どこを使っているか | 節を理解するのに要るもの |
+
+## Lean で読むもの
+
+- `Shape.lean`：`Map`・`Map.name`・`Map.children`・`Map.files`・`Map.nodes`・`Map.child?`・`Map.select`
+- `Zone.lean`：`Map.leaves`・`Map.Zone`・`Map.Zone.Contains`・`Map.Zone.files`・`Map.Zone.outsideFiles`・`Map.Zone.SameOutside`・`Map.Zone.Sub`・`Map.Zone.Overlaps`・`Map.Zone.whole`
+- `Search.lean`：`Map.Searcher`・`Map.Searcher.narrowCost`・`Map.Searcher.zoneCost`・`Map.Summarizes`・`Map.Searcher.searchCost`・`Map.Along`
+- `Uses.lean`：`Map.seen`・`Map.face`・`Map.seenFaces`・`Map.UsesSeen`・`Map.Searcher.findCost`・`Map.Searcher.understandCost`
+- `Model.lean`：`Map.WellMapped`・`Map.Everywhere`・`Map.Says`・`Map.Exhaustive`

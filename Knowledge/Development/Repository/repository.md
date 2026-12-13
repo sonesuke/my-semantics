@@ -15,14 +15,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 # リポジトリ
 
-リポジトリ（`Repository`）は、幹（main）と、幹でないブランチを持つ。作られ閉じられていないすべての Issue、作られたすべての PR、PR の承認の記録、親 Issue と親のブランチの対応、Issue の本文と PR の文書の今の内容、デプロイの記録も持つ。今の成果物も、Issue と PR の状態も、フィールドとしては持たず、main の履歴と承認の記録から求める。状態を別に持つと、履歴と食い違い得るためである。
-
-## Lean で読むもの
-
-- `Branch.lean`：`Branch.Role`・`Branch.Origin`・`Branch.Incoming`・`Branch.Event`・`Branch`・`Branch.artifact`・`Branch.artifactAt`・`Branch.merged`・`Branch.incomings`・`Branch.Closed`・`Branch.Consistent`・`Branch.record`・`Branch.resolutions`・`Branch.ResolutionsSound`・`Branch.Rooted`・`Branch.ClosedLast`・`Branch.Protected`・`Branch.WellFormed`
-- `Model.lean`：`Repository.Deployment`・`Repository.Deployment.Approval`・`Repository.Deployment.Approved`・`Repository.deployed`・`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`・`Repository.Carries`・`Repository.Justified`・`Repository.BranchJustified`・`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`・`Repository.artifact`・`Repository.Consistent`・`Repository.Reaches`・`Repository.Resolved`・`Repository.OpenIssue`・`Repository.RefactoringMerged`
-- `Deploy.lean`：`Repository.deployRequest`・`Repository.deploy`・`Repository.Live`・`Repository.Exposed`・`Repository.Deployment.LiveAt`・`Repository.LiveAt`・`Repository.ExposedAt`・`Repository.Deployment.TriedNarrower`・`Repository.Deployment.Staged`・`Repository.Staged`
-- `DeployApprover.lean`：`Repository.Deployment.liveBehaviors`・`Repository.Deployment.added`・`Repository.Deployment.removed`・`Repository.Deployment.Approver.Question.*`・`Repository.Deployment.Approver.Part`・`Repository.Deployment.Approver.Part.topic`・`Repository.Deployment.Approver.parts`・`Repository.Deployment.Approver.purpose`・`Repository.Deployment.approver`
+今の[成果物](../Artifact/artifact.md)を知るには幹（main）の履歴を、子の [PR](../PullRequest/pull-request.md) がどこまで取り込まれたかを知るには親のブランチと承認の記録をたどる。取り込んだ変更が利用者に届いた時点を調べるときは、デプロイの記録を見る。
 
 ## ブランチの役割の使い分け
 
@@ -116,7 +109,7 @@ P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ
 - 承認を実行しても、解決されたものが解決されたまま残ること。履歴は積むだけなので成り立つ見込みだが、定理にしていない。
 - GitHub との食い違い。親のブランチに入った子の Issue は、親の PR が main に入れば解決されるが、GitHub は既定のブランチ以外へのマージでは Issue を閉じない（[このモデルと GitHub](../GitHub/github.md)）。子の Issue をいつ閉じるかは、まだ決めていない。
 
-## ほかとのつながり
+## 現在の断面と Issue・PR の記録をたどる
 
 - リポジトリの記録（Issue・PR・承認）は、断面の移り変わりを持つ。断面のドキュメントは今の断面だけを書き、経緯や決定の記録を持たない（`Artifact.DocumentsCurrent`、[成果物](../Artifact/artifact.md)）。今の仕様は、記録をさかのぼらずに、断面のドキュメントで読める（`Artifact.SpecInGenres`）。
 - どの Issue のためのブランチかは、ブランチではなく、その Issue に応える PR が持つ（[PR](../PullRequest/pull-request.md)）。ブランチは、develop のように Issue と関係なく生きることもあるためである。
@@ -125,3 +118,10 @@ P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ
 - マージの条件に正しさは求めない。逸脱があれば PR が理由を示し、受け入れるかは承認で判断する。
 - このモデルのブランチを GitHub でどう実現するかは、[このモデルと GitHub](../GitHub/github.md)で述べる。
 - Issue の本文の今の内容は、Issue とは別に持つ。Issue の書き換え（`Repository.rewrite`）と Issue を足すこと（`Repository.addIssue`）は本文を変えず、本文が Issue に合わなければ、Requestor が書き直す（`Repository.describe`、[Requestor](../Requestor/requestor.md)・[プロジェクトマネージャー](../ProjectManager/project-manager.md)）。
+
+## Lean で読むもの
+
+- `Branch.lean`：`Branch.Role`・`Branch.Origin`・`Branch.Incoming`・`Branch.Event`・`Branch`・`Branch.artifact`・`Branch.artifactAt`・`Branch.merged`・`Branch.incomings`・`Branch.Closed`・`Branch.Consistent`・`Branch.record`・`Branch.resolutions`・`Branch.ResolutionsSound`・`Branch.Rooted`・`Branch.ClosedLast`・`Branch.Protected`・`Branch.WellFormed`
+- `Model.lean`：`Repository.Deployment`・`Repository.Deployment.Approval`・`Repository.Deployment.Approved`・`Repository.deployed`・`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`・`Repository.Carries`・`Repository.Justified`・`Repository.BranchJustified`・`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`・`Repository.artifact`・`Repository.Consistent`・`Repository.Reaches`・`Repository.Resolved`・`Repository.OpenIssue`・`Repository.RefactoringMerged`
+- `Deploy.lean`：`Repository.deployRequest`・`Repository.deploy`・`Repository.Live`・`Repository.Exposed`・`Repository.Deployment.LiveAt`・`Repository.LiveAt`・`Repository.ExposedAt`・`Repository.Deployment.TriedNarrower`・`Repository.Deployment.Staged`・`Repository.Staged`
+- `DeployApprover.lean`：`Repository.Deployment.liveBehaviors`・`Repository.Deployment.added`・`Repository.Deployment.removed`・`Repository.Deployment.Approver.Question.*`・`Repository.Deployment.Approver.Part`・`Repository.Deployment.Approver.Part.topic`・`Repository.Deployment.Approver.parts`・`Repository.Deployment.Approver.purpose`・`Repository.Deployment.approver`

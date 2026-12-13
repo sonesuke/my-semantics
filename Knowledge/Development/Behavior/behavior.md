@@ -14,7 +14,15 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 # 振る舞い
 
-期待される振る舞い（`Behavior`）は仕様の側に、観測される振る舞いは実装全体の側にある。定義と理由は `Model.lean` の docstring が正本で、ここには、ほかのフォルダへの道だけを書く。
+## 操作について何を確かめたいか
+
+- **いつ操作でき、何が起こるはずか。** 仕様を読む入口は `Behavior.Guard` と `Behavior.Expected`。前後の操作も含めて追うときは、[ユースケース](../UseCase/use-case.md)から読む。
+- **手元の入力で期待どおりに動いたか。** 一つの状態と引数での照合は[検証](../Verification/verification.md)の `Behavior.Matches`、振る舞い全体の実現は[観測](../Observation/observation.md)の `Behavior.RealizedBy` を読む。
+- **操作の変更はどこまで外に見えるか。** [成果物](../Artifact/artifact.md)の `Behavior.changes` で変更前後を比べ、[Task](../Task/task.md)の `Task.outerReach` で外の巻き込みを見積もる。
+
+## まだ決めていないこと
+
+- 外から見えるかを、人の判定ではなく、ユースケース（e2e で観測する高さ）に現れるかで決めるか。
 
 ## Lean で読むもの
 
@@ -27,7 +35,3 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 - [Task](../Task/task.md)の `Model.lean`：`Task.outerReach`
 - [観測](../Observation/observation.md)の `Model.lean`：`Implementation.observe`・`Behavior.RealizedBy`
 - [検証](../Verification/verification.md)の `Model.lean`：`Factor.cases`・`Behavior.cases`・`Behavior.Matches`
-
-## まだ決めていないこと
-
-- 外から見えるかを、人の判定ではなく、ユースケース（e2e で観測する高さ）に現れるかで決めるか。

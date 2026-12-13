@@ -12,11 +12,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ドキュメントもソースも、人が読むものであり、ブロックの木（`Block`）である。よく構造化されていることと読む費用を、ドキュメントとソースで一度だけ定めるため、共通の形としてここに置く。何も開かずに全体が見える名前の木（ディレクトリとファイル）は、別の概念の[地図](../Map/map.md)で、ブロックの木とはファイルでつながる。
 
-## Lean で読むもの
-
-- `Model.lean`：`Block.Intent`・`Block`・`Block.flatten`・`Block.Condenses`・`Block.Summarizes`・`Block.Stops`・`Block.cost`・`Block.WellStructured`・`Block.Everywhere`
-
-## ほかとのつながり
+## 文書の節とソースの宣言に当てはめる
 
 - 見出しと中身が何であるか、読ませるかをどう決めるかは、人が読むものの種類が決める。[文書](../../Documentation/Document/document.md)の節は見出しが文字列で中身が本文、[ソース](../../Development/Source/source.md)は見出しが宣言の形と名前と型と docstring で中身が本文のコードとコメントである。成果物では、ソースは宣言の形で、ドキュメント（md）は「見出しは読ませる」という書式の決まりで、読ませるかを決める。
 - 読む費用を当てはめたものが、文書の読者の費用（`Reader.blockCost`、[読者](../../Documentation/Reader/reader.md)）と、開発者がソースを読む費用（`Developer.blockCost`、[開発者](../../Development/Developer/developer.md)）である。読む人が見出しから中身をつかめるかは、読む人の費用（語彙など、[情報伝達](../../Documentation/documentation.md)）が扱う。
@@ -27,3 +23,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ## まだ扱っていないこと
 
 目的によって、読ませないブロックの中身まで読む人の費用は扱わない。
+
+## Lean で読むもの
+
+- `Model.lean`：`Block.Intent`・`Block`・`Block.flatten`・`Block.Condenses`・`Block.Summarizes`・`Block.Stops`・`Block.cost`・`Block.WellStructured`・`Block.Everywhere`

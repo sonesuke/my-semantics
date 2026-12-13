@@ -23,6 +23,13 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 成果物（`Artifact`）は、リポジトリの断面で、仕様（`Artifact.Spec`）とファイル（断面の[地図](../../InformationArchitecture/Map/map.md)）からなる。
 
+## 成果物のどこを読むか
+
+- **今の仕様はどこで読めるか。** 仕様そのものを調べるなら `Artifact.Spec`、仕様の各項目がどの文書に書かれるかを調べるなら `Artifact.SpecInGenres` を読む。
+- **前の版から何が変わったか。** ファイルの差は `Artifact.Diff`、仕様上の振る舞いの変化は `Behavior.changes` からたどる。
+- **変更を受け入れる前に何を確かめるか。** 要件と振る舞いについては `Artifact.Correct`、設計ルールについては `Artifact.Conforms` を読む。
+- **知りたいことを探せるか。** ファイルの配置を見直すときは `Artifact.WellMapped`、文書を開いてからの読み方は `Artifact.DocumentsGuide`、同じ事実を複数箇所で保守しているときは `Artifact.SingleSource` を読む。
+
 ## Lean で読むもの
 
 - `Model.lean`：`Place`・`Artifact`・`Artifact.spec`・`Constraint.FulfilledIn`・`Artifact.places`・`Rule.ExpressedIn`・`Artifact.OperationsExpressed`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`

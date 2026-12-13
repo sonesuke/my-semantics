@@ -12,10 +12,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 このモデルと GitHub は、二つの[コンテキスト](../../DomainModeling/domain-modeling.md)である。このモデルが上のコンテキストで、GitHub はそれを実現する下のコンテキスト。二つの間は縦の境界で、宣言のブロックの見出しをこのモデルの言葉で、本文を GitHub の言葉で書く（`Source.Block.Realizes`）。
 
-## Lean で読むもの
-
-- `Model.lean`：`Context.model`・`Context.gitHub`・`Source.Block.Realizes`・`GitHub.Issue`・`GitHub.Repo`・`GitHub.Merge`・`GitHub.Repo.Closed`・`GitHub.Repo.closedBy`・`GitHub.Repo.RepresentsChildren`・`GitHub.Resolved`・`GitHub.ChildDone`・`GitHub.Blocked`・`GitHub.Branch`
-
 ## 言葉の対応
 
 | このモデルの言葉（見出し） | GitHub の言葉（本文） |
@@ -43,3 +39,7 @@ GitHub の Issue には、コメント欄がある。Issue を詰めていくや
 
 - 決まったことは、本文に書き戻す。コメントは、やり取りの記録で、結論の置き場所ではない。
 - 本文だけで、読者の問いに答えられるようにする。コメントを全部読まないと、何が求められているかが分からない Issue は、結論が本文に戻っていない。
+
+## Lean で読むもの
+
+- `Model.lean`：`Context.model`・`Context.gitHub`・`Source.Block.Realizes`・`GitHub.Issue`・`GitHub.Repo`・`GitHub.Merge`・`GitHub.Repo.Closed`・`GitHub.Repo.closedBy`・`GitHub.Repo.RepresentsChildren`・`GitHub.Resolved`・`GitHub.ChildDone`・`GitHub.Blocked`・`GitHub.Branch`

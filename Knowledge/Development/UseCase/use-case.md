@@ -14,7 +14,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 # ユースケース
 
-ユースケースは[振る舞い](../Behavior/behavior.md)の列を当て、実現は[観測](../Observation/observation.md)との照合で決まる。
+## 使い方を記述してから実装で確かめるまで
+
+1. **誰がどの順に操作するか。** 一連の使い方を書くときは `UseCase`、個々の操作を書くときは `UseCase.Step` を読む。登場する人の表し方は[アクター](../Actor/actor.md)で扱う。
+2. **その手順で期待する状態に着けるか。** 仕様に書いた手順と操作が噛み合うかを調べるなら、[振る舞い](../Behavior/behavior.md)の `UseCase.Coherent` に進む。
+3. **実装を動かしても期待どおりか。** 同じシナリオを実装に照らすときは、[観測](../Observation/observation.md)の `UseCase.RealizedBy` を読む。
 
 ## Lean で読むもの
 
