@@ -14,13 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。
-
-- コンテキストと語：`Context`・`Context.words`・`Term`・`Term.ext'`
-- 揃っている：`Context.Aligned`・`Context.Aligned.noRephrasing`
-- 横の境界：`Term.SameAs`・`Translation`
-- 縦の境界：`Context.Realizes`・`Context.RealizesIn`
-- ビジネスの言葉に寄せる：`Context.Fluent`・`Context.vocabularyCost_eq_zero`・`Context.noWorse_of_words`
+- `Model.lean`：`Context`・`Context.words`・`Term`・`Context.Aligned`・`Term.SameAs`・`Translation`・`Context.Realizes`・`Context.RealizesIn`・`Context.Fluent`
 
 ## 横の境界と縦の境界の比べ方
 

@@ -17,11 +17,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Actor.Member`・`Actor`
-- アクターのドキュメント（`Model.lean`）：`Actor.Reader.Question.who`・`Actor.Move.actor`・`Actor.genre`。種類の別から種類を引くのは、[成果物](../Artifact/artifact.md)の `Model.lean` に置く：`Artifact.Spec.Kind.genre`
-- ユースケースの主体と、システムが一員を知る対応は、[ユースケース](../UseCase/use-case.md)の `Model.lean` に置く：`UseCase`・`Actor.Known`・`Actor.Known.Represents`・`Actor.Known.Represents.mem`・`Actor.Known.Represents.level_eq`・`Actor.Known.Represents.member_eq`・`UseCase.KnowsSubject`・`UseCase.KnowsSubject.subject_eq`・`UseCase.KnowsSubject.subject_mem`
-- 要求の主体のアクター：`Need`（[要求](../Need/need.md)）
-- 断面のアクター：`Artifact.actors`・`Artifact.subject_mem_actors`（[成果物](../Artifact/artifact.md)）
+- `Model.lean`：`Actor`・`Actor.Member`・`Actor.Reader.Question.who`・`Actor.Move.actor`・`Actor.genre`
+- [成果物](../Artifact/artifact.md)の `Model.lean`：`Artifact.Spec.Kind.genre`・`Artifact.actors`
+- [ユースケース](../UseCase/use-case.md)の `Model.lean`：`Actor.Known`・`Actor.Known.Represents`・`UseCase.KnowsSubject`
+- [要求](../Need/need.md)の `Model.lean`：`Need`
 
 ## 因子と分ける
 

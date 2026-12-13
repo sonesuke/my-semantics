@@ -15,4 +15,4 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 ## Lean で読むもの
 
 - `Model.lean`：`Writer`
-- 書き手と文書の間の性質（`Writer.Faithful`・`Writer.Follows`）は、[情報伝達](../documentation.md)の `Model.lean` に置く。
+- [情報伝達](../documentation.md)の `Model.lean`：`Writer.Faithful`・`Writer.Follows`

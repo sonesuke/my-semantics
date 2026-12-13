@@ -19,14 +19,10 @@ Issue は、[Task](../Task/task.md) の計画を伝える文書である。要�
 
 ## Lean で読むもの
 
-- `Model.lean`（Issue そのもの）
-  - Issue：`Issue`・`Issue.task`・`Issue.changeRequest`・`Issue.Refactoring`・`Issue.requirements`・`Issue.atoms`・`Issue.Refined`
-  - 親子：`Issue.taskPlan`・`Issue.taskPlan_children`・`Issue.Leaf`・`Issue.Covered`・`Issue.requirements_hold_of_children`
-  - 計画の状態：`Issue.DoneAt`・`Issue.BlockedAt`・`Issue.StartableAt`・`Issue.HealthyAt`
-  - 前提：`Issue.waitsFor`・`Issue.HasPrerequisites`
-- `Reader.lean`（読者）：`Issue.leafReader`・`Issue.parentReader`・`Issue.reader` と、読者の問い（`Issue.Leaf.Reader.Question.*`・`Issue.Reader.Question.*`）
-- `Genre.lean`（文書の種類）：`Issue.leafGenre`・`Issue.leafDocument_zone`・`Issue.parentGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`・`Issue.parentDocument_no_progress`
-- `Writer.lean`（書き手）：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`・`Issue.Leaf.Describes.zone_mem`・`Issue.Leaf.Describes.formReason_mem`・`Issue.Leaf.Describes.fulfilled`・`Issue.Leaf.Describes.fulfills`
+- `Model.lean`：`Issue`・`Issue.task`・`Issue.changeRequest`・`Issue.Refactoring`・`Issue.requirements`・`Issue.atoms`・`Issue.Refined`・`Issue.taskPlan`・`Issue.Leaf`・`Issue.Covered`・`Issue.DoneAt`・`Issue.BlockedAt`・`Issue.StartableAt`・`Issue.HealthyAt`・`Issue.waitsFor`・`Issue.HasPrerequisites`
+- `Reader.lean`：`Issue.leafReader`・`Issue.parentReader`・`Issue.reader`・`Issue.Leaf.Reader.Question.*`・`Issue.Reader.Question.*`
+- `Genre.lean`：`Issue.leafGenre`・`Issue.parentGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`
+- `Writer.lean`：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`
 
 ## 変更の Issue とリファクタリングの Issue
 

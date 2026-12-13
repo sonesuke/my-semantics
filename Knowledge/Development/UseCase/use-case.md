@@ -17,10 +17,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Behavior.Allows`・`Behavior.apply`・`Behavior.apply_of_guard`・`UseCase.Step`・`UseCase.Step.apply`・`UseCase.WalksFrom`・`UseCase`・`UseCase.behaviors`・`UseCase.planned`・`UseCase.Walks`・`UseCase.Coherent`
-- システムがアクターの一員を知る（`Model.lean`）：`Actor.Known`・`Actor.Known.Represents`・`Actor.Known.Represents.mem`・`Actor.Known.Represents.level_eq`・`Actor.Known.Represents.member_eq`・`UseCase.KnowsSubject`・`UseCase.KnowsSubject.subject_eq`・`UseCase.KnowsSubject.subject_mem`
-- 初期状態から着ける状態（`Model.lean`）：`Behavior.Reachable`・`Behavior.restrictTo`・`Behavior.allows_of_allows_restrict`・`Behavior.apply_restrict`・`Behavior.allows_restrictTo`・`Behavior.reachable_restrict`・`UseCase.restrictTo`・`UseCase.walksFrom_restrict`・`UseCase.coherent_restrict`
-- 観測される畳み込みとの照合は、[観測](../Observation/observation.md)の `Model.lean` に置く：`UseCase.Step.observe`・`UseCase.observe`・`UseCase.RealizedBy`・`UseCase.realizedBy_of_behaviors`
+- `Model.lean`：`Behavior.Allows`・`Behavior.apply`・`UseCase.Step`・`UseCase.Step.apply`・`UseCase.WalksFrom`・`UseCase`・`UseCase.behaviors`・`UseCase.planned`・`UseCase.Walks`・`UseCase.Coherent`・`Actor.Known`・`Actor.Known.Represents`・`UseCase.KnowsSubject`・`Behavior.Reachable`・`Behavior.restrictTo`・`UseCase.restrictTo`
+- [観測](../Observation/observation.md)の `Model.lean`：`UseCase.Step.observe`・`UseCase.observe`・`UseCase.RealizedBy`
 
 ## 振る舞いとユースケース
 

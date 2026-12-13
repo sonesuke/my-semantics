@@ -16,16 +16,13 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`Factor.cases`・`Factor.mem_cases`・`Behavior`・`Behavior.Case`・`Behavior.cases`・`Behavior.mem_cases`・`Behavior.expect`・`Behavior.restrict`・`Behavior.cases_map_val`・`Behavior.cases_restrict`・`Behavior.cases_restrict_length`・`Behavior.level`
-- 外から見える振る舞いの変化（`Model.lean`）：`Behavior.Exposed`・`Behavior.Change`・`Behavior.Change.name`・`Behavior.Change.Exposed`・`Behavior.changes`・`Behavior.changes_self`・`Behavior.NamesDistinct`・`Behavior.changes_names_nodup`・`Behavior.changes_replace`・`Behavior.changes_restrict`・`Behavior.changes_replace_exposed`
-- 期待される振る舞いのドキュメント（`Model.lean`）：`Behavior.Reader.Question.factors`・`Behavior.Reader.Question.expected`・`Behavior.Move.factors`・`Behavior.Move.expected`・`Behavior.genre`。因子と水準の働きは、ユースケースのドキュメントも使う：`Need.genre`（[要求](../Need/need.md)）
-- 断面の振る舞いの名前が重ならない条件は、[成果物](../Artifact/artifact.md)に置く：`Artifact.BehaviorsNamed`
-- 外から見える変化の数で、割り方の外の巻き込みを見込むのは、[割り方](../Split/split.md)である：`Task.outerReach`
-- 観測と照合は、[観測](../Observation/observation.md)の `Model.lean` に置く：`Implementation.observe`・`Behavior.RealizedBy`
-- 状態と引数の組一つずつの照合を確かめるのは、[検証](../Verification/verification.md)である：`Behavior.Matches`
-- 振る舞いを畳み込む使い方は、[ユースケース](../UseCase/use-case.md)である：`UseCase`・`UseCase.Step`・`Behavior.apply`
-- 初期状態から着ける状態と、着けない状態を前提の外に出すことは、[ユースケース](../UseCase/use-case.md)の `Model.lean` に置く：`Behavior.Reachable`・`Behavior.restrictTo`・`Behavior.reachable_restrict`・`UseCase.coherent_restrict`
-- 期待される振る舞いのドキュメントを、ほかの仕様のドキュメントとどう並べ、どう参照するかは、[成果物](../Artifact/artifact.md)の「仕様のドキュメントの種類」にある。
+- `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`Factor.cases`・`Behavior`・`Behavior.Case`・`Behavior.cases`・`Behavior.expect`・`Behavior.restrict`・`Behavior.level`・`Behavior.Exposed`・`Behavior.Change`・`Behavior.Change.name`・`Behavior.Change.Exposed`・`Behavior.changes`・`Behavior.NamesDistinct`・`Behavior.Reader.Question.factors`・`Behavior.Reader.Question.expected`・`Behavior.Move.factors`・`Behavior.Move.expected`・`Behavior.genre`
+- [要求](../Need/need.md)の `Model.lean`：`Need.genre`
+- [成果物](../Artifact/artifact.md)の `Model.lean`：`Artifact.BehaviorsNamed`
+- [割り方](../Split/split.md)の `Model.lean`：`Task.outerReach`
+- [観測](../Observation/observation.md)の `Model.lean`：`Implementation.observe`・`Behavior.RealizedBy`
+- [検証](../Verification/verification.md)の `Model.lean`：`Behavior.Matches`
+- [ユースケース](../UseCase/use-case.md)の `Model.lean`：`UseCase`・`UseCase.Step`・`Behavior.apply`・`Behavior.Reachable`・`Behavior.restrictTo`
 
 ## 例：ログイン画面
 

@@ -21,18 +21,12 @@ PR（`PullRequest`）は、[Issue](../Issue/issue.md) が伝える [Task](../Tas
 
 ## Lean で読むもの
 
-- `Model.lean`（PR そのもの）
-  - 本文の部品：`PullRequest.CI`・`PullRequest.CI.Passed`・`PullRequest.Scope`・`PullRequest.BranchDeviation`・`PullRequest.CopyDeviation`・`PullRequest.Body.OutOfZone`
-  - 本文と PR：`PullRequest.Body`・`PullRequest.Summary`・`PullRequest`・`PullRequest.task`・`PullRequest.result`・`PullRequest.Rescoped`・`PullRequest.OutOfZone`・`PullRequest.Delivers`・`PullRequest.Resolves`・`PullRequest.Resolves.requirements_eq`・`PullRequest.Keeps`
-  - 設計ルールの変更：`PullRequest.ChangesRules`・`PullRequest.RulesRequested`・`PullRequest.Resolves.rulesRequested`・`PullRequest.Resolves.conforms_base_rules`
-  - 範囲と Issue の要件一つずつ：`PullRequest.scopeAtoms`・`PullRequest.coveredAtoms`・`PullRequest.uncoveredAtoms`・`PullRequest.addedAtoms`・`PullRequest.Proposal`・`PullRequest.Approval`
-  - 既定路線と逸脱：`PullRequest.change`・`PullRequest.DefaultMinimalSource`・`PullRequest.EstimateAccurate`・`PullRequest.OverEstimate`・`PullRequest.cost_le_default`・`PullRequest.deviations`
-  - Issue の文書と共有する部品：`PullRequest.Approver.Question.requested`・`PullRequest.NumbersShown`
-  - 破棄の PR・親の PR・選言：`DiscardPullRequest`・`ParentPullRequest`・`ParentPullRequest.task`・`AnyPullRequest`・`AnyPullRequest.task?`・`AnyPullRequest.ci?`
-- `Approver.lean`（承認者）：`PullRequest.Approver.Question.*`・`PullRequest.Approver.parts`・`PullRequest.approver`・`PullRequest.ReadsAsApprover`・`PullRequest.approvalCost`・`PullRequest.roi`・`PullRequest.roi_pos`
-- `Genre.lean`（文書の種類）：`PullRequest.Move.*`・`PullRequest.genre`
-- `Writer.lean`（書き手）：`PullRequest.Describes`・`PullRequest.writer` と、`PullRequest.Describes.deviation_mem`・`fulfilled`・`fulfills`・`approvalCost_of_deviation`
-- `Parent.lean`・`Discard.lean`：親の PR と破棄の PR の承認者と文書の種類
+- `Model.lean`：`PullRequest.CI`・`PullRequest.CI.Passed`・`PullRequest.Scope`・`PullRequest.BranchDeviation`・`PullRequest.CopyDeviation`・`PullRequest.Body.OutOfZone`・`PullRequest.Body`・`PullRequest.Summary`・`PullRequest`・`PullRequest.task`・`PullRequest.result`・`PullRequest.Rescoped`・`PullRequest.OutOfZone`・`PullRequest.Delivers`・`PullRequest.Resolves`・`PullRequest.Keeps`・`PullRequest.ChangesRules`・`PullRequest.RulesRequested`・`PullRequest.scopeAtoms`・`PullRequest.coveredAtoms`・`PullRequest.uncoveredAtoms`・`PullRequest.addedAtoms`・`PullRequest.Proposal`・`PullRequest.Approval`・`PullRequest.change`・`PullRequest.DefaultMinimalSource`・`PullRequest.EstimateAccurate`・`PullRequest.OverEstimate`・`PullRequest.deviations`・`PullRequest.Approver.Question.requested`・`PullRequest.NumbersShown`・`DiscardPullRequest`・`ParentPullRequest`・`ParentPullRequest.task`・`AnyPullRequest`・`AnyPullRequest.task?`・`AnyPullRequest.ci?`
+- `Approver.lean`：`PullRequest.Approver.Question.*`・`PullRequest.Approver.parts`・`PullRequest.approver`・`PullRequest.ReadsAsApprover`・`PullRequest.approvalCost`・`PullRequest.roi`
+- `Genre.lean`：`PullRequest.Move.*`・`PullRequest.genre`
+- `Writer.lean`：`PullRequest.Describes`・`PullRequest.writer`
+- `Parent.lean`：`ParentPullRequest.Approver.Question.*`・`ParentPullRequest.Approver.purpose`・`ParentPullRequest.approver`・`ParentPullRequest.Move.*`・`ParentPullRequest.genre`・`AnyPullRequest.approver`・`AnyPullRequest.genre`
+- `Discard.lean`：`DiscardPullRequest.Approver.Question.*`・`DiscardPullRequest.Approver.purpose`・`DiscardPullRequest.approver`・`DiscardPullRequest.Move.*`・`DiscardPullRequest.genre`
 
 ## 既定路線と逸脱
 

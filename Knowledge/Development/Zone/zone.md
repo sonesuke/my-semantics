@@ -15,8 +15,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- 区域の置き場所とソース：`Artifact.zonePlaces`・`Artifact.zoneSources`・`Artifact.outsideSources`・`Artifact.zonePlaces_whole`
-- 区域の外で一致する：`Artifact.SameOutside`・`Artifact.SameOutside.outsideSources_eq`・`Artifact.sameOutside_whole`
+- `Model.lean`：`Artifact.zonePlaces`・`Artifact.zoneSources`・`Artifact.outsideSources`・`Artifact.SameOutside`
 
 ## ほかとのつながり
 

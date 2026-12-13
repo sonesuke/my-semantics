@@ -14,11 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。
-
-- 変更：`Change`
-- 既定路線と見積もり：`Change.DefaultMinimalSource`・`Change.EstimateAccurate`・`Change.OverEstimate`・`Change.admits_estimate`
-- 積み重ね：`Change.cost_le_default`・`Change.outsideSources_eq_of_default`・`Change.defaultMinimalSource_iff_of_sameOutside`
+- `Model.lean`：`Change`・`Change.DefaultMinimalSource`・`Change.EstimateAccurate`・`Change.OverEstimate`
 
 ## 依存の向き
 

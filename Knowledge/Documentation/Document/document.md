@@ -14,10 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。
-
-- 節：`Body`・`Section`・`Section.headingWords`・`Section.style`・`Section.States`・`Section.Indicates`
-- 文書：`Document`・`Document.Ordered`・`Document.Styled`・`Document.Placed`・`Document.Conforms`
+- `Model.lean`：`Body`・`Section`・`Section.headingWords`・`Section.style`・`Section.States`・`Section.Indicates`・`Document`・`Document.Ordered`・`Document.Styled`・`Document.Placed`・`Document.Conforms`
 
 ## ほかとのつながり
 

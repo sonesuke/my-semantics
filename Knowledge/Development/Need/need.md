@@ -18,12 +18,13 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Goal`・`Need`・`Need.words`
-- ユースケースのドキュメント（`Model.lean`）：`Need.Reader.Question.act`・`Need.Reader.Question.flow`・`Need.Move.useCase`・`Need.Move.flow`・`Need.genre`。因子と水準の働きは[振る舞い](../Behavior/behavior.md)の `Behavior.Move.factors` を、要件の働きは[要件](../Requirement/requirement.md)の `Requirement.Move.requirements` を使う
-- 主体のアクター：`Actor`（[アクター](../Actor/actor.md)）
-- 断面のアクター：`Artifact.actors`・`Artifact.subject_mem_actors`（[成果物](../Artifact/artifact.md)）
-- 目的を実現する使い方は、[ユースケース](../UseCase/use-case.md)である：`UseCase`
-- 要求と要件・制約・振る舞いの結びつきは、成果物について言うので、[成果物](../Artifact/artifact.md)の `Model.lean` に置く：`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`・`Artifact.UseCasesLeveled`・`Artifact.Derived`・`Artifact.needWords`・`Artifact.SpeaksNeeds`。要求が実現されているかは、[正しさと適合](../Correctness/correctness.md)の `Model.lean` に置く：`Need.UseCaseRealizedIn`・`Constraint.SatisfiedBy`・`Need.Realized`・`Need.not_realized_of_violates`・`Need.Realized.of_useCase`・`Artifact.Correct.useCaseRealized`。変更要件が要求の言葉で書かれているかは、[変更要件](../ChangeRequest/change-request.md)の `Model.lean` に置く：`Artifact.ChangeRequest.requestWorded_iff_of_speaksNeeds`
+- `Model.lean`：`Goal`・`Need`・`Need.words`・`Need.Reader.Question.act`・`Need.Reader.Question.flow`・`Need.Move.useCase`・`Need.Move.flow`・`Need.genre`
+- [振る舞い](../Behavior/behavior.md)の `Model.lean`：`Behavior.Move.factors`
+- [要件](../Requirement/requirement.md)の `Model.lean`：`Requirement.Move.requirements`
+- [アクター](../Actor/actor.md)の `Model.lean`：`Actor`
+- [成果物](../Artifact/artifact.md)の `Model.lean`：`Artifact.actors`・`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`・`Artifact.UseCasesLeveled`・`Artifact.Derived`・`Artifact.needWords`・`Artifact.SpeaksNeeds`
+- [ユースケース](../UseCase/use-case.md)の `Model.lean`：`UseCase`
+- [正しさと適合](../Correctness/correctness.md)の `Model.lean`：`Need.UseCaseRealizedIn`・`Constraint.SatisfiedBy`・`Need.Realized`
 
 ## 要求と要件
 
