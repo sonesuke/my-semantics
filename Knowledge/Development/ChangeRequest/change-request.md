@@ -14,7 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Artifact.Files`・`Artifact.Diff`・`Artifact.ChangeRequest`・`Artifact.ChangeRequest.atoms`・`Artifact.ChangeRequest.Refined`・`Artifact.ChangeRequest.RequestWorded`・`Artifact.ChangeRequest.apply`・`Artifact.ChangeRequest.applySpec`・`Artifact.ChangeRequest.ChangesRules`・`Artifact.ChangeRequest.keep`
+- `Model.lean`：`Artifact.Files`・`Artifact.Diff`・`Artifact.ChangeRequest`・`Artifact.ChangeRequest.atoms`・`Artifact.ChangeRequest.Refined`・`Artifact.ChangeRequest.RequestWorded`・`Artifact.ChangeRequest.apply`・`Artifact.ChangeRequest.applySpec`・`Artifact.ChangeRequest.ChangesRules`・`Artifact.ChangeRequest.keep`・`Behavior.Change`・`Behavior.Change.name`・`Behavior.Change.Exposed`・`Behavior.changes`
 
 ## ほかとのつながり
 
