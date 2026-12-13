@@ -1,48 +1,55 @@
 ---
 type: concept
 title: 振る舞い
-description: 振る舞いは操作で、状態（因子ごとの水準の列）と、操作が受け取る値（引数）をとり、新たな状態を返す。操作ができる組の前提（ガード）を持ち、期待値（意図された新たな状態）は前提を満たす組についてだけ持つ。実装全体が返す新たな状態と、前提を満たす状態と引数の組ごとに照合し、同じなら実現している。初期状態から着けない状態は、前提の外に出せる。ユースケースは、振る舞いを畳み込む使い方である。外から見える振る舞いの変化（加える・除く・変える）は、本番に出ると戻せない。
+description: 振る舞いは操作で、状態と引数をとり、新たな状態を返す。ここではログイン画面を例に、因子と水準・前提・期待値の表を示し、照合・ユースケース・割り方への道を案内する。
 tags: [development, behavior, verification]
 sources:
   - resource: ./Model.lean
   - resource: ../Observation/Model.lean
   - resource: ../Need/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
+generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 ---
 
 # 振る舞い
 
-振る舞いは操作で、状態と、操作が受け取る値（引数）をとり、新たな状態を返す。振る舞いには、二つの側がある。期待される振る舞い（`Behavior`）は仕様の側にあり、操作ができる状態と引数の組の前提（ガード）を持ち、前提を満たす組ごとに、返すことが意図された新たな状態（期待値）を持つ。観測される振る舞いは、実装全体が決め、操作を動かしたときに返る新たな状態として現れる。
+期待される振る舞い（`Behavior`）は仕様の側に、観測される振る舞いは実装全体の側にある。定義と理由は `Model.lean` の docstring が正本で、ここには例と、ほかのフォルダへの道だけを書く。
 
 ## Lean で読むもの
 
-- `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`Factor.cases`・`Factor.mem_cases`・`Behavior`・`Behavior.Case`・`Behavior.cases`・`Behavior.mem_cases`・`Behavior.expect`・`Behavior.restrict`・`Behavior.level`
-- 外から見える振る舞いの変化（`Model.lean`）：`Behavior.Exposed`・`Behavior.Change`・`Behavior.Change.Exposed`・`Behavior.changes`・`Behavior.changes_self`
+- `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`Factor.cases`・`Factor.mem_cases`・`Behavior`・`Behavior.Case`・`Behavior.cases`・`Behavior.mem_cases`・`Behavior.expect`・`Behavior.restrict`・`Behavior.cases_map_val`・`Behavior.cases_restrict`・`Behavior.cases_restrict_length`・`Behavior.level`
+- 外から見える振る舞いの変化（`Model.lean`）：`Behavior.Exposed`・`Behavior.Change`・`Behavior.Change.name`・`Behavior.Change.Exposed`・`Behavior.changes`・`Behavior.changes_self`・`Behavior.NamesDistinct`・`Behavior.changes_names_nodup`・`Behavior.changes_replace`・`Behavior.changes_restrict`・`Behavior.changes_replace_exposed`
 - 期待される振る舞いのドキュメント（`Model.lean`）：`Behavior.Reader.Question.factors`・`Behavior.Reader.Question.expected`・`Behavior.Move.factors`・`Behavior.Move.expected`・`Behavior.genre`。因子と水準の働きは、ユースケースのドキュメントも使う：`Need.genre`（[要求](../Need/need.md)）
+- 断面の振る舞いの名前が重ならない条件は、[成果物](../Artifact/artifact.md)に置く：`Artifact.BehaviorsNamed`
 - 外から見える変化の数で、割り方の外の巻き込みを見込むのは、[割り方](../Split/split.md)である：`Task.outerReach`
 - 観測と照合は、[観測](../Observation/observation.md)の `Model.lean` に置く：`Implementation.observe`・`Behavior.RealizedBy`
 - 状態と引数の組一つずつの照合を確かめるのは、[検証](../Verification/verification.md)である：`Behavior.Matches`
 - 振る舞いを畳み込む使い方は、[ユースケース](../UseCase/use-case.md)である：`UseCase`・`UseCase.Step`・`Behavior.apply`
 - 初期状態から着ける状態と、着けない状態を前提の外に出すことは、[ユースケース](../UseCase/use-case.md)の `Model.lean` に置く：`Behavior.Reachable`・`Behavior.restrictTo`・`Behavior.reachable_restrict`・`UseCase.coherent_restrict`
+- 期待される振る舞いのドキュメントを、ほかの仕様のドキュメントとどう並べ、どう参照するかは、[成果物](../Artifact/artifact.md)の「仕様のドキュメントの種類」にある。
 
-## 因子・水準・状態・引数
+## 例：ログイン画面
 
-| 名前 | 意味 | 例 |
-| --- | --- | --- |
-| 因子 | 状態を形づくる変数 | ID 欄、パスワード欄、ログイン中の人 |
-| 水準 | 因子がとる具体的な値 | 空、john、なし |
-| 状態 | 因子ごとに水準を一つずつ並べたもの（水準の列） | ID 欄 = john、パスワード欄 = john のもの、ログイン中の人 = なし |
-| 引数 | 操作が受け取る値。引数の因子ごとに水準を一つずつ並べたもの | 入れる ID = john |
+### 因子・水準・状態・引数
 
-期待値も状態なので、ある振る舞いが返した状態を、そのまま次の振る舞いに渡せる。引数は状態と違い、操作を当てるたびに外から渡され、新たな状態には残らない。
+| 名前 | 例 |
+| --- | --- |
+| 因子 | ID 欄、パスワード欄、ログイン中の人 |
+| 水準 | 空、john、なし |
+| 状態 | ID 欄 = john、パスワード欄 = john のもの、ログイン中の人 = なし |
+| 引数 | 入れる ID = john |
 
-ログイン画面の「ID に john を入れる」を、値を操作の名前に入れて書くと、入れる ID が変わるたびに別の振る舞いになる。引数として分けると、「ID を入れる」一つで書け、どの値を渡したかはユースケースの列で読める。引数をとらない振る舞い（「送る」など）は、引数の因子を持たない。
+入れる ID の水準 john・alice・空は、任意の文字列という無限にある入力の代表値である。
 
-引数の値も水準で表すので、とりうる値を引数の因子の水準として並べる。無限にある入力（任意の文字列など）は、代表値（john・alice・空など）で書く。
+### 前提
 
-## 状態・引数と期待値の表
+| 振る舞い | 前提 |
+| --- | --- |
+| 送る | ログイン画面が出ている |
+| ID を入れる | ログイン画面が出ていて、入れる ID が空でない |
 
-期待される振る舞いは、操作ごとに、状態と引数の組と、期待値の表で書く。たとえば、ログイン画面の「送る」は引数をとらず、次のようになる。
+### 期待値
+
+「送る」は引数をとらない。
 
 | 状態（ID 欄・パスワード欄・ログイン中の人） | 期待値（ID 欄・パスワード欄・ログイン中の人） |
 | --- | --- |
@@ -58,49 +65,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 | 空・空・なし | alice | alice・空・なし |
 | john・空・なし | alice | alice・空・なし |
 
-観測される振る舞いは、実装全体の操作に、その状態と引数を渡して返った新たな状態である。前提を満たすどの状態と引数の組でも期待値と同じなら、実装全体はこの振る舞いを実現している。
-
-## 前提（ガード）
-
-操作には、できる状態と引数の組と、できない組がある。「送る」は、ログイン画面が出ているときにしかできない。振る舞いは、操作ができる組の前提を持ち、表には前提を満たす組の行だけを書く。前提の外の組には期待値を書く場所がないので、意味のない行が仕様に入らない。
-
-| 振る舞い | 前提 |
-| --- | --- |
-| 送る | ログイン画面が出ている |
-| ID を入れる | ログイン画面が出ていて、入れる ID が空でない |
-
-前提は状態と引数の組にかかる。「ログイン画面が出ている」のような状態だけの前提は、引数によらない前提である。前提の外の組は、照合する組にも、確かめない理由を書く組にも現れない（[検証](../Verification/verification.md)）。
-
-初期状態から、どの操作をどう当てても着けない状態がある。前提は仕様の書き手が決めるので、着けない状態を前提の外に出せる。出しても、着ける状態は変わらず、初期状態から始まるユースケースは噛み合ったままである（[ユースケース](../UseCase/use-case.md)）。
-
-前提の外の組は照合されないので、前提を狭く書けば、確かめる組はただ減る。そのため、前提が変わることも振る舞いを変えること（`modify`）に数える。外から見える振る舞いの前提を変えれば、外から見える変化として外の巻き込みに数えられ、人が実動作で確かめる側に入る。
-
-## ドキュメント
-
-期待される振る舞いは仕様の項目で、期待される振る舞いのドキュメント（因子と水準・期待値の節）で読める。期待値の節は、操作ごとに、状態と引数の組と期待値を表で示す。ユースケースのドキュメントは、振る舞いを書き写さず、流れの節で名前を参照する（[成果物](../Artifact/artifact.md)の「仕様のドキュメントの種類」）。
-
-## 抽象度
-
-振る舞いは、いくつもの抽象度にまたがる。要求と同じ高さで語られるのは、振る舞いを畳み込んだユースケースで（`Artifact.UseCasesLeveled`）、e2e で観測する。振る舞いは実装に近い高さにあり、単体で観測できる。
-
-## 外から見える振る舞いの変化
-
-振る舞いには、成果物の外の利用者から観測できるもの（外から見える）と、実装に近い高さの内部のものがある。どれが外から見えるかは、人が判定する（`Behavior.Exposed`）。
-
-外から見える振る舞いの変化は、本番に出ると、利用者の操作やデータが残るので戻せない。変化は、操作の名前で前後を対応づけて分ける（`Behavior.changes`）。
-
-| 変化 | 前 | 後 |
-| --- | --- | --- |
-| 加える（`add`） | 同じ名前の振る舞いがない | ある |
-| 除く（`remove`） | ある | 同じ名前の振る舞いがない |
-| 変える（`modify`） | ある | 同じ名前で、前提か期待値か因子か引数の因子が違う |
-
-[割り方](../Split/split.md)は、この変化の数を外の巻き込みとして、人が払う費用より先に比べる。
-
 ## まだ決めていないこと
 
 - 外から見えるかを、人の判定ではなく、ユースケース（e2e で観測する高さ）に現れるかで決めるか。
-
+- 観測の高さ（ユースケースは e2e、振る舞いは単体）と、振る舞いの抽象度（`Behavior.level`）を、事実の抽象度（`Fact.level`）とつなぐか。
 - 期待される振る舞いを書く言語。モデルは言語によらない形で定める。TLA+ なら、変数が因子、その値の範囲が水準、行い（action）が振る舞いに当たり、モデル検査器（TLC）が状態をすべてたどる。このリポジトリで使うかは、制約（正本は Lean で書く）とあわせて決める。
 - 初期状態を仕様に持たせるか。今は、着ける状態を、仕様の書き手が与える初期状態の述語から定め、仕様（`Artifact.Spec`）には持たせない。
 - 前提の外で実装が何をするか（その操作ができないことを確かめるか）。このモデルでは確かめない。外から見える操作では、前提の外の動きを確かめないことが、取り返しのつかない穴になり得る。
