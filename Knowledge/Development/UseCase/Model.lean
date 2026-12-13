@@ -1,3 +1,4 @@
+import Knowledge.Development.Actor.Model
 import Knowledge.Development.Behavior.Model
 
 /-! # ユースケースのモデル
@@ -45,15 +46,67 @@ def UseCase.WalksFrom {fs : List Factor} : List UseCase.Step → Factor.Case fs 
 /-- ユースケース。使い方を表す。始まりの状態に、振る舞いの列を、それぞれ引数を渡して順に当てていき、期待値（終わりの状態）に着く。
 振る舞いと違い、因子と引数を変数のまま扱わず、具体的な水準の列から始まり、一歩ごとに具体的な引数を渡す。
 列のどの振る舞いも、ユースケースと同じ因子の上の操作である。
-使い方を表すので、使う者（主体）がいる。主体は、列の操作を当てる者で、ユースケースの起点として語られる（「john が」）。
-主体は、因子の水準である必要はない。システムは、主体が誰かを、主体が操作に渡した水準を通してしか知らない。 -/
+使い方を表すので、使う者（主体）がいる。主体は、列の操作を当てる者で、アクターの一員であり、ユースケースの起点として語られる（「john が」）。
+主体は、因子の水準である必要はない。システムは、主体が誰かを、主体が操作に渡した水準を通してしか知らない。
+システムが主体を知るときは、因子の水準と一員との対応で表す（`Actor.Known`）。 -/
 structure UseCase where
-  subject : Level                                          -- 主体（列の操作を当てる者）
+  subject : Actor.Member                                   -- 主体（列の操作を当てる者。アクターの一員）
   factors : List Factor                                    -- 因子
   start : Factor.Case factors                              -- 始まりの状態
   steps : List UseCase.Step                                -- 列（当てる順に、振る舞いと渡した引数）
   expected : Factor.Case factors                           -- 期待値（終わりの状態）
   fits : ∀ st ∈ steps, st.behavior.factors = factors       -- 列のどの振る舞いも、同じ因子の上の操作
+
+/-! ## システムがアクターの一員を知る
+
+アクターは因子ではないが、システムがそれが誰かを知り、それで振る舞いが変わるときは、因子の水準が一員を表す
+（ログインで「ログイン中の人 = john」になる）。そのときも、一員を水準として書き直さず、因子の水準と一員との対応で表す。
+一員は一度だけ（アクターの一員として）書き、水準は対応で一員に結ぶので、同じ一員を二通りに書かずに済む。 -/
+
+/-- 一員を知る因子。因子 `factor` の水準のいくつかが、アクター `actor` の一員を表す（「ログイン中の人」の水準 john は、利用者の john を表す）。
+どの水準も一員を表すとは限らない（「ログイン中の人 = なし」）。一員を表す水準は、一員ごとに高々一つで（`level` が関数）、
+一つの水準が二人の一員を表すこともない（`level_inj`）。 -/
+structure Actor.Known where
+  actor : Actor                                                           -- 誰を知るか
+  factor : Factor                                                         -- 知っていることを持つ因子
+  level : Actor.Member → Option Level                                      -- 一員を表す水準（表す水準がなければ none）
+  level_mem : ∀ m l, level m = some l → m ∈ actor.members ∧ l ∈ factor.levels  -- 対応は、アクターの一員と、因子の水準を結ぶ
+  level_inj : ∀ m m' l, level m = some l → level m' = some l → m = m'    -- 一つの水準は、一人の一員だけを表す
+
+/-- 水準 `l` が、一員 `m` を表す。 -/
+def Actor.Known.Represents (k : Actor.Known) (l : Level) (m : Actor.Member) : Prop :=
+  k.level m = some l
+
+/-- 表す水準は、因子の水準で、表される一員は、アクターの一員である。 -/
+theorem Actor.Known.Represents.mem {k : Actor.Known} {l : Level} {m : Actor.Member} (h : k.Represents l m) :
+    m ∈ k.actor.members ∧ l ∈ k.factor.levels :=
+  k.level_mem m l h
+
+/-- 一員を表す水準は、一つしかない。同じ一員を、二つの水準で書くことはない。 -/
+theorem Actor.Known.Represents.level_eq {k : Actor.Known} {l l' : Level} {m : Actor.Member}
+    (h : k.Represents l m) (h' : k.Represents l' m) : l = l' :=
+  Option.some.inj (h.symm.trans h')
+
+/-- 水準が表す一員は、一人しかない。システムは、水準から一員が誰かを知れる。 -/
+theorem Actor.Known.Represents.member_eq {k : Actor.Known} {l : Level} {m m' : Actor.Member}
+    (h : k.Represents l m) (h' : k.Represents l m') : m = m' :=
+  k.level_inj m m' l h h'
+
+/-- ユースケースの主体を知る。ユースケース `u` の期待値（終わりの状態）で、因子が水準 `l` をとり、その水準が主体を表す
+（ログインの主な流れは、終わりに「ログイン中の人 = john」になり、その水準が主体の john を表す）。
+因子 `k.factor` がユースケースの因子の `i` 番目にあるとして、その位置の水準を見る。 -/
+def UseCase.KnowsSubject (u : UseCase) (k : Actor.Known) (i : Nat) (l : Level) : Prop :=
+  u.factors[i]? = some k.factor ∧ u.expected.1[i]? = some l ∧ k.Represents l u.subject
+
+/-- 終わりの状態の同じ水準で主体を知る二つのユースケースは、主体が同じ。システムが知った主体は、水準から一つに決まる。 -/
+theorem UseCase.KnowsSubject.subject_eq {u v : UseCase} {k : Actor.Known} {i j : Nat} {l : Level}
+    (hu : u.KnowsSubject k i l) (hv : v.KnowsSubject k j l) : u.subject = v.subject :=
+  hu.2.2.member_eq hv.2.2
+
+/-- 主体を知るユースケースの主体は、知る対応のアクターの一員である。 -/
+theorem UseCase.KnowsSubject.subject_mem {u : UseCase} {k : Actor.Known} {i : Nat} {l : Level}
+    (h : u.KnowsSubject k i l) : u.subject ∈ k.actor.members :=
+  h.2.2.mem.1
 
 /-- 振る舞いの列。列の一歩ごとの振る舞いを、当てる順に並べる。 -/
 def UseCase.behaviors (u : UseCase) : List Behavior :=

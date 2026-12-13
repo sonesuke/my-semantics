@@ -325,6 +325,13 @@ def Artifact.useCases (a : Artifact) : List UseCase :=
 def Artifact.actors (a : Artifact) : List Actor :=
   a.needs.flatMap fun n => n.actor :: n.objects
 
+/-- 断面のどのユースケースの主体も、断面のアクターのどれかの一員である。主体は、要求の主体のアクターの一員なので、
+断面のアクターとして語られる。 -/
+theorem Artifact.subject_mem_actors {a : Artifact} {u : UseCase} (hu : u ∈ a.useCases) :
+    ∃ x ∈ a.actors, u.subject ∈ x.members := by
+  obtain ⟨n, hn, hu⟩ := List.mem_flatMap.mp hu
+  exact ⟨n.actor, List.mem_flatMap.mpr ⟨n, hn, List.mem_cons_self⟩, n.subject_actor u hu⟩
+
 /-- 断面の仕様の項目（アクター・要求・ユースケース・期待される振る舞い・要件・制約・設計ルール）。 -/
 def Artifact.specItems (a : Artifact) : List Artifact.Spec.Item :=
   a.actors.map .actor ++ a.needs.map .need ++ a.useCases.map .useCase ++ a.behaviors.map .behavior ++ a.requirements.map .requirement ++ a.constraints.map .constraint ++ a.rules.map .rule
