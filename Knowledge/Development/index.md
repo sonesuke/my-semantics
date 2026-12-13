@@ -14,6 +14,7 @@
 - [開発者](./Developer/developer.md)
 - [既定路線と逸脱](./Deviation/deviation.md)
 - [このモデルと GitHub](./GitHub/github.md)
+- [不可逆性](./Irreversibility/irreversibility.md)
 - [Issue](./Issue/issue.md)
 - [要求](./Need/need.md)
 - [観測](./Observation/observation.md)

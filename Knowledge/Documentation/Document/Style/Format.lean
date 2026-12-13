@@ -21,4 +21,7 @@ opaque Format.Tabular : Format → Prop
 /-- 表のセルが短い。セルには短い言葉だけを書き、補足は表の外に出す。セルの中に長く書くと、表が読みにくくなる。 -/
 opaque Format.ShortCells : Format → Prop
 
+/-- 項目ごとの表である。項目ごとに表を一つ置き、その項目の値を行に並べる。項目ごとに行の数が違うものを一つの表にまとめない。 -/
+opaque Format.TablePerItem : Format → Prop
+
 end Knowledge.Documentation

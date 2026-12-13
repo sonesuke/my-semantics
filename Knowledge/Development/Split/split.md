@@ -9,6 +9,7 @@ sources:
   - resource: ../PullRequest/Model.lean
   - resource: ../../InformationArchitecture/Map/Zone.lean
   - resource: ../Behavior/Model.lean
+  - resource: ../Irreversibility/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 ---
 
@@ -18,9 +19,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Evidence.Covers`・`Task.addedBehaviors`・`Task.checkCost`・`Task.exposedCheckCost`・`Task.ForcedOutOfZone`・`Task.Plan.OverrunExpected`・`Task.OffForm`・`Task.Plan.overrunCost`・`Task.Plan.deviationCost`・`Task.Plan.Ordered`・`Task.Plan.Parallel`・`Task.Plan.Conflicts`・`Task.Plan.conflictCount`・`Task.Plan.conflictCost`・`Task.Plan.refactoringCost`・`Task.Plan.childCost`・`Task.Plan.splitCost`・`Task.exposedChanges`・`Task.outerReach`・`Task.Plan.outerReach`・`Task.Plan.waiters`・`Task.Plan.waiterCount`・`Task.Plan.innerReach`・`Task.Plan.SplitNoWorse`・`Task.Plan.SplitRival`・`Task.Plan.leastOuterReach`・`Task.Plan.OuterLeast`・`Task.Plan.leastInnerReach`・`Task.Plan.InnerLeast`・`Task.Plan.leastSplitCost`・`Task.Plan.outerExcess`・`Task.Plan.innerExcess`・`Task.Plan.splitEntropy`・`Task.Plan.waitOn`・`Task.Plan.refactorFirst`・`Task.Plan.Resplit`・`Task.Plan.after`・`Task.Plan.replace`・`PullRequest.undertaken`・`PullRequest.checkedCost`・`PullRequest.Unforeseen`
+- `Model.lean`：`Evidence.Covers`・`Task.addedBehaviors`・`Task.checkCost`・`Task.exposedCheckCost`・`Task.ForcedOutOfZone`・`Task.Plan.OverrunExpected`・`Task.OffForm`・`Task.Plan.overrunCost`・`Task.Plan.deviationCost`・`Task.Plan.Ordered`・`Task.Plan.Parallel`・`Task.Plan.Conflicts`・`Task.Plan.conflictCount`・`Task.Plan.conflictCost`・`Task.Plan.refactoringCost`・`Task.Plan.childCost`・`Task.Plan.splitCost`・`Task.Plan.outerReach`・`Task.Plan.waiters`・`Task.Plan.waiterCount`・`Task.Plan.innerReach`・`Task.Plan.SplitNoWorse`・`Task.Plan.SplitRival`・`Task.Plan.leastOuterReach`・`Task.Plan.OuterLeast`・`Task.Plan.leastInnerReach`・`Task.Plan.InnerLeast`・`Task.Plan.leastSplitCost`・`Task.Plan.outerExcess`・`Task.Plan.innerExcess`・`Task.Plan.splitEntropy`・`Task.Plan.waitOn`・`Task.Plan.refactorFirst`・`Task.Plan.Resplit`・`Task.Plan.after`・`Task.Plan.replace`・`PullRequest.undertaken`・`PullRequest.checkedCost`・`PullRequest.Unforeseen`
 - [開発者](../Developer/developer.md)の `Model.lean`：`Developer`
-- [振る舞い](../Behavior/behavior.md)の `Model.lean`：`Behavior.Exposed`・`Behavior.Change`・`Behavior.changes`
+- [不可逆性](../Irreversibility/irreversibility.md)の `Exposed.lean`：`Behavior.Exposed`
+- [不可逆性](../Irreversibility/irreversibility.md)の `Model.lean`：`Task.exposedChanges`・`Task.outerReach`
 
 ## 正しさとうまさ
 

@@ -18,7 +18,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 ## Lean で読むもの
 
 - `Model.lean`：`Style`
-- `Format.lean`：`Format`・`Format.Bulleted`・`Format.Tabular`・`Format.ShortCells`
+- `Format.lean`：`Format`・`Format.Bulleted`・`Format.Tabular`・`Format.ShortCells`・`Format.TablePerItem`
 - `Diction.lean`：`Word`・`Word.Synonym`・`Word.Aligned`・`Diction`・`Diction.words`・`Diction.introduces`・`Diction.Concrete`・`Diction.NoNewWords`・`Diction.NoRephrasing`
 - `Construction.lean`：`Construction`・`Constructions`・`Constructions.Assertive`・`Constructions.Connective`・`Constructions.Requesting`・`Constructions.YesNo`
 

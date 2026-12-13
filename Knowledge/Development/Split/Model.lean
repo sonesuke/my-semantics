@@ -1,6 +1,7 @@
 import Knowledge.Development.Task.Model
 import Knowledge.Development.Developer.Model
 import Knowledge.Development.PullRequest.Model
+import Knowledge.Development.Irreversibility.Model
 
 /-! # 割り方のモデル
 
@@ -27,7 +28,7 @@ open Knowledge.Discipline (NoWorse)
 
 /-- 自動の証拠が含む。自動で確かめられる証拠 `automated`（CI のテストなど）が、振る舞い `b` の操作に、組 `x` の状態と引数を渡して動かし、
 期待値と照合する。どの証拠が何を含むかは、人が判定する。 -/
-opaque Evidence.Covers : List Evidence → (b : Behavior) → b.Case → Prop
+opaque Evidence.Covers : List Evidence → (b : Behavior) → b.guard.Case → Prop
 
 open Classical in
 /-- 仕様に加える振る舞い。変更要件を断面 `a` の仕様に当てた振る舞いのうち、`a` にないもの。 -/
@@ -289,29 +290,10 @@ theorem Task.Plan.childCost_of_refactoring (c : Developer) (automated : List Evi
 
 間違えたときに戻すのが高いもの、戻せないものは、人が払う費用より優先する。人が払う費用をどれだけ下げても、
 取り返しのつかなさが増える埋め合わせにはならない。取り返しのつかなさには、二つある。
-- 外の巻き込み：外から見える振る舞いの変化。本番に出ると、利用者の操作やデータが残るので、戻せない。
+- 外の巻き込み：外から見える振る舞いの変化。本番に出ると、利用者の操作やデータが残るので、戻せない（`Task.outerReach`）。
 - 中の巻き込み：その子の上に積まれる子。待つ子が多いほど、間違えたときにやり直す子が増える（戻すのが高い）。
 重みをつけて足すと、人が払う費用で取り返しのつかなさを埋め合わせられてしまうので、足さずに、外の巻き込み、中の巻き込み、
 人が払う費用の順に比べる（辞書式）。どれも割り方の費用と同じく、割る時点の断面から見込む。 -/
-
-open Classical in
-/-- 外から見える振る舞いの変化（見込み）。変更要件を断面 `a` の仕様に当てたときの振る舞いの変化（`Behavior.changes`）のうち、
-外から見えるもの（`Behavior.Change.Exposed`）。 -/
-noncomputable def Task.exposedChanges (t : Task) (a : Artifact) : List Behavior.Change :=
-  (Behavior.changes a.behaviors (t.changeRequest.applySpec a.spec).behaviors).filter fun x => decide x.Exposed
-
-/-- 外の巻き込み（見込み）。作業が加える・除く・変える、外から見える振る舞いの数。 -/
-noncomputable def Task.outerReach (t : Task) (a : Artifact) : Nat :=
-  (t.exposedChanges a).length
-
-/-- リファクタリングは、外から見える振る舞いを変えない。仕様を変えないため。 -/
-theorem Task.exposedChanges_of_refactoring {t : Task} (h : t.Refactoring) (a : Artifact) : t.exposedChanges a = [] := by
-  obtain ⟨j, hj⟩ := t.changeRequest_of_refactoring h
-  simp [Task.exposedChanges, hj, Artifact.ChangeRequest.applySpec_keep, Artifact.spec, Behavior.changes_self]
-
-/-- リファクタリングは、外を巻き込まない。 -/
-theorem Task.outerReach_of_refactoring {t : Task} (h : t.Refactoring) (a : Artifact) : t.outerReach a = 0 := by
-  simp [Task.outerReach, Task.exposedChanges_of_refactoring h a]
 
 open Classical in
 /-- 仕様に加える振る舞いが外から見えれば、外を巻き込む。加える振る舞いは、外から見える振る舞いの変化（加える・変える）の後の側になるため。 -/

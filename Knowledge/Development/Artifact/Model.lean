@@ -101,11 +101,6 @@ def Artifact.UseCasesBehave : Artifact → Prop :=
 def Artifact.UseCasesCoherent : Artifact → Prop :=
   Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases, u.Coherent
 
-/-- 振る舞いの名前が重ならない。断面の振る舞いの並びで、同じ名前の振る舞いが二つない（条件の段）。
-振る舞いの変化は名前で前後を対応づけるので、重なると、断面を変えたときの変化が定まらない（`Behavior.changes_names_nodup`）。 -/
-def Artifact.BehaviorsNamed : Artifact → Prop :=
-  Accepts fun a => Behavior.NamesDistinct a.behaviors
-
 /-- 断面の要求の語。 -/
 def Artifact.needWords (a : Artifact) : List Documentation.Word :=
   a.needs.flatMap Need.words
@@ -285,10 +280,11 @@ def Artifact.Spec.Item.question : Artifact.Spec.Item → Topic
   | .constraint _ => Constraint.Reader.Question.constraint
   | .rule _ => Rule.Reader.Question.rule
 
-/-- 仕様を読む人の目的。今の仕様を知るために、どの項目の問いにも答えが要る。期待される振る舞いについては因子と水準に、
+/-- 仕様を読む人の目的。今の仕様を知るために、どの項目の問いにも答えが要る。期待される振る舞いについては因子と水準とガードに、
 設計ルールについてはその出どころにも答えが要る。 -/
 def Artifact.Spec.Reader.purpose : Purpose where
   needs t := (∃ x : Artifact.Spec.Item, t = x.question) ∨ t = Behavior.Reader.Question.factors ∨
+    t = Behavior.Reader.Question.guard ∨
     t = Rule.Reader.Question.ruleBasis
 
 /-- 仕様のドキュメントの読者の役割 -/
@@ -335,7 +331,7 @@ theorem Artifact.Spec.Item.question_answered (x : Artifact.Spec.Item) :
   cases x <;> simp [Artifact.Spec.Item.kind, Artifact.Spec.Kind.genre, Artifact.Spec.Item.question,
     Actor.genre, Behavior.genre, Need.genre, Constraint.genre, Rule.genre,
     Actor.Move.actor, Need.Move.useCase, Requirement.Move.requirements,
-    Behavior.Move.factors, Behavior.Move.expected, Need.Move.flow,
+    Behavior.Move.factors, Behavior.Move.guard, Behavior.Move.expected, Need.Move.flow,
     Constraint.Move.constraint, Rule.Move.rule, Rule.Move.ruleBasis]
 
 /-- `x.StatedIn s` は「節 `s` が、仕様の項目 `x` を述べている」。 -/
