@@ -15,10 +15,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Proposition`・`Proposition.Formal`・`Proposition.words`・`Requirement`・`Requirement.Basis`・`Requirement.atoms`
+- `Model.lean`：`Proposition`・`Proposition.Formal`・`Proposition.words`・`Requirement.Body`・`Requirement.Body.atoms`・`Requirement.Basis`・`Requirement`・`Requirement.atoms`・`Requirement.Basis.Within`・`Requirement.Grounded`
 - `Genre.lean`：`Requirement.Reader.Question.done`・`Requirement.Move.requirements`
-- [成果物](../Artifact/artifact.md)の `Model.lean`：`Requirement.Basis.In`・`Artifact.Derived`
-- [正しさと適合](../Correctness/correctness.md)の `Model.lean`：`Proposition.Holds`・`Requirement.Holds`
+- [成果物](../Artifact/artifact.md)の `Spec.lean`：`Artifact.Spec.Derived`
+- [成果物](../Artifact/artifact.md)の `Correctness.lean`：`Proposition.Holds`・`Requirement.Holds`
 
 ## 要件の状態と置き場所
 
@@ -31,7 +31,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 | リジェクトされた | どこにも残らない | 提案されたが、取り込まれなかった |
 
 - Issue の提案された要件は、[PR](../PullRequest/pull-request.md) によって、取り込まれた要件に変わる。一部は、PR が引き受けなかったり、承認されなかったりして、リジェクトされる。
-- [リポジトリ](../Repository/repository.md)は、承認された PR の履歴なので、取り込まれた要件の集積である。ただし、今の要件を知るのに履歴をさかのぼる必要はない。取り込まれた要件は、断面のドキュメントで読める（`Artifact.SpecDocumented`、[成果物](../Artifact/artifact.md)）。
+- [リポジトリ](../Repository/repository.md)は、承認された PR の履歴なので、取り込まれた要件の集積である。ただし、今の要件を知るのに履歴をさかのぼる必要はない。取り込まれた要件は、断面のドキュメントで読める（`Artifact.SpecInGenres`、[成果物](../Artifact/artifact.md)）。
 - どの葉も形式的に検証できる Issue が、詰め終わった Issue（`Issue.Refined`）である。成り立つことは観測できないので、[検証](../Verification/verification.md)で確かめた振る舞いから論証で導く（`Requirement.ArguedFrom`）。
-- 要件は、[振る舞い](../Behavior/behavior.md)か[制約](../Constraint/constraint.md)から来て、その出どころを指す（`Artifact.Derived`）。
+- 要件は、[振る舞い](../Behavior/behavior.md)か[制約](../Constraint/constraint.md)から来て、その出どころを指す（`Artifact.Spec.Derived`）。
 - 振る舞いから来る要件は、その振る舞いの言葉で書く。
+
+## 要件の分け方
+
+- 要件を、機能要件と非機能要件に分けない。ふつう非機能要件と呼ばれるもののうち、ある振る舞いの質（応答の速さなど）は、その振る舞いから来る要件になる。どの振る舞いにもかかる選べない条件は制約になり、そこから来る要件は制約のドキュメントに書く。ソースの書き方の決まり（保守のしやすさなど）は設計ルールになる。

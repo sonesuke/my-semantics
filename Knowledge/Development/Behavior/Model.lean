@@ -1,26 +1,10 @@
+import Knowledge.Development.UseCase.Model
+
 /-! # 振る舞いのモデル
 
-因子と水準から状態と引数を作り、期待される振る舞い（`Behavior`）を定める。 -/
+ユースケースの状態（因子と水準）の上に、期待される振る舞い（`Behavior`）を定める。 -/
 
 namespace Knowledge.Development
-
-/-- 水準。因子がとる値（「ログイン済み」「未ログイン」など）。値の幅を一つの水準にしてよい（応答時間の「3 秒以内」「3 秒より長い」）。 -/
-opaque Level : Type
-
-/-- 因子。状態や引数を形づくる変数で、とりうる水準を持つ（ID 欄、入れる ID）。名前で区別する。 -/
-structure Factor where
-  name : String         -- 名前
-  levels : List Level   -- とりうる水準
-
-/-- 水準の並びが、因子の並びに合う。因子と水準が同じ数だけあり、どの水準も、同じ位置の因子がとりうる水準である。 -/
-def Factor.Fits : List Factor → List Level → Prop
-  | [], [] => True
-  | f :: fs, l :: ls => l ∈ f.levels ∧ Factor.Fits fs ls
-  | _, _ => False
-
-/-- 状態。どの因子が、どの水準をとっているか（ID 欄 = john、ログイン中の人 = なし）。引数も同じ形で表す（入れる ID = john）。 -/
-abbrev Factor.Case (fs : List Factor) : Type :=
-  {ls : List Level // Factor.Fits fs ls}
 
 /-- ガード。状態と引数の組で、操作ができるか（ログイン画面が出ていなければ「送る」はできない）。 -/
 abbrev Behavior.Guard (fs ps : List Factor) : Type :=
@@ -50,5 +34,9 @@ structure Behavior where
 
 /-- 外から見える。振る舞いが、成果物の外の利用者から観測できる（ログイン画面の「送る」）。どの振る舞いが外から見えるかは、人が判定する。 -/
 opaque Behavior.Exposed : Behavior → Prop
+
+/-- 振る舞いの並びが、同じ状態の上にある。どの振る舞いも、因子の並び `fs` の上の操作である。 -/
+def Behavior.SameState (bs : List Behavior) (fs : List Factor) : Prop :=
+  ∀ b ∈ bs, b.factors = fs
 
 end Knowledge.Development

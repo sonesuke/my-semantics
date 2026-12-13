@@ -7,6 +7,64 @@ import Knowledge.Development.Artifact.Model
 namespace Knowledge.Development
 
 open Knowledge.Discipline (Justification Admits)
+open Knowledge.Documentation (Document)
+
+/-! ## 置き場所と事実 -/
+
+opaque Fact.impl : NonemptyType
+
+/-- 事実。断面のどこかに置かれる、一つの知識。 -/
+abbrev Fact : Type := Fact.impl.type
+
+instance : Nonempty Fact := Fact.impl.property
+
+/-- `l.Has f` は「置き場所 `l` が、事実 `f` を持つ」。 -/
+opaque Place.Has : Place → Fact → Prop
+
+/-- 断面の置き場所は、成果物のドキュメント・ソース・それ以外のどれかである。 -/
+theorem Artifact.mem_places (a : Artifact) (l : Place) :
+    l ∈ a.places ↔
+      (∃ d ∈ a.documents, l = .document d) ∨ (∃ s ∈ a.sources, l = .source s) ∨
+        ∃ o ∈ a.others, l = .other o := by
+  simp only [Artifact.documents, Artifact.sources, Artifact.others, List.mem_filterMap]
+  constructor
+  · intro h
+    cases l with
+    | document d => exact .inl ⟨d, ⟨_, h, rfl⟩, rfl⟩
+    | source s => exact .inr (.inl ⟨s, ⟨_, h, rfl⟩, rfl⟩)
+    | other o => exact .inr (.inr ⟨o, ⟨_, h, rfl⟩, rfl⟩)
+  · rintro (⟨d, ⟨l', hl, he⟩, rfl⟩ | ⟨s, ⟨l', hl, he⟩, rfl⟩ | ⟨o, ⟨l', hl, he⟩, rfl⟩) <;>
+      cases l' <;> simp_all [Place.source?]
+
+/-! ## 抽象度
+
+要件・ルールのようなどうあるべきかと、ソースのようなどう作ったかは、抽象度が違う。抽象度の高いものは、低いものをいくつも包み込む
+（一つの要件を満たす実装は何通りもある）ので、抽象度の違うものが同じ事実になることはない。そこで、事実はどれか一つの抽象度に属するとし、
+抽象度を事実の関数で持つ。 -/
+
+/-- 事実の抽象度。大きいほど抽象的。 -/
+opaque Fact.level : Fact → Nat
+
+/-- 置き場所の抽象度。 -/
+opaque Place.level : Place → Nat
+
+/-- 抽象度が揃っている。断面のどの置き場所も、自分の抽象度の事実だけを持つ。
+ドキュメントがソースを言い直すと、ドキュメントにソースの抽象度の事実が入り、揃わなくなる。 -/
+def Artifact.Leveled (a : Artifact) : Prop :=
+  ∀ l ∈ a.places, ∀ f, l.Has f → f.level = l.level
+
+/-- 抽象度が揃った断面では、抽象度の違う二つの置き場所は、同じ事実を持たない。 -/
+theorem Artifact.Leveled.not_has_of_level_ne {a : Artifact} (h : a.Leveled) {l m : Place}
+    (hl : l ∈ a.places) (hm : m ∈ a.places) (hne : l.level ≠ m.level) (f : Fact) (hf : l.Has f) : ¬m.Has f :=
+  fun hg => hne ((h l hl f hf).symm.trans (h m hm f hg))
+
+/-- 抽象度が揃った断面で、ドキュメントの抽象度がソースより高ければ、二つは同じ事実を持たない。
+ずれが起きても写しのずれではなく、正しさ（`Artifact.Correct`）や適合（`Artifact.Conforms`）の問題になる。 -/
+theorem Artifact.Leveled.document_source {a : Artifact} (h : a.Leveled) {d : Document} {s : Source}
+    (hd : d ∈ a.documents) (hs : s ∈ a.sources) (hlt : (Place.source s).level < (Place.document d).level)
+    (f : Fact) (hf : (Place.document d).Has f) : ¬(Place.source s).Has f :=
+  h.not_has_of_level_ne ((a.mem_places _).mpr (.inl ⟨d, hd, rfl⟩))
+    ((a.mem_places _).mpr (.inr (.inl ⟨s, hs, rfl⟩))) (Nat.ne_of_gt hlt) f hf
 
 /-! ## SSoT
 

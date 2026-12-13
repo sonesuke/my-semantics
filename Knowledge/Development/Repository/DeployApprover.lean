@@ -22,7 +22,7 @@ open Knowledge.Documentation
 そういうデプロイがなければ、何も出ていない。 -/
 def Repository.Deployment.liveBehaviors (pre : List Repository.Deployment) (k : Nat) : List Behavior :=
   match pre.reverse.find? (fun d => decide (k ≤ d.scope)) with
-  | some d => d.artifact.behaviors
+  | some d => d.artifact.spec.behaviors
   | none => []
 
 /-- 輪 `k` に今出ている振る舞いの並びにあることは、輪 `k` に今出ていることである。 -/
@@ -36,32 +36,32 @@ open Classical in
 `d` の範囲に今出ていない、外から見える振る舞い。 -/
 noncomputable def Repository.Deployment.added (pre : List Repository.Deployment) (d : Repository.Deployment) :
     List Behavior :=
-  d.artifact.behaviors.filter fun b => decide (b.Exposed ∧ ¬Repository.Deployment.LiveAt pre d.scope b)
+  d.artifact.spec.behaviors.filter fun b => decide (b.Exposed ∧ ¬Repository.Deployment.LiveAt pre d.scope b)
 
 open Classical in
 /-- その範囲で出なくなる、外から見える振る舞い。デプロイの並び `pre` のあとにデプロイ `d` を出すとき、`d` の範囲に今出ていて、
 `d` の断面にない、外から見える振る舞い。 -/
 noncomputable def Repository.Deployment.removed (pre : List Repository.Deployment) (d : Repository.Deployment) :
     List Behavior :=
-  (Repository.Deployment.liveBehaviors pre d.scope).filter fun b => decide (b.Exposed ∧ b ∉ d.artifact.behaviors)
+  (Repository.Deployment.liveBehaviors pre d.scope).filter fun b => decide (b.Exposed ∧ b ∉ d.artifact.spec.behaviors)
 
 /-- その範囲で加わる振る舞いは、断面にあり、外から見え、その範囲に今出ていない振る舞いである。 -/
 theorem Repository.Deployment.mem_added_iff (pre : List Repository.Deployment) (d : Repository.Deployment) (b : Behavior) :
     b ∈ Repository.Deployment.added pre d ↔
-      b ∈ d.artifact.behaviors ∧ b.Exposed ∧ ¬Repository.Deployment.LiveAt pre d.scope b := by
+      b ∈ d.artifact.spec.behaviors ∧ b.Exposed ∧ ¬Repository.Deployment.LiveAt pre d.scope b := by
   simp [Repository.Deployment.added]
 
 /-- その範囲で出なくなる振る舞いは、その範囲に今出ていて、外から見え、断面にない振る舞いである。 -/
 theorem Repository.Deployment.mem_removed_iff (pre : List Repository.Deployment) (d : Repository.Deployment)
     (b : Behavior) :
     b ∈ Repository.Deployment.removed pre d ↔
-      Repository.Deployment.LiveAt pre d.scope b ∧ b.Exposed ∧ b ∉ d.artifact.behaviors := by
+      Repository.Deployment.LiveAt pre d.scope b ∧ b.Exposed ∧ b ∉ d.artifact.spec.behaviors := by
   simp [Repository.Deployment.removed, Repository.Deployment.mem_liveBehaviors_iff]
 
 /-- 範囲を絞って出す決まりが問う振る舞いは、どれも、その範囲で加わるか、出なくなる振る舞いにある。
 決まりが問うのは、外から見え、その範囲に今出ているものと出す断面とで有無が違う振る舞いで、承認者が読む部分と同じ読みである。 -/
 theorem Repository.Deployment.mem_added_or_removed {pre : List Repository.Deployment} {d : Repository.Deployment}
-    {b : Behavior} (hb : b.Exposed) (hc : Repository.Deployment.LiveAt pre d.scope b ↔ b ∉ d.artifact.behaviors) :
+    {b : Behavior} (hb : b.Exposed) (hc : Repository.Deployment.LiveAt pre d.scope b ↔ b ∉ d.artifact.spec.behaviors) :
     b ∈ Repository.Deployment.added pre d ∨ b ∈ Repository.Deployment.removed pre d := by
   rw [Repository.Deployment.mem_added_iff, Repository.Deployment.mem_removed_iff]
   by_cases hl : Repository.Deployment.LiveAt pre d.scope b

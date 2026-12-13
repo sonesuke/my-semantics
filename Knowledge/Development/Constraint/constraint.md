@@ -21,4 +21,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 - `Genre.lean`：`Constraint.Reader.Question.constraint`・`Constraint.Reader.Question.origin`・`Constraint.Move.constraint`・`Constraint.Move.origin`・`Constraint.genre`
 - [要件](../Requirement/requirement.md)の `Model.lean`：`Requirement.Basis`
 - [要件](../Requirement/requirement.md)の `Genre.lean`：`Requirement.Move.requirements`
-- [成果物](../Artifact/artifact.md)の `Model.lean`：`Requirement.Basis.In`・`Artifact.Derived`・`Artifact.ConstraintsRuled`・`Constraint.FulfilledIn`
+- [ルール](../Rule/rule.md)の `Model.lean`：`Constraint.RuledBy`
+- [成果物](../Artifact/artifact.md)の `Spec.lean`：`Artifact.Spec.Derived`・`Artifact.Spec.ConstraintsRuled`
+- [成果物](../Artifact/artifact.md)の `Model.lean`：`Constraint.FulfilledIn`

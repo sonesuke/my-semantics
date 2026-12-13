@@ -12,10 +12,10 @@ open Knowledge.Documentation
 /-- ソースや運用は、何に従うのか（ルール） -/
 def Rule.Reader.Question.rule : Topic := ⟨"ソースや運用は、何に従うのか"⟩
 
-/-- そのルールは、どの要件から決まったのか（ルールの出どころ `Artifact.ruleBasis`） -/
+/-- そのルールは、どの要件から決まったのか（ルールの出どころ `Rule.basis`） -/
 def Rule.Reader.Question.ruleBasis : Topic := ⟨"そのルールは、どの要件から決まったのか"⟩
 
-/-- なぜ、そのルールにしたのか（ルールの判断 `Artifact.ruleJudgment`）。今そのルールである理由で、決めた経緯ではない。 -/
+/-- なぜ、そのルールにしたのか（ルールの判断 `Rule.judgment`）。今そのルールである理由で、決めた経緯ではない。 -/
 def Rule.Reader.Question.judgment : Topic := ⟨"なぜ、そのルールにしたのか"⟩
 
 /-- ルール。ソースや運用が何に従うのかを、設計ルールか運用ルールかを添えて、具体的に示す。 -/
@@ -24,14 +24,14 @@ def Rule.Move.rule : Move where
   answers t := t = Rule.Reader.Question.rule
   style s := s.diction.Concrete
 
-/-- 出どころ。ルールを決めた要件を、箇条書きで示す（`Artifact.RulesGrounded`）。判断だけで立つルールには出どころがないので、省いてよい。 -/
+/-- 出どころ。ルールを決めた要件を、箇条書きで示す（`Artifact.Spec.RulesGrounded`）。判断だけで立つルールには出どころがないので、省いてよい。 -/
 def Rule.Move.ruleBasis : Move where
   name := "出どころ"
   answers t := t = Rule.Reader.Question.ruleBasis
   style s := s.format.Bulleted
   optional := true
 
-/-- 判断。なぜ、そのルールにしたのかを示す（`Artifact.RulesJudged`）。出どころがあれば、その要件からそのルールにした理由を、なければ、判断そのものを理由として書く。 -/
+/-- 判断。なぜ、そのルールにしたのかを示す（`Rule.judgment`）。出どころがあれば、その要件からそのルールにした理由を、なければ、判断そのものを理由として書く。 -/
 def Rule.Move.judgment : Move where
   name := "判断"
   answers t := t = Rule.Reader.Question.judgment

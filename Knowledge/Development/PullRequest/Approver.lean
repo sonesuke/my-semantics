@@ -140,7 +140,7 @@ noncomputable def PullRequest.approver (c : Developer) (p : PullRequest) : Role 
 /-- 承認者として読む。役割が承認者で、読む前の頭の中のモデルが、作った時点の成果物のルールを覚えた開発者のモデルである。
 承認者も開発者の一人で、リポジトリのルールを知った上で PR の文書を読む。 -/
 noncomputable def PullRequest.ReadsAsApprover (R : Reader) (c : Developer) (p : PullRequest) : Prop :=
-  R.role = PullRequest.approver c p ∧ R.initial = c.learned p.base.rules
+  R.role = PullRequest.approver c p ∧ R.initial = c.learned p.base.spec.rules
 
 /-- 承認の費用。承認者が PR の文書を読む費用。逸脱の理由を読む費用は、文書の中の逸脱の理由の節を読む費用として表れる。 -/
 noncomputable def PullRequest.approvalCost (R : Reader) (d : Document) : Nat :=

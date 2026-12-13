@@ -1,4 +1,4 @@
-import Knowledge.Development.Correctness.Model
+import Knowledge.Development.Artifact.Correctness
 import Knowledge.Development.PullRequest.Model
 
 /-! # ブランチのモデル
@@ -55,7 +55,7 @@ def Branch.Incoming.Answers : Branch.Incoming → Prop
 /-- 成果物 `a` が、入れた中身を外していない。いつもの PR なら、その要件が `a` に取り込まれたまま。
 親の PR なら、その親 Issue の要件が `a` で成り立つ。 -/
 def Branch.Incoming.Kept (a : Artifact) : Branch.Incoming → Prop
-  | .change p => ∀ r ∈ p.1.result.requirements, r ∈ a.requirements
+  | .change p => ∀ r ∈ p.1.result.spec.requirements, r ∈ a.spec.requirements
   | .parent p _ => ∀ q ∈ p.1.issue.requirements, q.Holds a
 
 /-- ブランチの出来事。履歴は、これを古い順に並べたもの。 -/
@@ -159,7 +159,7 @@ def Branch.resolutions (b : Branch) : List Artifact :=
 /-- 解消が健全。どのアップデートの結果も、それより先にマージしたいつもの PR の要件を外さず、正しい。 -/
 def Branch.ResolutionsSound (b : Branch) : Prop :=
   ∀ hs src n r es, b.history = hs ++ .update src n r :: es →
-    (∀ p ∈ hs.filterMap Branch.Event.change?, ∀ q ∈ p.1.result.requirements, q ∈ r.requirements) ∧ r.Correct
+    (∀ p ∈ hs.filterMap Branch.Event.change?, ∀ q ∈ p.1.result.spec.requirements, q ∈ r.spec.requirements) ∧ r.Correct
 
 /-- アップデートのないブランチには、解消がない。解消が健全かは、問うまでもない。 -/
 theorem Branch.resolutionsSound_of_no_update {b : Branch} (h : ∀ src n r, .update src n r ∉ b.history) :

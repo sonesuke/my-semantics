@@ -5,7 +5,6 @@ description: 使い方を表す。振る舞いを名前で指して順に当て�
 tags: [development, use-case, behavior]
 sources:
   - resource: ./Model.lean
-  - resource: ./Enrich.lean
   - resource: ./Genre.lean
   - resource: ../Actor/Model.lean
   - resource: ../Artifact/Model.lean
@@ -19,8 +18,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`UseCase.Step`・`UseCase`・`UseCase.words`
-- `Enrich.lean`：`Factor.Case.Agrees`・`Factor.Enriches`・`Behavior.On`・`Behavior.On.guard`・`Behavior.On.expected`・`Behavior.Step`・`Behavior.Leads`・`UseCase.Step.ConcretizedBy`・`UseCase.Step.RunBy`・`UseCase.Run`・`UseCase.Coherent`
+- `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`UseCase.Step`・`UseCase`・`UseCase.words`・`UseCase.actors`
 - `Genre.lean`：`UseCase.Reader.Question.scenario`・`UseCase.Move.scenario`・`UseCase.genre`
+- [振る舞い](../Behavior/behavior.md)の `Enrich.lean`：`Factor.Enriches`・`UseCase.Coherent`
 - [観測](../Observation/observation.md)の `Model.lean`：`Behavior.Step.observe`・`UseCase.RealizedBy`
-- [成果物](../Artifact/artifact.md)の `Model.lean`：`Artifact.StateOn`・`Artifact.OneState`・`Artifact.UseCasesEnriched`・`Artifact.UseCasesBehave`・`Artifact.BehaviorsUsed`・`Artifact.UseCasesCoherent`
+- [成果物](../Artifact/artifact.md)の `Spec.lean`：`Artifact.Spec.StateOn`・`Artifact.Spec.OneState`・`Artifact.Spec.UseCasesEnriched`・`Artifact.Spec.UseCasesBehave`・`Artifact.Spec.BehaviorsUsed`・`Artifact.Spec.UseCasesCoherent`

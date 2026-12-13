@@ -1,5 +1,5 @@
-import Knowledge.Development.Correctness.Model
-import Knowledge.Development.SingleSource.Model
+import Knowledge.Development.Artifact.Correctness
+import Knowledge.Development.Artifact.SingleSource
 import Knowledge.Development.Task.WorkArea
 import Knowledge.Development.Task.ChangeRequest
 import Knowledge.Development.Issue.Model
@@ -154,7 +154,7 @@ def PullRequest.Resolves (p : PullRequest) : Prop :=
 
 /-- 解決するなら、変更後の要件は、作った時点の要件に Issue の変更要件の変え方を当てたもの。 -/
 theorem PullRequest.Resolves.requirements_eq {p : PullRequest} (h : p.Resolves) :
-    p.result.requirements = p.issue.changeRequest.requirements p.base.requirements :=
+    p.result.spec.requirements = p.issue.changeRequest.requirements p.base.spec.requirements :=
   congrArg Artifact.Spec.requirements h.1
 
 /-- 変えない（リファクタリングの縛り）。変更後の成果物の仕様が、作った時点の成果物と同じ。条件の段に置き、
@@ -185,9 +185,9 @@ theorem PullRequest.Delivers.proposed_holds {p : PullRequest} (h : p.Delivers)
 /-- 解決するなら、Issue が提案する要件は、変更後の成果物で成り立つ。 -/
 theorem PullRequest.Resolves.requirements_hold {p : PullRequest} (h : p.Resolves)
     {r : Requirement} (hr : r ∈ p.issue.requirements) : r.Holds p.result := by
-  have hm : r ∈ p.result.requirements := by
+  have hm : r ∈ p.result.spec.requirements := by
     rw [h.requirements_eq]
-    exact p.issue.changeRequest.proposed_mem p.base.requirements r hr
+    exact p.issue.changeRequest.proposed_mem p.base.spec.requirements r hr
   exact h.2.1.1 r hm
 
 /-! ## 設計ルールの変更
@@ -196,9 +196,9 @@ theorem PullRequest.Resolves.requirements_hold {p : PullRequest} (h : p.Resolves
 要請がなければ、要件は今ある設計ルールを満たす形で実現する。要請は、Issue の変更要件が設計ルールを変えることで表す
 （`Artifact.ChangeRequest.ChangesRules`。leaf の Issue の「変更要件」の節が、どの設計ルールに従い、どれを変えるかを示す）。 -/
 
-/-- ルールを変えた。変更後の成果物の、ルールか、その出どころか、判断が、作った時点と違う。 -/
+/-- ルールを変えた。変更後の成果物のルール（中身・出どころ・判断）が、作った時点と違う。 -/
 def PullRequest.ChangesRules (p : PullRequest) : Prop :=
-  p.result.rules ≠ p.base.rules ∨ p.result.ruleBasis ≠ p.base.ruleBasis ∨ p.result.ruleJudgment ≠ p.base.ruleJudgment
+  p.result.spec.rules ≠ p.base.spec.rules
 
 /-- 設計ルールの変更は、要請による（条件の段）。PR が設計ルールを変えるなら、応える Issue の変更要件が、作った時点の仕様で、
 設計ルールを変える。範囲を変えても（`PullRequest.Rescoped`）、理由があっても、要請のない変更は受け入れない。
@@ -208,24 +208,20 @@ def PullRequest.RulesRequested : PullRequest → Prop :=
 
 /-- 解決する PR は、設計ルールの変更が要請による。変更後の仕様が、Issue の変更要件を当てたものになるため。 -/
 theorem PullRequest.Resolves.rulesRequested {p : PullRequest} (h : p.Resolves) : p.RulesRequested := by
-  have hr : p.result.rules = p.issue.changeRequest.rules p.base.rules := congrArg Artifact.Spec.rules h.1
-  have hb : p.result.ruleBasis = p.issue.changeRequest.ruleBasis p.base.ruleBasis :=
-    congrArg Artifact.Spec.ruleBasis h.1
-  have hj : p.result.ruleJudgment = p.issue.changeRequest.ruleJudgment p.base.ruleJudgment :=
-    congrArg Artifact.Spec.ruleJudgment h.1
+  have hr : p.result.spec.rules = p.issue.changeRequest.rules p.base.spec.rules := congrArg Artifact.Spec.rules h.1
   intro hc
-  simpa [PullRequest.ChangesRules, Artifact.ChangeRequest.ChangesRules, Artifact.spec, hr, hb, hj] using hc
+  simpa [PullRequest.ChangesRules, Artifact.ChangeRequest.ChangesRules, hr] using hc
 
 /-- 要請がなければ、解決する PR は設計ルールを変えず、変更後のどのソースも、作った時点の設計ルールに適合する。
 要件は、今ある設計ルールを満たす形で実現される。 -/
 theorem PullRequest.Resolves.conforms_base_rules {p : PullRequest} (h : p.Resolves)
     (hn : ¬p.issue.changeRequest.ChangesRules p.base.spec) :
-    p.result.rules = p.base.rules ∧ ∀ r ∈ p.base.rules, r.kind = .design → ∀ s ∈ p.result.sources,
+    p.result.spec.rules = p.base.spec.rules ∧ ∀ r ∈ p.base.spec.rules, r.kind = .design → ∀ s ∈ p.result.sources,
       Knowledge.Discipline.Admits (r.ConformedBy s) (s.exemption r = some ·) := by
-  have hr : p.result.rules = p.issue.changeRequest.rules p.base.rules := congrArg Artifact.Spec.rules h.1
-  have he : p.result.rules = p.base.rules := by
+  have hr : p.result.spec.rules = p.issue.changeRequest.rules p.base.spec.rules := congrArg Artifact.Spec.rules h.1
+  have he : p.result.spec.rules = p.base.spec.rules := by
     rw [hr]
-    exact Classical.byContradiction fun hne => hn (.inl hne)
+    exact Classical.byContradiction fun hne => hn hne
   refine ⟨he, fun r hrm hk s hs => h.2.2 r (he ▸ hrm) hk s hs⟩
 
 /-! ## 範囲と、Issue の要件一つずつ

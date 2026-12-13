@@ -1,5 +1,5 @@
 import Knowledge.Development.Observation.Model
-import Knowledge.Development.Correctness.Model
+import Knowledge.Development.Artifact.Correctness
 import Knowledge.Development.Task.ChangeRequest
 
 /-! # 検証のモデル -/
@@ -72,7 +72,7 @@ theorem Behavior.mem_cases (b : Behavior) (x : b.guard.Case) : x ∈ b.cases := 
 
 /-- 振る舞いから論証できる。成果物 `a` の振る舞いがどれも実装全体で実現されていれば、要件 `r` が成り立つ。 -/
 def Requirement.ArguedFrom (r : Requirement) (a : Artifact) : Prop :=
-  (∀ b ∈ a.behaviors, b.RealizedBy a.code) → r.Holds a
+  (∀ b ∈ a.spec.behaviors, b.RealizedBy a.code) → r.Holds a
 
 /-- 論証したか。論証したか、示さない理由を持つ（逸脱の段）。 -/
 structure Argued (P : Prop) where
@@ -112,7 +112,7 @@ def UseCase.Matches (u : UseCase) (a : Artifact) : Prop :=
 
 /-- 加えた外から見える振る舞い。変更後の振る舞い `b` が、変更前になく、外から見える。 -/
 def Artifact.Diff.ExposedAdded (d : Artifact.Diff) (b : Behavior) : Prop :=
-  b ∉ d.before.behaviors ∧ b.Exposed
+  b ∉ d.before.spec.behaviors ∧ b.Exposed
 
 open Classical in
 /-- 振る舞いの確かめたで使ってよい自動の証拠。加えた外から見える振る舞いでは使わず（空）、それ以外では自動の証拠 `automated` をすべて使う。
@@ -150,22 +150,22 @@ theorem Verification.mem_trusted {d : Artifact.Diff} {automated : List Evidence}
 ただし、加えた外から見える振る舞いの組み合わせは、自動の証拠を使わず、実動作の証拠だけで確かめたか、確かめない理由を持つ
 （`Verification.trusted`）。 -/
 structure Verification (d : Artifact.Diff) (automated : List Evidence) where
-  requirements : ∀ r ∈ d.after.requirements, Argued (r.ArguedFrom d.after)                -- 変更後の要件ごと（振る舞いからの論証）
-  behaviors : ∀ b ∈ d.after.behaviors, ∀ x ∈ b.cases,                                     -- 変更後の振る舞いの組み合わせ（ガードを満たす状態と引数の組）ごと
+  requirements : ∀ r ∈ d.after.spec.requirements, Argued (r.ArguedFrom d.after)                -- 変更後の要件ごと（振る舞いからの論証）
+  behaviors : ∀ b ∈ d.after.spec.behaviors, ∀ x ∈ b.cases,                                     -- 変更後の振る舞いの組み合わせ（ガードを満たす状態と引数の組）ごと
     Coverage (Verification.trusted d automated b) (b.Matches d.after.code x)               -- 使ってよい自動の証拠は振る舞いごとに決まる
-  useCases : ∀ u ∈ d.after.useCases, Coverage.Checked automated (u.Matches d.after)  -- 変更後のユースケースごと（理由の欄がない）
+  useCases : ∀ u ∈ d.after.spec.useCases, Coverage.Checked automated (u.Matches d.after)  -- 変更後のユースケースごと（理由の欄がない）
 
 /-- 確かめない組み合わせの理由。変更後の振る舞いごとに、確かめなかった組み合わせの理由を並べる（`Coverage.justifications` と同じ並べ方）。
 使ってよい自動の証拠（`Verification.trusted`）は型にだけ現れ、理由を並べるのには要らないので、ここで書き下す。 -/
 noncomputable def Verification.behaviorJustifications {d : Artifact.Diff} {automated : List Evidence} (v : Verification d automated) :
     List Justification :=
-  d.after.behaviors.attach.flatMap fun ⟨b, hb⟩ =>
+  d.after.spec.behaviors.attach.flatMap fun ⟨b, hb⟩ =>
     b.cases.attach.filterMap fun ⟨x, h⟩ => (v.behaviors b hb x h).justification
 
 /-- 確かめない部分の理由。変更後の要件（示さない理由）・振る舞いの組み合わせのそれぞれの理由を、この順に並べる。 -/
 noncomputable def Verification.uncovered {d : Artifact.Diff} {automated : List Evidence} (v : Verification d automated) :
     List Justification :=
-  Argued.justifications d.after.requirements v.requirements ++ v.behaviorJustifications
+  Argued.justifications d.after.spec.requirements v.requirements ++ v.behaviorJustifications
 
 /-- 確かめない理由がなければ、確かめた。自動で確かめられた証拠が観測されていれば、命題が成り立つ。 -/
 theorem Coverage.holds_of_justification_none {automated : List Evidence} {P : Prop} (c : Coverage automated P)
@@ -186,7 +186,7 @@ theorem Coverage.justification_none_of_justifications_nil {automated : List Evid
 組み合わせの一覧（`Behavior.cases`）に、ガードを満たすどの状態と引数の組もあるため。 -/
 theorem Verification.behaviors_realized {d : Artifact.Diff} {automated : List Evidence}
     (v : Verification d automated) (hs : ∀ e ∈ automated, e.Observed) (h : v.behaviorJustifications = []) :
-    ∀ b ∈ d.after.behaviors, b.RealizedBy d.after.code := by
+    ∀ b ∈ d.after.spec.behaviors, b.RealizedBy d.after.code := by
   intro b hb c
   simp only [Verification.behaviorJustifications, List.flatMap_eq_nil_iff] at h
   exact (v.behaviors b hb c (Behavior.mem_cases _ c)).holds_of_justification_none
@@ -197,8 +197,8 @@ theorem Verification.behaviors_realized {d : Artifact.Diff} {automated : List Ev
 要件は、確かめた振る舞いからの論証で成り立つ。 -/
 theorem Verification.requirements_hold {d : Artifact.Diff} {automated : List Evidence}
     (v : Verification d automated) (hs : ∀ e ∈ automated, e.Observed) (hb : v.behaviorJustifications = [])
-    (hq : Argued.justifications d.after.requirements v.requirements = []) :
-    ∀ r ∈ d.after.requirements, r.Holds d.after :=
+    (hq : Argued.justifications d.after.spec.requirements v.requirements = []) :
+    ∀ r ∈ d.after.spec.requirements, r.Holds d.after :=
   fun r hr => (v.requirements r hr).holds_of_justification_none
     (Argued.justification_none_of_justifications_nil hq hr) (v.behaviors_realized hs hb)
 
@@ -215,7 +215,7 @@ theorem Verification.realizes_of_uncovered_nil {d : Artifact.Diff} {automated : 
 ユースケースは、理由で済ませずに、畳み込みの照合で確かめるため。 -/
 theorem Verification.useCases_realized {d : Artifact.Diff} {automated : List Evidence}
     (v : Verification d automated) (hs : ∀ e ∈ automated, e.Observed) :
-    ∀ u ∈ d.after.useCases, u.RealizedIn d.after := by
+    ∀ u ∈ d.after.spec.useCases, u.RealizedIn d.after := by
   intro u hu
   obtain ⟨es, o, s⟩ := v.useCases u hu
   exact s fun e he => (List.mem_append.mp he).elim (hs e) (o e)
@@ -224,7 +224,7 @@ theorem Verification.useCases_realized {d : Artifact.Diff} {automated : List Evi
 加えた外から見える振る舞いは、自動の証拠に頼らず、実動作の証拠だけで確かめるため。 -/
 theorem Verification.exposedAdded_realized {d : Artifact.Diff} {automated : List Evidence}
     (v : Verification d automated) (h : v.behaviorJustifications = []) :
-    ∀ b ∈ d.after.behaviors, d.ExposedAdded b → b.RealizedBy d.after.code := by
+    ∀ b ∈ d.after.spec.behaviors, d.ExposedAdded b → b.RealizedBy d.after.code := by
   intro b hb he c
   simp only [Verification.behaviorJustifications, List.flatMap_eq_nil_iff] at h
   exact (v.behaviors b hb c (Behavior.mem_cases _ c)).holds_of_justification_none

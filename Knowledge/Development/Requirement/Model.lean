@@ -19,21 +19,38 @@ opaque Proposition.Formal : Proposition → Prop
 /-- 命題を書いている語。要件が、どのコンテキストの言葉（使う人から見た言葉か、実装の言葉か）で書かれているかを見るのに使う。 -/
 opaque Proposition.words : Proposition → List Documentation.Word
 
-/-- 要件。葉の命題か、下の要件にいくつかに分けたもの。分けた要件は、下の要件がすべて成り立つときに成り立つ。
-上の要件（「使いやすくする」など）は、下に分けていくと、どこかで葉の命題に行き着く。
-要件が満たされたかは、振る舞いに置き換えずに、要件の言葉で書く。 -/
-inductive Requirement where
-  | atom (p : Proposition)          -- 葉の命題（要件一つ）
-  | all (parts : List Requirement)  -- 下の要件に分けたもの（すべてのかつ）
+/-- 要件の中身。葉の命題か、下にいくつかに分けたもの。分けたものは、下がすべて成り立つときに成り立つ。
+上の要件（「使いやすくする」など）は、下に分けていくと、どこかで葉の命題に行き着く。 -/
+inductive Requirement.Body where
+  | atom (p : Proposition)               -- 葉の命題（要件一つ）
+  | all (parts : List Requirement.Body)  -- 下に分けたもの（すべてのかつ）
+
+/-- 葉の命題の並び。 -/
+def Requirement.Body.atoms : Requirement.Body → List Proposition
+  | .atom p => [p]
+  | .all parts => (parts.attach.map fun ⟨r, _⟩ => r.atoms).flatten
 
 /-- 要件の出どころ。要件は、振る舞いか制約から来る。振る舞いから来る要件は、その振る舞いの言葉で書く。 -/
 inductive Requirement.Basis where
   | behavior (b : Behavior)      -- 振る舞い
   | constraint (c : Constraint)  -- 制約
 
+/-- 要件。取り込みの単位で、中身と、出どころ（振る舞いか制約）を持つ。 -/
+structure Requirement where
+  body : Requirement.Body            -- 中身
+  basis : List Requirement.Basis     -- 出どころ
+
 /-- 葉の要件（要件一つ）の並び。 -/
-def Requirement.atoms : Requirement → List Proposition
-  | .atom p => [p]
-  | .all parts => (parts.attach.map fun ⟨r, _⟩ => r.atoms).flatten
+def Requirement.atoms (r : Requirement) : List Proposition :=
+  r.body.atoms
+
+/-- 出どころが、振る舞いの並び `bs` か制約の並び `cs` にある。 -/
+def Requirement.Basis.Within (bs : List Behavior) (cs : List Constraint) : Requirement.Basis → Prop
+  | .behavior b => b ∈ bs
+  | .constraint c => c ∈ cs
+
+/-- 要件の出どころがある。出どころのどれかが、振る舞いの並び `bs` か制約の並び `cs` にある。 -/
+def Requirement.Grounded (r : Requirement) (bs : List Behavior) (cs : List Constraint) : Prop :=
+  ∃ b ∈ r.basis, b.Within bs cs
 
 end Knowledge.Development

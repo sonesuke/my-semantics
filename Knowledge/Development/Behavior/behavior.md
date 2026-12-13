@@ -6,6 +6,8 @@ tags: [development, behavior, verification]
 sources:
   - resource: ./Model.lean
   - resource: ./Genre.lean
+  - resource: ./Enrich.lean
+  - resource: ../UseCase/Model.lean
   - resource: ../Observation/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 ---
@@ -16,15 +18,15 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`Behavior.Guard`・`Behavior.Guard.Case`・`Behavior.Expected`・`Behavior`・`Behavior.Exposed`
+- `Model.lean`：`Behavior.Guard`・`Behavior.Guard.Case`・`Behavior.Expected`・`Behavior`・`Behavior.Exposed`・`Behavior.SameState`
 - `Genre.lean`：`Behavior.Reader.Question.factors`・`Behavior.Reader.Question.guard`・`Behavior.Reader.Question.expected`・`Behavior.Move.factors`・`Behavior.Move.guard`・`Behavior.Move.expected`・`Behavior.genre`
+- `Enrich.lean`：`Factor.Case.Agrees`・`Factor.Enriches`・`Behavior.On`・`Behavior.On.guard`・`Behavior.On.expected`・`Behavior.Step`・`Behavior.Leads`・`UseCase.Step.ConcretizedBy`・`UseCase.Step.RunBy`・`UseCase.Run`・`UseCase.Coherent`・`UseCase.Behaves`・`Behavior.UsedBy`
+- [ユースケース](../UseCase/use-case.md)の `Model.lean`：`Level`・`Factor`・`Factor.Case`・`UseCase`
 - [要件](../Requirement/requirement.md)の `Genre.lean`：`Requirement.Move.requirements`
 - [成果物](../Artifact/artifact.md)の `Diff.lean`：`Behavior.Change`・`Behavior.changes`
 - [Task](../Task/task.md)の `Model.lean`：`Task.outerReach`
 - [観測](../Observation/observation.md)の `Model.lean`：`Implementation.observe`・`Behavior.RealizedBy`
 - [検証](../Verification/verification.md)の `Model.lean`：`Factor.cases`・`Behavior.cases`・`Behavior.Matches`
-- [ユースケース](../UseCase/use-case.md)の `Model.lean`：`UseCase`
-- [ユースケース](../UseCase/use-case.md)の `Enrich.lean`：`Factor.Enriches`・`Behavior.On`・`Behavior.Leads`・`UseCase.Coherent`
 
 ## まだ決めていないこと
 

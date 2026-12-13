@@ -15,9 +15,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Rule.Operation`・`Rule`・`Rule.Kind`・`Rule.kind`・`Rule.ConformedBy`・`Source.exemption`
+- `Model.lean`：`Rule.Operation`・`Rule.Body`・`Rule`・`Rule.Kind`・`Rule.kind`・`Rule.ConformedBy`・`Source.exemption`・`Rule.Grounded`・`Constraint.RuledBy`
 - `Genre.lean`：`Rule.Reader.Question.rule`・`Rule.Reader.Question.ruleBasis`・`Rule.Reader.Question.judgment`・`Rule.Move.rule`・`Rule.Move.ruleBasis`・`Rule.Move.judgment`・`Rule.genre`
-- [成果物](../Artifact/artifact.md)の `Model.lean`：`Artifact.RulesGrounded`・`Artifact.RulesJudged`・`Rule.ExpressedIn`・`Artifact.OperationsExpressed`・`Artifact.ConstraintsRuled`
-- [正しさと適合](../Correctness/correctness.md)の `Model.lean`：`Artifact.Conforms`
+- [成果物](../Artifact/artifact.md)の `Spec.lean`：`Artifact.Spec.RulesGrounded`・`Artifact.Spec.ConstraintsRuled`
+- [成果物](../Artifact/artifact.md)の `Model.lean`：`Rule.ExpressedIn`・`Artifact.OperationsExpressed`
+- [成果物](../Artifact/artifact.md)の `Correctness.lean`：`Artifact.Conforms`
 - [適合の検査](../Conformance/conformance.md)の `Model.lean`：`Artifact.designRules`・`ConformanceCheck`
 - [開発者](../Developer/developer.md)の `Model.lean`：`Developer`

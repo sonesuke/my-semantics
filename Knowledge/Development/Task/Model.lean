@@ -62,13 +62,13 @@ def Task.Precedes (a b : Task) : Prop :=
 
 /-- 前提とする要件が、まだ成果物に取り込まれていない。 -/
 def Task.BlockedAt (t : Task) (a : Artifact) : Prop :=
-  ∃ r ∈ t.prerequisites, r ∉ a.requirements
+  ∃ r ∈ t.prerequisites, r ∉ a.spec.requirements
 
 /-- Task が済んだ。変更の Task は、提案する要件がすべて取り込まれた時点で済む。
 リファクタリングには提案する要件がないので、成果物の要件だけを見ても済んだかどうかは分からない。
 呼び出す側が、対応する作業を取り込んだ記録を渡す。 -/
 def Task.DoneAt (t : Task) (a : Artifact) (refactoringMerged : Prop) : Prop :=
-  (∀ r ∈ t.requirements, r ∈ a.requirements) ∧ (t.Refactoring → refactoringMerged)
+  (∀ r ∈ t.requirements, r ∈ a.spec.requirements) ∧ (t.Refactoring → refactoringMerged)
 
 /-- 提案する要件が空でも、対応する作業が取り込まれるまでリファクタリングは済んでいない。 -/
 theorem Task.doneAt_iff_of_refactoring {t : Task} {a : Artifact} {merged : Prop}
@@ -145,7 +145,7 @@ def Task.Plan.BlockedAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task
 
 /-- 前提とする要件を提案する Task の要件が、どれもまだ取り込まれていなければ、Blocked。 -/
 theorem Task.Plan.blockedAt_of_precedes {i j : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop}
-    (h : i.task.Precedes j.task) (hn : ∀ r ∈ i.requirements, r ∉ a.requirements) : j.BlockedAt a merged := by
+    (h : i.task.Precedes j.task) (hn : ∀ r ∈ i.requirements, r ∉ a.spec.requirements) : j.BlockedAt a merged := by
   obtain ⟨r, hrj, hri⟩ := h
   exact .inl ⟨r, hrj, hn r hri⟩
 
@@ -204,7 +204,7 @@ theorem Task.Plan.wellFounded_of_waits_added {α : Type} {R R' : α → α → P
 /-- 前提が閉じている。どの子の前提とする要件も、成果物に取り込まれているか、子のどれかが提案している。
 どの子が待つリファクタリングも、取り込まれているか、子のどれかである。計画の外の Task を待つ子がいない。 -/
 def Task.Plan.PrerequisitesClosed (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop) : Prop :=
-  (∀ c ∈ i.children, ∀ r ∈ c.task.prerequisites, r ∈ a.requirements ∨ ∃ c' ∈ i.children, r ∈ c'.requirements) ∧
+  (∀ c ∈ i.children, ∀ r ∈ c.task.prerequisites, r ∈ a.spec.requirements ∨ ∃ c' ∈ i.children, r ∈ c'.requirements) ∧
     ∀ c ∈ i.children, ∀ w ∈ c.waitsFor, w.task.Refactoring → refactoringMerged w ∨ w ∈ i.children
 
 /-- 子の順番に循環がなく、前提が閉じていれば、進められる。Blocked な子は、まだ済んでいない前の子を持つので、
@@ -245,7 +245,7 @@ open Classical in
 /-- 外から見える振る舞いの変化（見込み）。変更要件を断面 `a` の仕様に当てたときの振る舞いの変化（`Behavior.changes`）のうち、
 外から見えるもの（`Behavior.Change.Exposed`）。 -/
 noncomputable def Task.exposedChanges (t : Task) (a : Artifact) : List Behavior.Change :=
-  (Behavior.changes a.behaviors (t.changeRequest.applySpec a.spec).behaviors).filter fun x => decide x.Exposed
+  (Behavior.changes a.spec.behaviors (t.changeRequest.applySpec a.spec).behaviors).filter fun x => decide x.Exposed
 
 /-- 外の巻き込み（見込み）。作業が加える・除く・変える、外から見える振る舞いの数。 -/
 noncomputable def Task.outerReach (t : Task) (a : Artifact) : Nat :=
