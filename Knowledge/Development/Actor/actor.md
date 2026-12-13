@@ -21,5 +21,5 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 - `Model.lean`：`Actor`・`Actor.Member`・`Actor.Value`・`Actor.Value.actor`
 - `Genre.lean`：`Actor.Reader.Question.who`・`Actor.Move.actor`・`Actor.genre`
 - [成果物](../Artifact/artifact.md)の `Model.lean`：`Artifact.Spec.Kind.genre`・`Artifact.actors`
-- [ユースケース](../UseCase/use-case.md)の `Model.lean`：`Actor.Known`・`Actor.Known.Represents`・`UseCase.KnowsSubject`
+- [ユースケース](../UseCase/use-case.md)の `Model.lean`：`UseCase`・`UseCase.Step`
 - [要求](../Need/need.md)の `Model.lean`：`Need`

@@ -19,9 +19,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 - `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`Behavior.Guard`・`Behavior.Guard.Case`・`Behavior.Expected`・`Behavior`
 - `Genre.lean`：`Behavior.Reader.Question.factors`・`Behavior.Reader.Question.guard`・`Behavior.Reader.Question.expected`・`Behavior.Move.factors`・`Behavior.Move.guard`・`Behavior.Move.expected`・`Behavior.genre`
-- [要求](../Need/need.md)の `Genre.lean`：`Need.genre`
+- [ユースケース](../UseCase/use-case.md)の `Genre.lean`：`UseCase.genre`
 - [不可逆性](../Irreversibility/irreversibility.md)の `Exposed.lean`：`Behavior.Exposed`
 - [不可逆性](../Irreversibility/irreversibility.md)の `Model.lean`：`Behavior.Change`・`Behavior.changes`・`Task.outerReach`
 - [観測](../Observation/observation.md)の `Model.lean`：`Implementation.observe`・`Behavior.RealizedBy`
 - [検証](../Verification/verification.md)の `Model.lean`：`Factor.cases`・`Behavior.cases`・`Behavior.Matches`
-- [ユースケース](../UseCase/use-case.md)の `Model.lean`：`UseCase`・`UseCase.Step`・`Behavior.apply`・`Behavior.restrict`・`Behavior.Reachable`・`Behavior.restrictTo`
+- [ユースケース](../UseCase/use-case.md)の `Model.lean`：`UseCase`
+- [ユースケース](../UseCase/use-case.md)の `Enrich.lean`：`Factor.Enriches`・`Behavior.On`・`Behavior.Leads`・`UseCase.Coherent`

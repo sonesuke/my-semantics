@@ -16,7 +16,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Implementation.observe`・`Behavior.RealizedBy`・`UseCase.Step.observe`・`UseCase.observe`・`UseCase.RealizedBy`
+- `Model.lean`：`Implementation.observe`・`Behavior.RealizedBy`・`Behavior.Step.observe`・`UseCase.RealizedBy`
 
 ## ほかとのつながり
 
