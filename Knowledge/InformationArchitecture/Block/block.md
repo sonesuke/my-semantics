@@ -27,7 +27,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 - 読む費用を当てはめたものが、文書の読者の費用（`Reader.blockCost`、[読者](../../Documentation/Reader/reader.md)）と、開発者がソースを読む費用（`Developer.blockCost`、[開発者](../../Development/Developer/developer.md)）である。読む人が見出しから中身をつかめるかは、読む人の費用（語彙など、[情報伝達](../../Documentation/documentation.md)）が扱う。
 - 読ませるブロックの見出しが中身の問いを示しているかは、ここでは問わない。文書では、種類に従うこと（`Document.Placed` など）が見る。
 - 名前を見て範囲を絞れるかを問う、よく地図になっていること（[地図](../Map/map.md)）は、似た形の別の性質で、探す費用の差として表れる。
-- 成果物の性質としては、[成果物](../../Development/Artifact/artifact.md)の `Artifact.WellStructured` に置く。
+- 成果物の性質としては、[構造](../../Development/Structure/structure.md)の `Artifact.WellStructured` に置く。
 
 ## まだ扱っていないこと
 
