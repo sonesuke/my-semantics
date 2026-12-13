@@ -16,6 +16,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 - `Model.lean`：`Developer`・`Developer.blockCost`・`Developer.source`・`Rule.cost`・`Source.cost`・`Artifact.zoneSourceCost`・`Artifact.ruleSourceCost`・`Artifact.MinimalSource`・`Artifact.Rival`・`Artifact.leastSourceCost`・`Artifact.entropy`
 
+## エントロピーとは何を測るか
+
 エントロピーは、今のソースの費用が、同じ仕様で達成できる最小の費用を超える分である。区域ごとに測る。最小かどうか（`Artifact.MinimalSource`）を、どれだけ離れているかに広げたもので、0 のときに最小と一致する。
 
 ## ほかとのつながり
