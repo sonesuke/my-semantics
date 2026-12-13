@@ -360,6 +360,197 @@ theorem Artifact.SpecDocumented.not_in_sources {a : Artifact} (hl : a.Leveled) (
   have he := hl _ ((a.mem_places _).mpr (.inr (.inl ⟨s, hs, rfl⟩))) _ hf
   exact absurd (habove x hx s hs) (by omega)
 
+/-! ## 仕様のドキュメントの読者
+
+仕様のドキュメントの読者の役割と、読者が答えを知りたい問い。文書の知識（Documentation）の役割を、断面の仕様に当てはめる。
+読者は、過去の Issue と PR を読まずに、今の仕様を知りたい人である。実装する人（開発者）も、Issue を書く人（Requestor）も、この役割で読む。
+仕様の項目は、どれも読者の問いのどれかに答える（`Artifact.Spec.Item.question`）。問いは、項目ごとに、その項目の節に置く。 -/
+
+section
+open Knowledge.Documentation
+
+/-- 項目が答える問い。要件は、それを導いた要求が実現したと言えるかの条件に答える。
+機能要件と非機能要件は分けない。どちらも、要求が実現したと言えるかに答えるので、同じ問いになる。
+横断的で選べない条件は制約が、ソースの書き方の決まりは設計ルールが受け持つ。 -/
+def Artifact.Spec.Item.question : Artifact.Spec.Item → Topic
+  | .actor _ => Actor.Reader.Question.who
+  | .need _ => Need.Reader.Question.act
+  | .useCase _ => Need.Reader.Question.flow
+  | .behavior _ => Behavior.Reader.Question.expected
+  | .requirement _ => Requirement.Reader.Question.done
+  | .constraint _ => Constraint.Reader.Question.constraint
+  | .rule _ => Rule.Reader.Question.rule
+
+/-- 仕様を読む人の目的。今の仕様を知るために、どの項目の問いにも答えが要る。期待される振る舞いについては因子と水準に、
+設計ルールについてはその出どころにも答えが要る。 -/
+def Artifact.Spec.Reader.purpose : Purpose where
+  needs t := (∃ x : Artifact.Spec.Item, t = x.question) ∨ t = Behavior.Reader.Question.factors ∨
+    t = Rule.Reader.Question.ruleBasis
+
+/-- 仕様のドキュメントの読者の役割 -/
+def Artifact.Spec.reader : Role :=
+  ⟨[Artifact.Spec.Reader.purpose], by simp⟩
+
+/-! ## 仕様のドキュメントの種類
+
+仕様の項目を、どの種類のドキュメントの、どの節に書くかを定める。種類ごとの働きと並びは、項目ごとに、その項目の節に置く。
+文書の知識（Documentation）を、断面の仕様に当てはめる。Issue と PR の文書の種類（`Issue.genre`・`AnyPullRequest.genre`）と並ぶ。
+種類は、アクター・期待される振る舞い・ユースケース・制約・設計ルールの五つ。要求と、そのユースケースと、それから導かれた要件は、
+同じユースケースのドキュメントに書く。
+読者は、項目の種類から、どのドキュメントのどの節を読めばよいかが分かる。 -/
+
+/-- 仕様のドキュメントの種類の別。 -/
+inductive Artifact.Spec.Kind where
+  | actor       -- アクター
+  | behavior    -- 期待される振る舞い
+  | useCase     -- ユースケース（要求と、そのユースケースと、それから導かれた要件）
+  | constraint  -- 制約
+  | rule        -- 設計ルール
+  deriving DecidableEq
+
+/-- 項目を書くドキュメントの種類の別。要求とユースケースと要件は、ユースケースのドキュメントに書く。 -/
+def Artifact.Spec.Item.kind : Artifact.Spec.Item → Artifact.Spec.Kind
+  | .actor _ => .actor
+  | .behavior _ => .behavior
+  | .need _ | .useCase _ | .requirement _ => .useCase
+  | .constraint _ => .constraint
+  | .rule _ => .rule
+
+/-- 仕様のドキュメントの種類。種類の別ごとに、その項目の節が定める種類を引く。
+どの種類も、Issue と PR と同じく、節をまたいで同じ語を使い、言い直さない。 -/
+def Artifact.Spec.Kind.genre : Artifact.Spec.Kind → Genre
+  | .actor => Actor.genre
+  | .behavior => Behavior.genre
+  | .useCase => Need.genre
+  | .constraint => Constraint.genre
+  | .rule => Rule.genre
+
+/-- どの項目にも、その種類のドキュメントに、項目の問いに答える働きがある。 -/
+theorem Artifact.Spec.Item.question_answered (x : Artifact.Spec.Item) :
+    ∃ m ∈ x.kind.genre.moves, m.answers x.question := by
+  cases x <;> simp [Artifact.Spec.Item.kind, Artifact.Spec.Kind.genre, Artifact.Spec.Item.question,
+    Actor.genre, Behavior.genre, Need.genre, Constraint.genre, Rule.genre,
+    Actor.Move.actor, Need.Move.useCase, Requirement.Move.requirements,
+    Behavior.Move.factors, Behavior.Move.expected, Need.Move.flow,
+    Constraint.Move.constraint, Rule.Move.rule, Rule.Move.ruleBasis]
+
+/-- `x.StatedIn s` は「節 `s` が、仕様の項目 `x` を述べている」。 -/
+opaque Artifact.Spec.Item.StatedIn : Artifact.Spec.Item → Section → Prop
+
+/-- 種類 `k` のドキュメントに、種類 `k'` の項目を書ける。同じ種類のとき。
+ユースケースのドキュメントも、期待される振る舞いは書かず、名前で参照する。 -/
+def Artifact.Spec.Kind.Holds (k k' : Artifact.Spec.Kind) : Prop :=
+  k = k'
+
+/-- 項目が、ドキュメントの然るべき節に書かれている。ドキュメントが項目を書ける種類のもので、項目の事実を持ち、
+項目の問いに答える働きの節が、項目を述べている。 -/
+def Artifact.Spec.Item.PlacedIn (x : Artifact.Spec.Item) (d : Document) : Prop :=
+  (∃ k : Artifact.Spec.Kind, d.genre = k.genre ∧ k.Holds x.kind) ∧ (Place.document d).Has x.fact ∧
+    ∃ s ∈ d.sections, ∃ m, s.Indicates d.genre m ∧ m.answers x.question ∧ x.StatedIn s
+
+/-- 仕様が、種類ごとのドキュメントで読める（条件の段）。仕様のどの項目も、断面のドキュメントのどれかの、然るべき節に書かれている。
+どの要件も、それを導いた要求の一つと、同じユースケースのドキュメントに書かれている。
+どの要求のユースケースも、その要求と同じユースケースのドキュメントに書かれている。
+読者は、項目の種類から、どのドキュメントのどの節を読めばよいかが分かる。 -/
+def Artifact.SpecInGenres : Artifact → Prop :=
+  Accepts fun a => (∀ x ∈ a.specItems, ∃ d ∈ a.documents, x.PlacedIn d) ∧
+    (∀ r ∈ a.requirements, ∃ n ∈ a.derivedFrom r, n ∈ a.needs ∧
+      ∃ d ∈ a.documents, (Artifact.Spec.Item.requirement r).PlacedIn d ∧ (Artifact.Spec.Item.need n).PlacedIn d) ∧
+    ∀ n ∈ a.needs, ∀ u ∈ n.useCases, ∃ d ∈ a.documents,
+      (Artifact.Spec.Item.need n).PlacedIn d ∧ (Artifact.Spec.Item.useCase u).PlacedIn d
+
+/-- 仕様が種類ごとのドキュメントで読めれば、仕様はドキュメントで読める。 -/
+theorem Artifact.SpecInGenres.specDocumented {a : Artifact} (h : a.SpecInGenres) : a.SpecDocumented :=
+  fun x hx => (h.1 x hx).imp fun _ ⟨hd, hp⟩ => ⟨hd, hp.2.1⟩
+
+/-- 仕様が種類ごとのドキュメントで読めれば、どの要件も断面の要求から導かれている。 -/
+theorem Artifact.SpecInGenres.derived {a : Artifact} (h : a.SpecInGenres) : a.Derived :=
+  fun r hr => (h.2.1 r hr).imp fun _ ⟨hn, hm, _⟩ => ⟨hn, hm⟩
+
+end
+
+section
+open Knowledge.Documentation
+
+/-! ## 仕様のドキュメントの参照
+
+仕様のドキュメントは、互いを参照する。ユースケースにはアクターが登場して振る舞いを当て、設計ルールは要件や制約から決まる。
+参照は依存の順に沿って下へだけ向け、名前で指すだけで、参照先の事実を書き写さない。逆向きの参照や循環が入らず、
+どの項目も正本が一つになる（`Artifact.SingleSource`）。 -/
+
+/-- 依存の順の段。アクターがいちばん下で、期待される振る舞い・制約がその上、振る舞いを畳み込むユースケース（要求と要件）がさらに上、
+設計ルールがいちばん上。同じ段のものは、互いを参照しない。 -/
+def Artifact.Spec.Kind.rank : Artifact.Spec.Kind → Nat
+  | .actor => 0
+  | .behavior | .constraint => 1
+  | .useCase => 2
+  | .rule => 3
+
+/-- `y.ReferredBy d` は「仕様の項目 `y` が、ドキュメント `d` から名前で参照されている」。 -/
+opaque Artifact.Spec.Item.ReferredBy : Artifact.Spec.Item → Document → Prop
+
+/-- 項目 `x` を書いたドキュメントが、項目 `y` を参照する。 -/
+def Artifact.Spec.Item.RefersTo (a : Artifact) (x y : Artifact.Spec.Item) : Prop :=
+  ∃ d ∈ a.documents, x.PlacedIn d ∧ y.ReferredBy d
+
+/-- 仕様のドキュメントは、下の項目を名前で参照する（条件の段）。項目を書いたドキュメントが参照するのは、
+依存の順でその項目より下の項目だけで、参照先の事実を持たず（写しを作らず）、参照先は断面の項目で、断面のドキュメントに書かれている（参照が切れていない）。 -/
+def Artifact.SpecReferencesDown : Artifact → Prop :=
+  Accepts fun a => ∀ x ∈ a.specItems, ∀ d ∈ a.documents, x.PlacedIn d → ∀ y : Artifact.Spec.Item, y.ReferredBy d →
+    y.kind.rank < x.kind.rank ∧ ¬(Place.document d).Has y.fact ∧ y ∈ a.specItems ∧ ∃ d' ∈ a.documents, y.PlacedIn d'
+
+/-- 下へだけ参照する断面では、参照先の項目は、参照元の項目より下の段にある。 -/
+theorem Artifact.SpecReferencesDown.rank_lt {a : Artifact} (h : a.SpecReferencesDown) {x y : Artifact.Spec.Item}
+    (hx : x ∈ a.specItems) (hr : Artifact.Spec.Item.RefersTo a x y) : y.kind.rank < x.kind.rank := by
+  obtain ⟨d, hd, hp, hy⟩ := hr
+  exact (h x hx d hd hp y hy).1
+
+/-- 下へだけ参照する断面では、ユースケースのドキュメントは、設計ルールを参照しない。 -/
+theorem Artifact.SpecReferencesDown.useCase_not_rule {a : Artifact} (h : a.SpecReferencesDown)
+    {x y : Artifact.Spec.Item} (hx : x ∈ a.specItems) (hk : x.kind = .useCase)
+    (hr : Artifact.Spec.Item.RefersTo a x y) : y.kind ≠ .rule := by
+  intro hy
+  have := h.rank_lt hx hr
+  rw [hk, hy] at this
+  exact absurd this (by decide)
+
+/-- 下へだけ参照する断面では、設計ルールでない項目を書いたドキュメント（期待される振る舞いやユースケースなど）は、設計ルールを参照しない。 -/
+theorem Artifact.SpecReferencesDown.not_rule {a : Artifact} (h : a.SpecReferencesDown)
+    {x y : Artifact.Spec.Item} (hx : x ∈ a.specItems) (hk : x.kind ≠ .rule)
+    (hr : Artifact.Spec.Item.RefersTo a x y) : y.kind ≠ .rule := by
+  intro hy
+  have hlt := h.rank_lt hx hr
+  rw [hy] at hlt
+  cases hxk : x.kind <;> simp [hxk, Artifact.Spec.Kind.rank] at hlt hk
+
+/-- 下へだけ参照する断面では、参照先も断面の項目である。 -/
+theorem Artifact.SpecReferencesDown.mem {a : Artifact} (h : a.SpecReferencesDown) {x y : Artifact.Spec.Item}
+    (hx : x ∈ a.specItems) (hr : Artifact.Spec.Item.RefersTo a x y) : y ∈ a.specItems := by
+  obtain ⟨d, hd, hp, hy⟩ := hr
+  exact (h x hx d hd hp y hy).2.2.1
+
+/-- 下へだけ参照する断面では、参照をたどっても元の項目に戻らない（循環がない）。参照先も断面の項目なので、段が下がり続ける。 -/
+theorem Artifact.SpecReferencesDown.acyclic {a : Artifact} (h : a.SpecReferencesDown) {x : Artifact.Spec.Item}
+    (hx : x ∈ a.specItems) : ¬Relation.TransGen (Artifact.Spec.Item.RefersTo a) x x := by
+  have key : ∀ y z, Relation.TransGen (Artifact.Spec.Item.RefersTo a) y z → y ∈ a.specItems →
+      z ∈ a.specItems ∧ z.kind.rank < y.kind.rank := by
+    intro y z hyz
+    induction hyz with
+    | single hr => exact fun hy => ⟨h.mem hy hr, h.rank_lt hy hr⟩
+    | tail _ hr ih =>
+      intro hy
+      obtain ⟨hb, hlt⟩ := ih hy
+      exact ⟨h.mem hb hr, Nat.lt_trans (h.rank_lt hb hr) hlt⟩
+  exact fun hc => Nat.lt_irrefl _ (key x x hc hx).2
+
+/-- 下へだけ参照する断面では、参照するドキュメントは、参照先の項目の事実を持たない（写しにならない）。 -/
+theorem Artifact.SpecReferencesDown.not_copy {a : Artifact} (h : a.SpecReferencesDown)
+    {x y : Artifact.Spec.Item} (hx : x ∈ a.specItems) {d : Document} (hd : d ∈ a.documents)
+    (hp : x.PlacedIn d) (hy : y.ReferredBy d) : ¬(Place.document d).Has y.fact :=
+  (h x hx d hd hp y hy).2.1
+
+end
+
 /-! ## 正しさと適合 -/
 
 /-- `p.Holds a` は「葉の命題 `p` が、成果物 `a` で成り立つ」。成果物が要件を持つので、成果物の後に置く。 -/

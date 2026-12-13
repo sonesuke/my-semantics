@@ -18,13 +18,14 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 ## Lean で読むもの
 
 - `Model.lean`：`Actor.Member`・`Actor`
+- アクターのドキュメント（`Model.lean`）：`Actor.Reader.Question.who`・`Actor.Move.actor`・`Actor.genre`。種類の別から種類を引くのは、[成果物](../Artifact/artifact.md)の `Model.lean` に置く：`Artifact.Spec.Kind.genre`
 - ユースケースの主体と、システムが一員を知る対応は、[ユースケース](../UseCase/use-case.md)の `Model.lean` に置く：`UseCase`・`Actor.Known`・`Actor.Known.Represents`・`Actor.Known.Represents.mem`・`Actor.Known.Represents.level_eq`・`Actor.Known.Represents.member_eq`・`UseCase.KnowsSubject`・`UseCase.KnowsSubject.subject_eq`・`UseCase.KnowsSubject.subject_mem`
 - 要求の主体のアクター：`Need`（[要求](../Need/need.md)）
 - 断面のアクター：`Artifact.actors`・`Artifact.subject_mem_actors`（[成果物](../Artifact/artifact.md)）
 
 ## 因子と分ける
 
-[振る舞い](../Behavior/behavior.md)の因子は、システムの状態を形づくる変数である。アクターは、システムがそれを知るかどうかが使い方による。送る前のログイン画面は誰が操作しているかを知らないので、「誰が」を因子にすると、意味のない組み合わせが出る。
+アクターを[振る舞い](../Behavior/behavior.md)の因子にしない理由は、`Actor` にある。
 
 システムが一員を知り、それで振る舞いが変わるときは、因子の水準が一員を表す。ログインの主な流れは、終わりに「ログイン中の人 = john」になる。このとき john を水準として書き直さず、因子「ログイン中の人」の水準と、利用者の一員との対応で結ぶ。一員は一度だけ書き、水準は対応で一員を指すので、同じ一員を二通りに書かずに済む。
 

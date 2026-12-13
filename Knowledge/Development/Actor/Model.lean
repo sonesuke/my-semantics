@@ -1,3 +1,5 @@
+import Knowledge.Documentation.Model
+
 /-! # アクターのモデル
 
 アクターは、システムの外にいて、成果物を使う者（人や、別のシステム）の種類である。システムの状態を形づくる因子とは別の種類のもので、
@@ -20,5 +22,27 @@ instance : Nonempty Actor.Member := Actor.Member.impl.property
 structure Actor where
   name : String                 -- 名前
   members : List Actor.Member   -- 一員
+
+/-! ## アクターのドキュメント
+
+仕様のドキュメントの種類のうち、アクターのドキュメント。文書の知識（Documentation）を、アクターに当てはめる。 -/
+
+section
+open Knowledge.Documentation
+
+/-- 誰が成果物を使うのか（アクター） -/
+def Actor.Reader.Question.who : Topic := ⟨"誰が成果物を使うのか"⟩
+
+/-- アクター。誰が成果物を使うのかを、具体的に示す。 -/
+def Actor.Move.actor : Move where
+  name := "アクター"
+  answers t := t = Actor.Reader.Question.who
+  style s := s.diction.Concrete
+
+/-- アクターのドキュメントの種類。Issue と PR と同じく、節をまたいで同じ語を使い、言い直さない。 -/
+def Actor.genre : Genre :=
+  ⟨[Actor.Move.actor], fun ss => Diction.NoRephrasing (ss.map (·.diction))⟩
+
+end
 
 end Knowledge.Development
