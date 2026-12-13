@@ -2,7 +2,7 @@ import Knowledge.Development.Repository.Model
 import Knowledge.Development.Repository.DeployApprover
 import Knowledge.Development.PullRequest.Writer
 import Knowledge.Development.Issue.Writer
-import Knowledge.Development.Split.Model
+import Knowledge.Development.Task.SplitActual
 
 /-! # プロジェクトマネージャーのモデル
 

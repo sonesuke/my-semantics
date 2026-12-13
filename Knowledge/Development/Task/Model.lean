@@ -237,4 +237,27 @@ theorem Task.Plan.HealthyAt.exists_startable {i : Task.Plan} {a : Artifact} {mer
   obtain ⟨c, hc, hd, hb⟩ := h.2 hu
   exact ⟨c, hc, hd, hl c hc, hr c hc, hb⟩
 
+/-! ## 外の巻き込み
+
+外から見える振る舞いの変化は、戻せない。作業一つについて、その変化を、作業を始める時点の断面から見込む。 -/
+
+open Classical in
+/-- 外から見える振る舞いの変化（見込み）。変更要件を断面 `a` の仕様に当てたときの振る舞いの変化（`Behavior.changes`）のうち、
+外から見えるもの（`Behavior.Change.Exposed`）。 -/
+noncomputable def Task.exposedChanges (t : Task) (a : Artifact) : List Behavior.Change :=
+  (Behavior.changes a.behaviors (t.changeRequest.applySpec a.spec).behaviors).filter fun x => decide x.Exposed
+
+/-- 外の巻き込み（見込み）。作業が加える・除く・変える、外から見える振る舞いの数。 -/
+noncomputable def Task.outerReach (t : Task) (a : Artifact) : Nat :=
+  (t.exposedChanges a).length
+
+/-- リファクタリングは、外から見える振る舞いを変えない。仕様を変えないため。 -/
+theorem Task.exposedChanges_of_refactoring {t : Task} (h : t.Refactoring) (a : Artifact) : t.exposedChanges a = [] := by
+  obtain ⟨j, hj⟩ := t.changeRequest_of_refactoring h
+  simp [Task.exposedChanges, hj, Artifact.ChangeRequest.applySpec_keep, Artifact.spec, Behavior.changes_self]
+
+/-- リファクタリングは、外を巻き込まない。 -/
+theorem Task.outerReach_of_refactoring {t : Task} (h : t.Refactoring) (a : Artifact) : t.outerReach a = 0 := by
+  simp [Task.outerReach, Task.exposedChanges_of_refactoring h a]
+
 end Knowledge.Development
