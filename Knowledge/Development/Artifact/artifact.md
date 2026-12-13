@@ -20,15 +20,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。ソースとそれ以外のファイルは[ソース](../Source/source.md)に、設計ルールは[設計ルール](../Rule/rule.md)に、変更は[変更要件](../ChangeRequest/change-request.md)に置く。仕様のドキュメントの種類ごとの働きと並びは、項目のフォルダ（[アクター](../Actor/actor.md)・[振る舞い](../Behavior/behavior.md)・[要求](../Need/need.md)・[要件](../Requirement/requirement.md)・[制約](../Constraint/constraint.md)・[設計ルール](../Rule/rule.md)）に置く。成果物について問う性質のうち、成果物の中身を束ねずに読めるものは、兄弟のフォルダ（[観測](../Observation/observation.md)・[正しさと適合](../Correctness/correctness.md)・[SSoT](../SingleSource/single-source.md)・[構造](../Structure/structure.md)・[区域](../Zone/zone.md)）に置く。
-
-- 成果物：`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.spec_eq_iff`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`・`Artifact.BehaviorsNamed`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
-- 置き場所と事実：`Fact`・`Place.Has`・`Artifact.mem_places`
-- 抽象度：`Fact.level`・`Place.level`・`Artifact.Leveled`・`Artifact.Leveled.not_has_of_level_ne`・`Artifact.Leveled.document_source`
-- 断面を読む：`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.UseCasesLeveled`・`Artifact.useCases`・`Artifact.actors`・`Artifact.subject_mem_actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.SpecDocumented.not_in_sources`
-- 仕様のドキュメントの読者：`Artifact.Spec.Item.question`・`Artifact.Spec.Reader.purpose`・`Artifact.Spec.reader`
-- 仕様のドキュメントの種類：`Artifact.Spec.Kind`・`Artifact.Spec.Item.kind`・`Artifact.Spec.Kind.genre`・`Artifact.Spec.Item.question_answered`・`Artifact.Spec.Item.StatedIn`・`Artifact.Spec.Kind.Holds`・`Artifact.Spec.Item.PlacedIn`・`Artifact.SpecInGenres`・`Artifact.SpecInGenres.specDocumented`・`Artifact.SpecInGenres.derived`
-- 仕様のドキュメントの参照：`Artifact.Spec.Kind.rank`・`Artifact.Spec.Item.ReferredBy`・`Artifact.Spec.Item.RefersTo`・`Artifact.SpecReferencesDown`・`Artifact.SpecReferencesDown.rank_lt`・`Artifact.SpecReferencesDown.mem`・`Artifact.SpecReferencesDown.useCase_not_rule`・`Artifact.SpecReferencesDown.not_rule`・`Artifact.SpecReferencesDown.acyclic`・`Artifact.SpecReferencesDown.not_copy`
+- `Model.lean`：`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`・`Artifact.BehaviorsNamed`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`・`Fact`・`Place.Has`・`Fact.level`・`Place.level`・`Artifact.Leveled`・`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.UseCasesLeveled`・`Artifact.useCases`・`Artifact.actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.Spec.Item.question`・`Artifact.Spec.Reader.purpose`・`Artifact.Spec.reader`・`Artifact.Spec.Kind`・`Artifact.Spec.Item.kind`・`Artifact.Spec.Kind.genre`・`Artifact.Spec.Item.StatedIn`・`Artifact.Spec.Kind.Holds`・`Artifact.Spec.Item.PlacedIn`・`Artifact.SpecInGenres`・`Artifact.Spec.Kind.rank`・`Artifact.Spec.Item.ReferredBy`・`Artifact.Spec.Item.RefersTo`・`Artifact.SpecReferencesDown`
 
 ## 成果物について問える性質の比べ方
 

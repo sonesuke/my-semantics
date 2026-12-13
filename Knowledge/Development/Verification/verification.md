@@ -16,12 +16,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。
-
-- 証拠と確かめた：`Evidence`・`Evidence.Observed`・`Evidence.Exercises`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`
-- 要件の論証：`Requirement.ArguedFrom`・`Argued`・`Argued.justifications`・`Argued.holds_of_justification_none`・`Argued.justification_none_of_justifications_nil`
-- 検証：`Behavior.Matches`・`UseCase.Matches`・`Artifact.Diff.ExposedAdded`・`Verification.trusted`・`Verification.trusted_of_exposedAdded`・`Verification.mem_trusted`・`Verification`・`Verification.behaviorJustifications`・`Verification.uncovered`
-- 定理：`Coverage.holds_of_justification_none`・`Coverage.justification_none_of_justifications_nil`・`Verification.behaviors_realized`・`Verification.requirements_hold`・`Verification.realizes_of_uncovered_nil`・`Verification.useCases_realized`・`Verification.needs_useCaseRealized`・`Verification.exposedAdded_realized`
+- `Model.lean`：`Evidence`・`Evidence.Observed`・`Evidence.Exercises`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`・`Requirement.ArguedFrom`・`Argued`・`Argued.justifications`・`Behavior.Matches`・`UseCase.Matches`・`Artifact.Diff.ExposedAdded`・`Verification.trusted`・`Verification`・`Verification.behaviorJustifications`・`Verification.uncovered`
 
 ## 振る舞いとユースケースの段
 

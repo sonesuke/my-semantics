@@ -14,10 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。
-
-- ソース：`Implementation`・`Comment`・`Source.Form`・`Source.Form.intent`・`Source.Heading`・`Source.Body`・`Source.Block`・`Source.Block.Formed`・`Source`・`Source.code`・`Source.comments` など
-- それ以外のファイル：`Config`・`Media`・`Other`
+- `Model.lean`：`Implementation`・`Comment`・`Source.Form`・`Source.Form.intent`・`Source.Heading`・`Source.Body`・`Source.Block`・`Source.Block.Formed`・`Source`・`Source.code`・`Source.comments`・`Config`・`Media`・`Other`
 
 ## 読ませるかと要約の受け持ち
 

@@ -14,10 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## Lean で読むもの
 
-`Model.lean` に、段の選び方・段の動き・判定する者の考え方（ファイルの先頭の説明）と、次の定義を置いている。
-
-- 段ごとの規則の持ち方：`Typed`・`Accepts`・`Admits`・`NoWorse`・`NoWorseThan`
-- 段の並び：`Typed.accepts`・`Accepts.admits`
+- `Model.lean`：`Typed`・`Accepts`・`Admits`・`NoWorse`・`NoWorseThan`
 
 ## 段の比べ方
 

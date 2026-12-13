@@ -14,7 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-08T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`ConformanceCheck`・`ConformanceCheck.uncovered`・`ConformanceCheck.conforms_of_uncovered_nil`・`Verification.correct_conforms`
+- `Model.lean`：`ConformanceCheck`・`ConformanceCheck.uncovered`
 
 ## ほかとのつながり
 

@@ -14,7 +14,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：二つの木に共通する考え方（docstring だけ）と、`Block/`・`Map/` の表
+- [ブロックの木](Block/block.md)の `Model.lean`：`Block`
+- [地図](Map/map.md)の `Shape.lean`：`Map`
 
 ## 二つの木の比べ方
 

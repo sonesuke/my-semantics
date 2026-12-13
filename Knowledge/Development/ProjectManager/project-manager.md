@@ -17,26 +17,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。見張る決まりは、決まりの名前の順に一行ずつ並べ、括弧に受け持ちを書く。手当てを求める定理は、`ProjectManager` のあとに同じ順で置き、その決まりの行に書く。決まりを足すときは、名前で決まる場所に行を足す。
-
-- リポジトリが変わる一歩：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`（承認されたデプロイ `Repository.deploy` を含む）
-- 見張る決まりの型：`ProjectManager.Owner`・`ProjectManager.Norm`
-- 見張る決まり：
-  - CI が通っていた（承認者）：`ProjectManager.Norm.ciPassed`・`ProjectManager.Watches.asks_approver_of_ci_not_passed`
-  - 設計ルールに適合し続けている（開発者）：`ProjectManager.Norm.conforms`・`ProjectManager.Watches.asks_developer_of_not_conforms`
-  - Issue の構造が健全（Requestor）：`Repository.Healthy`・`ProjectManager.Norm.healthy`・`ProjectManager.Watches.asks_requestor_of_unhealthy`
-  - leaf の Issue の本文が Issue を表す（Requestor）：`ProjectManager.Norm.issueDescribes`・`ProjectManager.Watches.asks_requestor_of_no_zone`
-  - 区域が重なる開いた Issue は、どちらかがもう一方を待つ（Requestor）：`Issue.Descends`・`Repository.IsRoot`・`Repository.Root`・`Repository.RootPrecedes`・`Repository.RootOrdered`・`Repository.WaitsFor`・`Repository.OverlapOrdered`・`ProjectManager.Norm.overlapOrdered`・`ProjectManager.Watches.asks_requestor_of_overlap`
-  - いつもの PR の文書が PR を表す（承認者）：`ProjectManager.Norm.pullRequestDescribes`・`ProjectManager.Watches.asks_approver_of_no_estimate`
-  - 見込みが外れたら割り方を見直している（Requestor）：`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`ProjectManager.Watches.asks_requestor_of_better_resplit`
-  - 先にリファクタリングを置いている（Requestor）：`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`ProjectManager.Watches.asks_requestor_of_no_refactoring`
-  - 引き受けなかった要件に行き先がある（Requestor）：`Repository.Rehomed`・`Repository.rehomed_of_not_rescoped`・`ProjectManager.Norm.rehomed`
-  - 親のブランチは振り返っている（Requestor）：`Repository.Retrospected`・`ProjectManager.Norm.retrospected`
-  - 逸脱の理由が妥当（承認者）：`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`ProjectManager.Watches.asks_approver_of_unsound`
-  - 範囲を絞って出している（開発者）：`ProjectManager.Norm.staged`・`ProjectManager.Watches.asks_developer_of_unstaged`
-- 少なくとも見張る決まり：`ProjectManager.Norm.base`
-- プロジェクトマネージャー：`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`
-- ルールの導入：`ProjectManager.introduce`・`ProjectManager.introduce_norms`・`Rule.Basis.InSpec`・`ProjectManager.RuleIssue`
+- `Model.lean`：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.ciPassed`・`ProjectManager.Norm.conforms`・`Repository.Healthy`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.issueDescribes`・`Issue.Descends`・`Repository.IsRoot`・`Repository.Root`・`Repository.RootPrecedes`・`Repository.RootOrdered`・`Repository.WaitsFor`・`Repository.OverlapOrdered`・`ProjectManager.Norm.overlapOrdered`・`ProjectManager.Norm.pullRequestDescribes`・`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`Repository.Rehomed`・`ProjectManager.Norm.rehomed`・`Repository.Retrospected`・`ProjectManager.Norm.retrospected`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`ProjectManager.Norm.staged`・`ProjectManager.Norm.base`・`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.introduce`・`Rule.Basis.InSpec`・`ProjectManager.RuleIssue`
+- [リポジトリ](../Repository/repository.md)の `Deploy.lean`：`Repository.deploy`
 
 ## 見張る決まりと受け持ち
 

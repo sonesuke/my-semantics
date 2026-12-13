@@ -15,7 +15,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 ## Lean で読むもの
 
 - `Model.lean`：`Topic`・`Purpose`・`Role`
-- 役割が求めること（`Role.Fulfilled`）は、[情報伝達](../documentation.md)の `Model.lean` に置く。
+- [情報伝達](../documentation.md)の `Model.lean`：`Role.Fulfilled`
 
 ## ほかとのつながり
 

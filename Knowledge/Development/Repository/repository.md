@@ -19,31 +19,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Branch.lean`（ブランチ）
-  - ブランチのモデル：`Branch.Role`・`Branch.Origin`・`Branch.Incoming`・`Branch.Event`・`Branch`・`Branch.artifact`・`Branch.artifactAt`・`Branch.merged`・`Branch.incomings`・`Branch.Closed`・`Branch.Consistent`・`Branch.record` など
-  - 衝突の解消：`Branch.resolutions`・`Branch.ResolutionsSound`
-  - ブランチの決まり：`Branch.Rooted`・`Branch.ClosedLast`・`Branch.Protected`・`Branch.WellFormed`
-- `Model.lean`（リポジトリ）
-  - デプロイの記録：`Repository.Deployment`・`Repository.Deployment.Approval`・`Repository.Deployment.Approved`・`Repository.deployed`・`Repository.deployments_modify`・`Repository.deployments_execute`
-  - 文書の内容：`Repository.issueContent_modify`・`Repository.pullRequestContent_modify`・`Repository.issueContent_execute`・`Repository.pullRequestContent_execute`
-  - 決まり：`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`
-  - ブランチの逸脱：`Repository.Carries`・`Repository.carries_offParent_of_unpaired`・`Repository.not_carries_offParent`・`Repository.not_carries_offParent_of_parentless`・`Repository.Justified`・`Repository.BranchJustified`
-  - 承認の実行と PR の一生：`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`
-  - main から求めるもの：`Repository.artifact`・`Repository.Consistent`
-  - main に届いたブランチと解決：`Repository.Reaches`・`Repository.branch?_main`・`Repository.reaches_main`・`Repository.reaches_of_parent`・`Repository.Resolved`・`Repository.resolved_of_main`・`Repository.resolved_of_reaches`・`Repository.resolved_of_parent`・`Repository.resolved_of_unpaired`・`Repository.reaches_congr`・`Repository.resolved_congr`・`Repository.OpenIssue`
-  - Task のマージの記録：`Repository.RefactoringMerged`
-  - 費用：`Repository.cost_le_default`
-- `Deploy.lean`（デプロイ）
-  - デプロイ：`Repository.deployRequest`・`Repository.deploy`・`Repository.deployed_deploy`・`Repository.deployed_execute`・`Repository.approved_of_mem_deployed`
-  - 取り込みとの関係：`Repository.main_deploy`・`Repository.branches_deploy`・`Repository.issues_deploy`・`Repository.pullRequests_deploy`・`Repository.approvals_deploy`・`Repository.artifact_deploy`・`Repository.resolved_deploy_iff`・`Repository.deployedFromMain_deploy`
-  - 外に出したこと：`Repository.Live`・`Repository.Exposed`・`Repository.Live.exposed`・`Repository.live_deploy_iff`・`Repository.exposed_deploy_of_mem`・`Repository.Exposed.deploy`・`Repository.exposed_execute_iff`・`Repository.exposed_rollback`
-  - 外に出す範囲：`Repository.Deployment.LiveAt`・`Repository.Deployment.LiveAt.exists_mem`・`Repository.LiveAt`・`Repository.live_iff_liveAt_zero`・`Repository.ExposedAt`・`Repository.exposed_iff_exposedAt_zero`・`Repository.ExposedAt.mono`・`Repository.LiveAt.exposedAt`・`Repository.ExposedAt.deploy`・`Repository.exposedAt_execute_iff`・`Repository.exposedAt_deploy_iff`・`Repository.liveAt_deploy_of_le`・`Repository.liveAt_deploy_of_lt`・`Repository.scoped_rollback`
-  - 範囲を絞って出す決まり：`Repository.Deployment.TriedNarrower`・`Repository.Deployment.Staged`・`Repository.Staged`・`Repository.Deployment.Staged.snoc`・`Repository.staged_execute_iff`・`Repository.Staged.deploy_narrowest`・`Repository.Staged.widen`・`Repository.Staged.first_narrowest`
-- `DeployApprover.lean`（デプロイの承認者）
-  - 範囲で変わる振る舞い：`Repository.Deployment.liveBehaviors`・`Repository.Deployment.mem_liveBehaviors_iff`・`Repository.Deployment.added`・`Repository.Deployment.removed`・`Repository.Deployment.mem_added_iff`・`Repository.Deployment.mem_removed_iff`・`Repository.Deployment.mem_added_or_removed`
-  - 承認者の問いと部分：`Repository.Deployment.Approver.Question.*`・`Repository.Deployment.Approver.Part`・`Repository.Deployment.Approver.Part.topic`・`Repository.Deployment.Approver.parts`
-  - 承認者：`Repository.Deployment.Approver.purpose`・`Repository.Deployment.approver`
-  - 外に出るものは、承認者が読んでいる：`Repository.Deployment.Approver.reads_added`・`Repository.Deployment.Approver.reads_removed`・`Repository.Deployment.Approver.reads_of_exposedAt_deploy`
+- `Branch.lean`：`Branch.Role`・`Branch.Origin`・`Branch.Incoming`・`Branch.Event`・`Branch`・`Branch.artifact`・`Branch.artifactAt`・`Branch.merged`・`Branch.incomings`・`Branch.Closed`・`Branch.Consistent`・`Branch.record`・`Branch.resolutions`・`Branch.ResolutionsSound`・`Branch.Rooted`・`Branch.ClosedLast`・`Branch.Protected`・`Branch.WellFormed`
+- `Model.lean`：`Repository.Deployment`・`Repository.Deployment.Approval`・`Repository.Deployment.Approved`・`Repository.deployed`・`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`・`Repository.Carries`・`Repository.Justified`・`Repository.BranchJustified`・`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`・`Repository.artifact`・`Repository.Consistent`・`Repository.Reaches`・`Repository.Resolved`・`Repository.OpenIssue`・`Repository.RefactoringMerged`
+- `Deploy.lean`：`Repository.deployRequest`・`Repository.deploy`・`Repository.Live`・`Repository.Exposed`・`Repository.Deployment.LiveAt`・`Repository.LiveAt`・`Repository.ExposedAt`・`Repository.Deployment.TriedNarrower`・`Repository.Deployment.Staged`・`Repository.Staged`
+- `DeployApprover.lean`：`Repository.Deployment.liveBehaviors`・`Repository.Deployment.added`・`Repository.Deployment.removed`・`Repository.Deployment.Approver.Question.*`・`Repository.Deployment.Approver.Part`・`Repository.Deployment.Approver.Part.topic`・`Repository.Deployment.Approver.parts`・`Repository.Deployment.Approver.purpose`・`Repository.Deployment.approver`
 
 ## ブランチの役割の使い分け
 

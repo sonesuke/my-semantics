@@ -14,8 +14,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Reader`・`Reader.blockCost`・`Reader.blockCost_pos`・`Reader.blockCost_of_wellStructured`・`Reader.treeCost`・`Reader.blockCost_le_treeCost`
-- 書き手・文書と読者の間の性質（`Reader.Fulfills`・`Reader.genreCost`・`Reader.vocabularyCost`・`Reader.totalCost`）は、[情報伝達](../documentation.md)の `Model.lean` に置く。
+- `Model.lean`：`Reader`・`Reader.blockCost`・`Reader.treeCost`
+- [情報伝達](../documentation.md)の `Model.lean`：`Reader.Fulfills`・`Reader.genreCost`・`Reader.vocabularyCost`・`Reader.totalCost`
 
 ## ほかとのつながり
 

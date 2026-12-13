@@ -15,8 +15,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- 写し：`Place.DerivedFrom`・`Artifact.ChecksMatch`・`Place.Cites`・`Artifact.SyncedCopy`・`Artifact.JustifiedCopy`
-- SSoT：`Artifact.SingleSource`・`Artifact.singleSource_iff_of_leveled`・`Artifact.SingleSource.synced_of_no_justified`
+- `Model.lean`：`Place.DerivedFrom`・`Artifact.ChecksMatch`・`Place.Cites`・`Artifact.SyncedCopy`・`Artifact.JustifiedCopy`・`Artifact.SingleSource`
 
 ## このリポジトリでの当てはめ
 

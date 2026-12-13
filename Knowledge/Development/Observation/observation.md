@@ -16,8 +16,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- 観測される振る舞い：`Implementation.observe`・`Behavior.RealizedBy`・`Behavior.RealizedBy.observe_eq`・`Behavior.not_realizedBy_of_case`
-- 観測される畳み込み：`UseCase.Step.observe`・`UseCase.observe`・`UseCase.RealizedBy`・`Behavior.RealizedBy.observe_apply`・`Behavior.foldl_observe`・`UseCase.realizedBy_of_behaviors`
+- `Model.lean`：`Implementation.observe`・`Behavior.RealizedBy`・`UseCase.Step.observe`・`UseCase.observe`・`UseCase.RealizedBy`
 
 ## ほかとのつながり
 

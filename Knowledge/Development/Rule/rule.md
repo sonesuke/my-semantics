@@ -14,8 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Rule`・`Rule.Basis`
-- 設計ルールのドキュメント（`Model.lean`）：`Rule.Reader.Question.rule`・`Rule.Reader.Question.ruleBasis`・`Rule.Move.rule`・`Rule.Move.ruleBasis`・`Rule.genre`
+- `Model.lean`：`Rule`・`Rule.Basis`・`Rule.Reader.Question.rule`・`Rule.Reader.Question.ruleBasis`・`Rule.Move.rule`・`Rule.Move.ruleBasis`・`Rule.genre`
 
 ## ほかとのつながり
 

@@ -14,12 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。
-
-- 理解する：`MentalModel.Understands`・`Role.Fulfilled`
-- 受け入れの条件：`Writer.Faithful`・`Reader.Fulfills`・`Document.Acceptable`
-- コスト：`Writer.Follows`・`Reader.genreCost`・`Document.unfamiliar`・`Reader.vocabularyCost`・`Reader.totalCost`・`Reader.Prefers`
-- 読む費用についての定理：`Reader.genreCost_eq_zero_of_conforms`・`Reader.totalCost_lt_of_conforms`・`Reader.vocabularyCost_eq_zero`・`Reader.cost_reverses` など
+- `Model.lean`：`MentalModel.Understands`・`Role.Fulfilled`・`Writer.Faithful`・`Reader.Fulfills`・`Document.Acceptable`・`Writer.Follows`・`Reader.genreCost`・`Document.unfamiliar`・`Reader.vocabularyCost`・`Reader.totalCost`・`Reader.Prefers`
 
 ## 性質どうしの関係
 

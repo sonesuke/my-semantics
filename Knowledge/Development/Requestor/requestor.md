@@ -15,14 +15,7 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。
-
-- 流れ：`Repository.Ready`・`Repository.Flowing`・`Repository.not_ready_cases`
-- 手当てと務め：`Requestor.Remedy`・`Repository.remedy`・`Repository.remedyAll`・`Requestor.split_not_leaf`・`Requestor`・`Requestor.Keeps`・`Requestor.Responds`
-- 割り直し：`Requestor.Resplits`・`Repository.resolved_with_issues`・`Repository.healthy_remedy_split`・`Repository.healthy_remedy_resplit`
-- 割り直しで閉じるもの：`Repository.Detached`・`Repository.Wanted`・`Repository.splitUnclosed`・`Repository.Orphaned`・`Repository.close`・`Repository.splitUnclosed_eq`・`Repository.remedy_split_eq`・`Repository.mem_remedy_split_iff`・`Repository.openIssue_remedy_split_iff`・`Repository.wanted_iff_remedy_split`・`Repository.not_openIssue_remedy_split`・`Repository.mem_remedy_split_of_parent`
-- 区域が重なる Issue を待たせる：`Task.Plan.precedes_of_kind`・`Task.Plan.healthyAt_of_kind`・`Task.Plan.acyclic_replace`・`Task.Plan.prerequisitesClosed_replace`・`Task.Plan.covered_replace`・`Task.Plan.healthyAt_replace`・`Task.Plan.acyclic_replace_after`・`Task.Plan.healthyAt_replace_after`・`Task.Plan.ordered_replace_after`・`Task.Plan.acyclic_replace_waitOn`・`Task.Plan.healthyAt_replace_waitOn`・`Task.Plan.ordered_replace_waitOn`・`Repository.healthy_remedy_replace`・`Requestor.splits_replace_after`
-- 根どうしで待たせる：`Repository.RootsAcyclic`・`Repository.healthy_remedy_rewrite`・`Issue.after`・`Repository.rootsAcyclic_rewrite_after`・`Repository.rootOrdered_rewrite_after`
+- `Model.lean`：`Repository.Ready`・`Repository.Flowing`・`Requestor.Remedy`・`Repository.remedy`・`Repository.remedyAll`・`Requestor`・`Requestor.Keeps`・`Requestor.Responds`・`Requestor.Resplits`・`Repository.Detached`・`Repository.Wanted`・`Repository.splitUnclosed`・`Repository.Orphaned`・`Repository.close`・`Repository.RootsAcyclic`・`Issue.after`
 
 ## 開発の役割
 

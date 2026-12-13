@@ -14,11 +14,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。
-
-- 二つのコンテキストと縦の境界：`Context.model`・`Context.gitHub`・`Source.Block.Realizes`
-- GitHub の言葉：`GitHub.Issue`・`GitHub.Repo`・`GitHub.Merge`・`GitHub.Repo.Closed`・`GitHub.Repo.closedBy`
-- このモデルの言葉を GitHub で実現したもの：`GitHub.Repo.RepresentsChildren`・`GitHub.Resolved`・`GitHub.ChildDone`・`GitHub.Blocked`・`GitHub.Branch`・`GitHub.Repo.closedBy_eq_nil`
+- `Model.lean`：`Context.model`・`Context.gitHub`・`Source.Block.Realizes`・`GitHub.Issue`・`GitHub.Repo`・`GitHub.Merge`・`GitHub.Repo.Closed`・`GitHub.Repo.closedBy`・`GitHub.Repo.RepresentsChildren`・`GitHub.Resolved`・`GitHub.ChildDone`・`GitHub.Blocked`・`GitHub.Branch`
 
 ## 言葉の対応
 
