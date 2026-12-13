@@ -5,6 +5,7 @@ description: 振る舞いは操作で、状態と引数をとり、新たな状�
 tags: [development, behavior, verification]
 sources:
   - resource: ./Model.lean
+  - resource: ./Genre.lean
   - resource: ../Observation/Model.lean
   - resource: ../Need/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
@@ -16,8 +17,9 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## Lean で読むもの
 
-- `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`Factor.cases`・`Behavior`・`Behavior.Case`・`Behavior.cases`・`Behavior.expect`・`Behavior.restrict`・`Behavior.level`・`Behavior.Exposed`・`Behavior.Change`・`Behavior.Change.name`・`Behavior.Change.Exposed`・`Behavior.changes`・`Behavior.NamesDistinct`・`Behavior.Reader.Question.factors`・`Behavior.Reader.Question.expected`・`Behavior.Move.factors`・`Behavior.Move.expected`・`Behavior.genre`
-- [要求](../Need/need.md)の `Model.lean`：`Need.genre`
+- `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`Factor.cases`・`Behavior`・`Behavior.Case`・`Behavior.cases`・`Behavior.expect`・`Behavior.restrict`・`Behavior.level`・`Behavior.Exposed`・`Behavior.Change`・`Behavior.Change.name`・`Behavior.Change.Exposed`・`Behavior.changes`・`Behavior.NamesDistinct`
+- `Genre.lean`：`Behavior.Reader.Question.factors`・`Behavior.Reader.Question.expected`・`Behavior.Move.factors`・`Behavior.Move.expected`・`Behavior.genre`
+- [要求](../Need/need.md)の `Genre.lean`：`Need.genre`
 - [成果物](../Artifact/artifact.md)の `Model.lean`：`Artifact.BehaviorsNamed`
 - [割り方](../Split/split.md)の `Model.lean`：`Task.outerReach`
 - [観測](../Observation/observation.md)の `Model.lean`：`Implementation.observe`・`Behavior.RealizedBy`
