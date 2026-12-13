@@ -1,4 +1,4 @@
-import Knowledge.Development.UseCase.Enrich
+import Knowledge.Development.Behavior.Enrich
 import Knowledge.Development.Source.Model
 
 /-! # 観測のモデル

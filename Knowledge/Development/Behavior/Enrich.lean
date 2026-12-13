@@ -1,4 +1,4 @@
-import Knowledge.Development.UseCase.Model
+import Knowledge.Development.Behavior.Model
 
 /-! # ユースケースから振る舞いを作る
 
@@ -75,5 +75,15 @@ def UseCase.Run {fs : List Factor} (u : UseCase) (bs : List Behavior) (run : Lis
 def UseCase.Coherent (u : UseCase) (fs : List Factor) (bs : List Behavior) : Prop :=
   ∀ c : Factor.Case fs, c.Agrees u.start → ∀ run : List (Behavior.Step fs), u.Run bs run →
     ∃ c', Behavior.Leads run c c' ∧ c'.Agrees u.expected
+
+/-! ## ユースケースと振る舞いの対応 -/
+
+/-- ユースケースの一歩が、振る舞いにある。どの一歩にも、その名前の振る舞いが、振る舞いの並び `bs` にある。 -/
+def UseCase.Behaves (u : UseCase) (bs : List Behavior) : Prop :=
+  ∀ s ∈ u.steps, ∃ b ∈ bs, b.name = s.name
+
+/-- 振る舞いが、ユースケースから洗い出されている。ユースケースの並び `us` のどれかの一歩が、その名前で指す。 -/
+def Behavior.UsedBy (b : Behavior) (us : List UseCase) : Prop :=
+  ∃ u ∈ us, ∃ s ∈ u.steps, s.name = b.name
 
 end Knowledge.Development

@@ -81,32 +81,32 @@ theorem PullRequest.defaultMinimalSource_iff_of_sub {c : Developer} {r p p' : Pu
 theorem PullRequest.default_cost_le_of_refactoring {c : Developer} {r p p' : PullRequest}
     (hr : r.issue.Refactoring) (hres : r.Resolves) (hb : r.base = p.base) (ha : r.result = p'.base)
     (hi : p'.issue = p.issue) {b : Artifact} (hd : p.DefaultMinimalSource c b)
-    (hout : Source.cost c b.rules (p'.base.outsideSources p.issue.workArea) ≤
-      Source.cost c b.rules (p.base.outsideSources p.issue.workArea))
+    (hout : Source.cost c b.spec.rules (p'.base.outsideSources p.issue.workArea) ≤
+      Source.cost c b.spec.rules (p.base.outsideSources p.issue.workArea))
     (hcarry : ∃ x : Artifact, x.spec = b.spec ∧
       x.Correct ∧ x.Conforms ∧ Artifact.SameOutside p.issue.workArea p'.base x ∧
-      Source.cost c b.rules (x.zoneSources p.issue.workArea) ≤ Source.cost c b.rules (b.zoneSources p.issue.workArea)) :
+      Source.cost c b.spec.rules (x.zoneSources p.issue.workArea) ≤ Source.cost c b.spec.rules (b.zoneSources p.issue.workArea)) :
     ∀ b', p'.DefaultMinimalSource c b' → NoWorse (Artifact.ruleSourceCost c) b' b := by
   intro b' hd'
   simp only [PullRequest.DefaultMinimalSource, Change.DefaultMinimalSource, PullRequest.change] at hd hd'
   obtain ⟨x, hxs, hxc, hxf, hxo, hxz⟩ := hcarry
-  have hxu : x.rules = b.rules := congrArg Artifact.Spec.rules hxs
+  have hxu : x.spec.rules = b.spec.rules := congrArg Artifact.Spec.rules hxs
   have hk : r.result.spec = r.base.spec := PullRequest.keeps_of_refactoring hr hres
   rw [hb, ha] at hk
   obtain ⟨hs, hm⟩ := hd
   obtain ⟨hs', hm'⟩ := hd'
   rw [hi, hk] at hs'
   have hbs : b'.spec = b.spec := hs'.trans hs.symm
-  have hbu : b'.rules = b.rules := congrArg Artifact.Spec.rules hbs
+  have hbu : b'.spec.rules = b.spec.rules := congrArg Artifact.Spec.rules hbs
   -- 載せ替えたものは、リファクタリングの後の既定路線と比べる相手の一つ
-  have hle : Source.cost c b'.rules b'.sources ≤ Source.cost c x.rules x.sources :=
+  have hle : Source.cost c b'.spec.rules b'.sources ≤ Source.cost c x.spec.rules x.sources :=
     hm'.2.2.2 x (hxs.trans hbs.symm) hxc hxf (by rw [hi]; exact hxo)
   -- 載せ替えたものの費用は、作業領域の中と外に分けて、`b` より大きくない
-  have hx : Source.cost c x.rules x.sources ≤ Source.cost c b.rules b.sources := by
-    rw [hxu, Artifact.sourceCost_split c b.rules x p.issue.workArea, Artifact.sourceCost_split c b.rules b p.issue.workArea,
+  have hx : Source.cost c x.spec.rules x.sources ≤ Source.cost c b.spec.rules b.sources := by
+    rw [hxu, Artifact.sourceCost_split c b.spec.rules x p.issue.workArea, Artifact.sourceCost_split c b.spec.rules b p.issue.workArea,
       ← Artifact.SameOutside.outsideSources_eq hxo, ← Artifact.SameOutside.outsideSources_eq hm.2.2.1]
     exact Nat.add_le_add hxz hout
-  show Rule.cost c b'.rules + Source.cost c b'.rules b'.sources ≤ Rule.cost c b.rules + Source.cost c b.rules b.sources
+  show Rule.cost c b'.spec.rules + Source.cost c b'.spec.rules b'.sources ≤ Rule.cost c b.spec.rules + Source.cost c b.spec.rules b.sources
   rw [hbu] at hle ⊢
   exact Nat.add_le_add_left (Nat.le_trans hle (hxu ▸ hx)) _
 
@@ -124,7 +124,7 @@ theorem Artifact.rival_iff_of_sameOutside {z : Map.Zone} {a a' b : Artifact} (hs
 /-- 比べる相手が同じ二つの成果物は、最小の費用も同じ。 -/
 theorem Artifact.leastSourceCost_eq_of_rival_iff (c : Developer) {z : Map.Zone} {a a' : Artifact}
     (hr : ∀ b, Artifact.Rival z a' b ↔ Artifact.Rival z a b) (hn : ¬∃ b, Artifact.Rival z a b) :
-    a'.leastSourceCost c z = Source.cost c a'.rules a'.sources ∧ a.leastSourceCost c z = Source.cost c a.rules a.sources := by
+    a'.leastSourceCost c z = Source.cost c a'.spec.rules a'.sources ∧ a.leastSourceCost c z = Source.cost c a.spec.rules a.sources := by
   have hn' : ¬∃ b, Artifact.Rival z a' b := fun ⟨b, hb⟩ => hn ⟨b, (hr b).mp hb⟩
   constructor
   · simp only [Artifact.leastSourceCost]
@@ -138,10 +138,10 @@ theorem PullRequest.Refactors.entropy_le {c : Developer} {p : PullRequest} (h : 
     p.result.entropy c p.issue.workArea ≤ p.base.entropy c p.issue.workArea := by
   have hk : p.result.spec = p.base.spec := h.keeps
   have hso : Artifact.SameOutside p.issue.workArea p.base p.result := Classical.not_not.mp hz
-  have hrules : p.result.rules = p.base.rules := congrArg Artifact.Spec.rules hk
+  have hrules : p.result.spec.rules = p.base.spec.rules := congrArg Artifact.Spec.rules hk
   have hriv := fun b => Artifact.rival_iff_of_sameOutside (b := b) hk hso
   -- 今の費用は大きくならない
-  have hcost : Source.cost c p.result.rules p.result.sources ≤ Source.cost c p.base.rules p.base.sources := by
+  have hcost : Source.cost c p.result.spec.rules p.result.sources ≤ Source.cost c p.base.spec.rules p.base.sources := by
     rw [Artifact.sourceCost_split c _ p.result p.issue.workArea, Artifact.sourceCost_split c _ p.base p.issue.workArea,
       hso.outsideSources_eq, hrules]
     have := h.2.2

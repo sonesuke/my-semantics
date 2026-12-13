@@ -21,5 +21,5 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 ## ほかとのつながり
 
 - 照合する実装全体は、[ソース](../Source/source.md)のコードの並びである。成果物の実装全体（`Artifact.code`）は、[成果物](../Artifact/artifact.md)が持つ。
-- 振る舞いの実現は、成果物が正しいか（[正しさと適合](../Correctness/correctness.md)）の半分になる。
+- 振る舞いの実現は、成果物が正しいか（[成果物](../Artifact/artifact.md)の `Correctness.lean`）の半分になる。
 - 振る舞いを単体で確かめた結果から、ユースケースの実現を論証で導ける。確かめ方は[検証](../Verification/verification.md)が持つ。

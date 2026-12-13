@@ -22,7 +22,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 | --- | --- | --- |
 | ソース | 宣言の形（`Source.Form.intent`）。主張（`theorem`）は主張で、定義（`def`）は docstring で止まれる | 宣言の見出し（名前と型と docstring） |
 
-ドキュメント（md）の受け持ちは、[構造](../Structure/structure.md)の「読ませるかと要約の受け持ち」にある。
+ドキュメント（md）の受け持ちは、[成果物](../Artifact/artifact.md)の `Artifact.DocumentsGuide` にある。
 
 ## ほかとのつながり
 

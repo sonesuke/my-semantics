@@ -52,9 +52,9 @@ theorem Change.cost_le_default (c : Developer) (ch : Change)
   obtain ⟨b', hb', heq⟩ := hacc
   obtain ⟨hs, hm⟩ := hb
   obtain ⟨hs', hm'⟩ := hb'
-  have hrules : b'.rules = b.rules := congrArg Artifact.Spec.rules (hs'.trans hs.symm)
-  have hsrc : Source.cost c b'.rules b'.sources ≤
-      Source.cost c b.rules b.sources :=
+  have hrules : b'.spec.rules = b.spec.rules := congrArg Artifact.Spec.rules (hs'.trans hs.symm)
+  have hsrc : Source.cost c b'.spec.rules b'.sources ≤
+      Source.cost c b.spec.rules b.sources :=
     hm'.2.2.2 b (hs.trans hs'.symm) hm.1 hm.2.1 hm.2.2.1
   have hle : b'.ruleSourceCost c ≤ b.ruleSourceCost c := by
     simp only [Artifact.ruleSourceCost]

@@ -119,7 +119,7 @@ theorem ParentPullRequest.done {pp : ParentPullRequest} {b : Branch} (h : pp.Fit
   intro r hr
   apply h.keeps (.change p) (Branch.change_mem_incomings hp) r
   rw [hres.requirements_eq]
-  exact p.1.issue.changeRequest.proposed_mem p.1.base.requirements r hr
+  exact p.1.issue.changeRequest.proposed_mem p.1.base.spec.requirements r hr
 
 /-- 表の子は、どれも、その要件がブランチの成果物で成り立つ。いつもの PR が応えた子は済んでいて、成果物が正しいため。
 入れ子の親の PR が応えた子は、その要件をブランチが外さないため。 -/

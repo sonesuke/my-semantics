@@ -32,7 +32,7 @@ opaque Evidence.Covers : List Evidence → (b : Behavior) → b.guard.Case → P
 open Classical in
 /-- 仕様に加える振る舞い。変更要件を断面 `a` の仕様に当てた振る舞いのうち、`a` にないもの。 -/
 noncomputable def Task.addedBehaviors (t : Task) (a : Artifact) : List Behavior :=
-  (t.changeRequest.applySpec a.spec).behaviors.filter fun b => decide (b ∉ a.behaviors)
+  (t.changeRequest.applySpec a.spec).behaviors.filter fun b => decide (b ∉ a.spec.behaviors)
 
 open Classical in
 /-- 人が確かめる費用（見込み）。仕様に加える振る舞いの組み合わせのうち、外から見える振る舞いのものと、自動の証拠が含まないものを、

@@ -11,7 +11,7 @@ open Knowledge.Discipline (Justification Admits)
 
 /-- 断面の設計ルール。ルールのうち、設計ルールであるもの。 -/
 def Artifact.designRules (a : Artifact) : List Rule :=
-  a.rules.filter (·.kind = .design)
+  a.spec.rules.filter (·.kind = .design)
 
 /-- 適合の検査。差分 `d` の変更後の設計ルールごとに、どのソースも守るか理由を書いていることを、確かめたか、確かめない理由を持つ（逸脱の段）。
 運用ルールは、ソース一つずつの書き方ではないので、ここでは確かめない。

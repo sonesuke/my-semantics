@@ -20,10 +20,7 @@ structure Artifact.ChangeRequest where
   behaviors : List Behavior → List Behavior           -- 振る舞いの変え方
   rules : List Rule → List Rule                       -- 設計ルールの変え方
   useCases : List UseCase → List UseCase              -- ユースケースの変え方
-  derivedFrom : (Requirement → List Requirement.Basis) → Requirement → List Requirement.Basis  -- 要件の出どころの変え方
   constraints : List Constraint → List Constraint     -- 制約の変え方
-  ruleBasis : (Rule → List Requirement) → Rule → List Requirement  -- ルールの出どころの変え方
-  ruleJudgment : (Rule → Option Justification) → Rule → Option Justification  -- ルールの判断の変え方
   justification : Justification                       -- なぜこの変更を求めるか
 
 /-- 変更要件が提案する要件の葉。満たされたかは、葉の命題一つずつで判断できる。 -/
@@ -42,40 +39,32 @@ def Artifact.ChangeRequest.RequestWorded (cr : Artifact.ChangeRequest)
 
 /-- 上のコンテキストが断面のユースケースの語でできていれば、使う人から見た言葉で書かれているとは、要件の葉の語がどれもユースケースの語であること。 -/
 theorem Artifact.ChangeRequest.requestWorded_iff_of_speaksUseCases {a : Artifact} {upper : DomainModeling.Context}
-    (h : a.SpeaksUseCases upper) (cr : Artifact.ChangeRequest) :
-    cr.RequestWorded upper ↔ ∀ p ∈ cr.atoms, ∀ w ∈ p.words, w ∈ a.useCaseWords := by
+    (h : a.spec.SpeaksUseCases upper) (cr : Artifact.ChangeRequest) :
+    cr.RequestWorded upper ↔ ∀ p ∈ cr.atoms, ∀ w ∈ p.words, w ∈ a.spec.useCaseWords := by
   unfold Artifact.ChangeRequest.RequestWorded
   exact forall₂_congr fun _ _ => forall₂_congr fun w _ => h w
-
-/-- 変更要件を当てた成果物。適用先 `a` に変更要件 `cr` を当て、ファイルを `fs` にしたもの。 -/
-def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
-    (fs : Artifact.Files) : Artifact :=
-  { requirements := cr.requirements a.requirements
-    behaviors := cr.behaviors a.behaviors
-    map := fs.map
-    refs := fs.refs
-    rules := cr.rules a.rules
-    useCases := cr.useCases a.useCases
-    derivedFrom := cr.derivedFrom a.derivedFrom
-    constraints := cr.constraints a.constraints
-    ruleBasis := cr.ruleBasis a.ruleBasis
-    ruleJudgment := cr.ruleJudgment a.ruleJudgment }
 
 /-- 変更要件を、仕様に当てたもの。 -/
 def Artifact.ChangeRequest.applySpec (cr : Artifact.ChangeRequest) (s : Artifact.Spec) : Artifact.Spec :=
   ⟨cr.requirements s.requirements, cr.behaviors s.behaviors, cr.rules s.rules, cr.useCases s.useCases,
-    cr.derivedFrom s.derivedFrom, cr.constraints s.constraints, cr.ruleBasis s.ruleBasis,
-    cr.ruleJudgment s.ruleJudgment⟩
+    cr.constraints s.constraints⟩
+
+/-- 変更要件を当てた成果物。適用先 `a` に変更要件 `cr` を当て、ファイルを `fs` にしたもの。 -/
+def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
+    (fs : Artifact.Files) : Artifact :=
+  { spec := cr.applySpec a.spec
+    map := fs.map
+    refs := fs.refs }
 
 /-- 変更要件を当てた成果物の仕様は、変更要件を仕様に当てたもの。 -/
 theorem Artifact.ChangeRequest.spec_apply (cr : Artifact.ChangeRequest) (a : Artifact) (fs : Artifact.Files) :
     (cr.apply a fs).spec = cr.applySpec a.spec :=
   rfl
 
-/-- ルールを変える。仕様 `s` に当てると、ルールか、その出どころか、判断が変わる。
+/-- ルールを変える。仕様 `s` に当てると、ルール（中身・出どころ・判断）が変わる。
 設計ルールは、要件を実現するときの枠なので、変えるには、変更要件がそれを明示的に求めていなければならない（`PullRequest.RulesRequested`）。 -/
 def Artifact.ChangeRequest.ChangesRules (cr : Artifact.ChangeRequest) (s : Artifact.Spec) : Prop :=
-  cr.rules s.rules ≠ s.rules ∨ cr.ruleBasis s.ruleBasis ≠ s.ruleBasis ∨ cr.ruleJudgment s.ruleJudgment ≠ s.ruleJudgment
+  cr.rules s.rules ≠ s.rules
 
 /-- 何も変えない変更要件。何も提案せず、仕様をそのままにする。理由 `j` だけを持つ。 -/
 def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest where
@@ -85,10 +74,7 @@ def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest whe
   behaviors := id
   rules := id
   useCases := id
-  derivedFrom := id
   constraints := id
-  ruleBasis := id
-  ruleJudgment := id
   justification := j
 
 /-- 何も変えない変更要件は、仕様をそのままにする。 -/
@@ -99,7 +85,7 @@ theorem Artifact.ChangeRequest.applySpec_keep (j : Justification) (s : Artifact.
 /-- 変更要件を当てた成果物は、提案した要件を、取り込まれた要件として持つ。 -/
 theorem Artifact.ChangeRequest.proposed_mem_apply (cr : Artifact.ChangeRequest) (a : Artifact)
     (fs : Artifact.Files) {r : Requirement} (hr : r ∈ cr.proposed) :
-    r ∈ (cr.apply a fs).requirements :=
-  cr.proposed_mem a.requirements r hr
+    r ∈ (cr.apply a fs).spec.requirements :=
+  cr.proposed_mem a.spec.requirements r hr
 
 end Knowledge.Development

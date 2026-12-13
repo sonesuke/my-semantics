@@ -1,4 +1,4 @@
-import Knowledge.Development.Correctness.Model
+import Knowledge.Development.Artifact.Correctness
 import Knowledge.Development.Task.WorkArea
 import Knowledge.Development.Rule.Model
 import Knowledge.Development.Source.Model
@@ -61,7 +61,7 @@ noncomputable def Source.cost (c : Developer) (rules : List Rule) (ss : List Sou
 
 /-- 区域のソースの費用。区域 `z` のソースを、成果物のルールを覚えた開発者の頭の中のモデルで読む費用の合計。 -/
 noncomputable def Artifact.zoneSourceCost (c : Developer) (z : Map.Zone) (a : Artifact) : Nat :=
-  Source.cost c a.rules (a.zoneSources z)
+  Source.cost c a.spec.rules (a.zoneSources z)
 
 private theorem sum_map_filter_add {β : Type} (l : List β) (P : β → Prop) [DecidablePred P] (h : β → Nat) :
     (l.map h).sum = ((l.filter fun x => decide (P x)).map h).sum + ((l.filter fun x => decide (¬P x)).map h).sum := by
@@ -120,14 +120,14 @@ theorem Source.cost_le_of_subset (c : Developer) {rs rs' : List Rule} (h : rs �
 /-- ルールとソースの費用。ルールを増やすと、覚える費用は増え（`Rule.cost_le_of_sublist`）、ソースを読む費用は減る
 （`Source.cost_le_of_subset`）ので、和で釣り合いを測る。 -/
 noncomputable def Artifact.ruleSourceCost (c : Developer) (a : Artifact) : Nat :=
-  Rule.cost c a.rules + Source.cost c a.rules a.sources
+  Rule.cost c a.spec.rules + Source.cost c a.spec.rules a.sources
 
 /-- 区域の中でソースが最小。区域 `z` の外が断面 `o` のままで、仕様（`Artifact.Spec`）が同じものの中で、
 ソースの費用がどれより大きくない（程度）。区域の外は `o` のまま比べるので、区域の外の汚れは、最小かどうかに関わらない。 -/
 def Artifact.MinimalSource (c : Developer) (a : Artifact) (z : Map.Zone) (o : Artifact) : Prop :=
   a.Correct ∧ a.Conforms ∧ Artifact.SameOutside z o a ∧
     ∀ b : Artifact, b.spec = a.spec → b.Correct → b.Conforms → Artifact.SameOutside z o b →
-      NoWorse (fun x : Artifact => Source.cost c x.rules x.sources) a b
+      NoWorse (fun x : Artifact => Source.cost c x.spec.rules x.sources) a b
 
 /-- 断面全体を区域にすれば、区域の中でソースが最小であることは、成果物全体でソースが最小であること
 （仕様が同じどの成果物より、ソースの費用が大きくない）になる。 -/
@@ -135,7 +135,7 @@ theorem Artifact.minimalSource_whole_iff (c : Developer) (o a : Artifact) :
     a.MinimalSource c Map.Zone.whole o ↔
       a.Correct ∧ a.Conforms ∧
         ∀ b : Artifact, b.spec = a.spec → b.Correct → b.Conforms →
-          NoWorse (fun x : Artifact => Source.cost c x.rules x.sources) a b := by
+          NoWorse (fun x : Artifact => Source.cost c x.spec.rules x.sources) a b := by
   constructor
   · rintro ⟨hc, hf, _, hm⟩
     exact ⟨hc, hf, fun b h1 h2 h3 => hm b h1 h2 h3 (Artifact.sameOutside_whole o b)⟩
@@ -166,26 +166,26 @@ def Artifact.Rival (z : Map.Zone) (a b : Artifact) : Prop :=
 /-- 最小の費用。比べる相手のソースの費用のうち、最小のもの。相手がなければ、今の費用とする。 -/
 noncomputable def Artifact.leastSourceCost (c : Developer) (a : Artifact) (z : Map.Zone) : Nat :=
   open Classical in
-  if h : ∃ n, ∃ b, Artifact.Rival z a b ∧ Source.cost c b.rules b.sources = n then
+  if h : ∃ n, ∃ b, Artifact.Rival z a b ∧ Source.cost c b.spec.rules b.sources = n then
     Classical.choose (exists_least h)
-  else Source.cost c a.rules a.sources
+  else Source.cost c a.spec.rules a.sources
 
 /-- エントロピー。区域 `z` で、今のソースの費用が、同じ仕様で達成できる最小の費用を超える分。 -/
 noncomputable def Artifact.entropy (c : Developer) (a : Artifact) (z : Map.Zone) : Nat :=
-  Source.cost c a.rules a.sources - a.leastSourceCost c z
+  Source.cost c a.spec.rules a.sources - a.leastSourceCost c z
 
 /-- 最小の費用は、比べる相手のどれの費用より大きくない。 -/
 theorem Artifact.leastSourceCost_le (c : Developer) {a b : Artifact} {z : Map.Zone} (hb : Artifact.Rival z a b) :
-    a.leastSourceCost c z ≤ Source.cost c b.rules b.sources := by
-  have h : ∃ n, ∃ b, Artifact.Rival z a b ∧ Source.cost c b.rules b.sources = n := ⟨_, b, hb, rfl⟩
+    a.leastSourceCost c z ≤ Source.cost c b.spec.rules b.sources := by
+  have h : ∃ n, ∃ b, Artifact.Rival z a b ∧ Source.cost c b.spec.rules b.sources = n := ⟨_, b, hb, rfl⟩
   simp only [Artifact.leastSourceCost, h, dite_true]
   exact (Classical.choose_spec (exists_least h)).2 _ ⟨b, hb, rfl⟩
 
 /-- 最小の費用は、比べる相手のどれかの費用である。 -/
 theorem Artifact.leastSourceCost_attained (c : Developer) {a : Artifact} {z : Map.Zone}
-    (h : ∃ b, Artifact.Rival z a b) : ∃ b, Artifact.Rival z a b ∧ Source.cost c b.rules b.sources = a.leastSourceCost c z := by
+    (h : ∃ b, Artifact.Rival z a b) : ∃ b, Artifact.Rival z a b ∧ Source.cost c b.spec.rules b.sources = a.leastSourceCost c z := by
   obtain ⟨b, hb⟩ := h
-  have h' : ∃ n, ∃ b, Artifact.Rival z a b ∧ Source.cost c b.rules b.sources = n := ⟨_, b, hb, rfl⟩
+  have h' : ∃ n, ∃ b, Artifact.Rival z a b ∧ Source.cost c b.spec.rules b.sources = n := ⟨_, b, hb, rfl⟩
   simp only [Artifact.leastSourceCost, h', dite_true]
   exact (Classical.choose_spec (exists_least h')).1
 
@@ -200,10 +200,10 @@ theorem Artifact.entropy_eq_zero_iff (c : Developer) {a : Artifact} {z : Map.Zon
   · intro h
     refine ⟨hc, hf, Map.Zone.SameOutside.refl z a.map, fun b hs hbc hbf hso => ?_⟩
     have hle := Artifact.leastSourceCost_le c (a := a) ⟨hs, hbc, hbf, hso⟩
-    have : Source.cost c a.rules a.sources ≤ a.leastSourceCost c z := by
+    have : Source.cost c a.spec.rules a.sources ≤ a.leastSourceCost c z := by
       unfold Artifact.entropy at h; omega
-    have hr : b.rules = a.rules := congrArg Artifact.Spec.rules hs
-    show Source.cost c a.rules a.sources ≤ Source.cost c b.rules b.sources
+    have hr : b.spec.rules = a.spec.rules := congrArg Artifact.Spec.rules hs
+    show Source.cost c a.spec.rules a.sources ≤ Source.cost c b.spec.rules b.sources
     omega
   · rintro ⟨_, _, _, hm⟩
     obtain ⟨b, ⟨hs, hbc, hbf, hso⟩, he⟩ := Artifact.leastSourceCost_attained c ⟨a, Artifact.rival_self z hc hf⟩

@@ -23,7 +23,7 @@ open Classical in
 theorem Task.outerReach_pos_of_exposed {t : Task} {a : Artifact} {b : Behavior} (hb : b ∈ t.addedBehaviors a)
     (he : b.Exposed) : 0 < t.outerReach a := by
   unfold Task.outerReach Task.exposedChanges Behavior.changes
-  refine List.length_pos_of_mem (a := match (a.behaviors.filter fun o => decide (o ∉ (t.changeRequest.applySpec a.spec).behaviors)).find?
+  refine List.length_pos_of_mem (a := match (a.spec.behaviors.filter fun o => decide (o ∉ (t.changeRequest.applySpec a.spec).behaviors)).find?
       (fun o => decide (o.name = b.name)) with
     | some o => .modify o b
     | none => .add b) (List.mem_filter.mpr ⟨List.mem_append_left _ (List.mem_map.mpr ⟨b, hb, rfl⟩), ?_⟩)

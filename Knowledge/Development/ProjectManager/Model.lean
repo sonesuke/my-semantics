@@ -338,7 +338,7 @@ theorem ProjectManager.Watches.asks_approver_of_unsound {pm : ProjectManager} {s
 theorem ProjectManager.Watches.asks_developer_of_unstaged {pm : ProjectManager} {s : Repository}
     (h : pm.Watches s) {pre post : List Repository.Deployment} {d : Repository.Deployment}
     (heq : s.deployed = pre ++ d :: post) (hk : 0 < d.scope) {b : Behavior} (hb : b.Exposed)
-    (hc : Repository.Deployment.LiveAt pre d.scope b ↔ b ∉ d.artifact.behaviors)
+    (hc : Repository.Deployment.LiveAt pre d.scope b ↔ b ∉ d.artifact.spec.behaviors)
     (hn : ¬Repository.Deployment.TriedNarrower pre d b) : pm.asked s .developer :=
   h ProjectManager.Norm.staged (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => hn (hall pre d post heq hk b hb hc)
@@ -368,6 +368,6 @@ theorem ProjectManager.introduce_norms (pm : ProjectManager) (n : ProjectManager
 def ProjectManager.RuleIssue (s : Repository) (i : Issue) : Prop :=
   i.changeRequest.ChangesRules s.artifact.spec ∧
     let sp := i.changeRequest.applySpec s.artifact.spec
-    ∀ u ∈ sp.rules, ∀ r ∈ sp.ruleBasis u, r ∈ sp.requirements
+    ∀ u ∈ sp.rules, ∀ r ∈ u.basis, r ∈ sp.requirements
 
 end Knowledge.Development
