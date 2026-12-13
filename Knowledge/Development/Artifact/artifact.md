@@ -5,29 +5,33 @@ description: 開発者が作り保守するもの。リポジトリの断面と�
 tags: [development, artifact]
 sources:
   - resource: ./Model.lean
-  - resource: ./Reader.lean
-  - resource: ./Genre.lean
+  - resource: ../Actor/Model.lean
+  - resource: ../Behavior/Model.lean
+  - resource: ../Need/Model.lean
+  - resource: ../Requirement/Model.lean
+  - resource: ../Constraint/Model.lean
+  - resource: ../Rule/Model.lean
 generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ---
 
 # 成果物
 
-成果物（`Artifact`）は、開発者が作り、保守するもの。リポジトリの断面（ある時点のブランチの中身）として扱う。[要求](../Need/need.md)・[制約](../Constraint/constraint.md)・取り込まれた[要件](../Requirement/requirement.md)・振る舞い・断面の[地図](../../InformationArchitecture/Map/map.md)（葉はドキュメント・[ソース](../Source/source.md)・それ以外のファイル）・設計ルールからなる。
+成果物（`Artifact`）は、開発者が作り、保守するもの。リポジトリの断面（ある時点のブランチの中身）として扱う。[要求](../Need/need.md)・[制約](../Constraint/constraint.md)・取り込まれた[要件](../Requirement/requirement.md)・振る舞い・断面の[地図](../../InformationArchitecture/Map/map.md)（葉はドキュメント・[ソース](../Source/source.md)・それ以外のファイル）・[設計ルール](../Rule/rule.md)からなる。
 
 ## Lean で読むもの
 
-`Model.lean` に、次の順で置いている。ソースとそれ以外のファイルは[ソース](../Source/source.md)に、変更は[変更要件](../ChangeRequest/change-request.md)に置く。仕様のドキュメントの読者は `Reader.lean` に、種類は `Genre.lean` に置く。
+`Model.lean` に、次の順で置いている。ソースとそれ以外のファイルは[ソース](../Source/source.md)に、設計ルールは[設計ルール](../Rule/rule.md)に、変更は[変更要件](../ChangeRequest/change-request.md)に置く。仕様のドキュメントの種類ごとの働きと並びは、項目のフォルダ（[アクター](../Actor/actor.md)・[振る舞い](../Behavior/behavior.md)・[要求](../Need/need.md)・[要件](../Requirement/requirement.md)・[制約](../Constraint/constraint.md)・[設計ルール](../Rule/rule.md)）に置く。
 
 - 観測される振る舞い（期待される振る舞いは[振る舞い](../Behavior/behavior.md)）：`Implementation.observe`・`Behavior.RealizedBy`・`Behavior.RealizedBy.observe_eq`・`Behavior.not_realizedBy_of_case`
 - 観測される畳み込み（ユースケースは[ユースケース](../UseCase/use-case.md)）：`UseCase.observe`・`UseCase.RealizedBy`・`Behavior.RealizedBy.observe_apply`・`Behavior.foldl_observe`・`UseCase.realizedBy_of_behaviors`
-- 成果物：`Rule`・`Rule.Basis`・`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.spec_eq_iff`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
+- 成果物：`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.spec_eq_iff`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
 - 要求の実現：`Need.UseCaseRealizedIn`・`Constraint.SatisfiedBy`・`Need.Realized`・`Need.not_realized_of_violates`・`Need.Realized.of_useCase`・`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`
 - 置き場所と事実：`Fact`・`Place.Has`・`Artifact.mem_places`
 - 抽象度：`Fact.level`・`Place.level`・`Artifact.Leveled`・`Artifact.Leveled.not_has_of_level_ne`・`Artifact.Leveled.document_source`
-- 断面を読む：`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.UseCasesLeveled`・`Artifact.useCases`・`Artifact.actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.SpecDocumented.not_in_sources`
-- 仕様のドキュメントの読者（`Reader.lean`）：`Artifact.Spec.reader`・`Artifact.Spec.Reader.purpose`・`Artifact.Spec.Item.question` と、読者の問い（`Artifact.Spec.Reader.Question.*`）
-- 仕様のドキュメントの種類（`Genre.lean`）：`Artifact.Spec.Kind`・`Artifact.Spec.Item.kind`・`Artifact.Spec.Kind.genre`・`Artifact.Spec.Item.question_answered`・`Artifact.Spec.Kind.Holds`・`Artifact.Spec.Item.StatedIn`・`Artifact.Spec.Item.PlacedIn`・`Artifact.SpecInGenres`・`Artifact.SpecInGenres.specDocumented`・`Artifact.SpecInGenres.derived`、働き（`Artifact.Spec.Move.*`）
-- 仕様のドキュメントの参照（`Genre.lean`）：`Artifact.Spec.Kind.rank`・`Artifact.Spec.Item.ReferredBy`・`Artifact.Spec.Item.RefersTo`・`Artifact.SpecReferencesDown`・`Artifact.SpecReferencesDown.rank_lt`・`Artifact.SpecReferencesDown.mem`・`Artifact.SpecReferencesDown.useCase_not_rule`・`Artifact.SpecReferencesDown.not_rule`・`Artifact.SpecReferencesDown.acyclic`・`Artifact.SpecReferencesDown.not_copy`
+- 断面を読む：`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.UseCasesLeveled`・`Artifact.useCases`・`Artifact.actors`・`Artifact.subject_mem_actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.SpecDocumented.not_in_sources`
+- 仕様のドキュメントの読者：`Artifact.Spec.Item.question`・`Artifact.Spec.Reader.purpose`・`Artifact.Spec.reader`
+- 仕様のドキュメントの種類：`Artifact.Spec.Kind`・`Artifact.Spec.Item.kind`・`Artifact.Spec.Kind.genre`・`Artifact.Spec.Item.question_answered`・`Artifact.Spec.Item.StatedIn`・`Artifact.Spec.Kind.Holds`・`Artifact.Spec.Item.PlacedIn`・`Artifact.SpecInGenres`・`Artifact.SpecInGenres.specDocumented`・`Artifact.SpecInGenres.derived`
+- 仕様のドキュメントの参照：`Artifact.Spec.Kind.rank`・`Artifact.Spec.Item.ReferredBy`・`Artifact.Spec.Item.RefersTo`・`Artifact.SpecReferencesDown`・`Artifact.SpecReferencesDown.rank_lt`・`Artifact.SpecReferencesDown.mem`・`Artifact.SpecReferencesDown.useCase_not_rule`・`Artifact.SpecReferencesDown.not_rule`・`Artifact.SpecReferencesDown.acyclic`・`Artifact.SpecReferencesDown.not_copy`
 - 正しさと適合：`Proposition.Holds`・`Requirement.Holds`・`Artifact.Correct`・`Artifact.Conforms`・`Artifact.Correct.useCaseRealized`
 - SSoT：`Place.DerivedFrom`・`Artifact.ChecksMatch`・`Place.Cites`・`Artifact.SyncedCopy`・`Artifact.JustifiedCopy`・`Artifact.SingleSource`・`Artifact.singleSource_iff_of_leveled`
 - よく構造化されていること：`Artifact.WellStructured`・`Artifact.DocumentsGuide`・`Artifact.documents_wellStructured`
@@ -68,7 +72,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 - 要件を、機能要件と非機能要件に分けない。ふつう非機能要件と呼ばれるもののうち、あるユースケースの質（応答の速さなど）は、そのユースケースの要件になる。どのユースケースにもかかる選べない条件は制約に、ソースの書き方の決まり（保守のしやすさなど）は設計ルールになる。
 - ユースケースは、振る舞いを畳み込む使い方で、振る舞いの一つの型ではない。ユースケースのドキュメントは、流れの節で振る舞いを名前で参照し、その期待値を書き写さない。要求のユースケースは、要求と同じユースケースのドキュメントに書く。
-- アクターは、要求に登場することで断面にある。
+- [アクター](../Actor/actor.md)は、要求に登場することで断面にある。ユースケースの主体は、断面のアクターのどれかの一員である。
 - 参照は、依存の順で下へだけ向ける。
 
 ```

@@ -4,6 +4,7 @@
 
 ## 構成
 
+- [アクター](./Actor/actor.md)
 - [成果物](./Artifact/artifact.md)
 - [振る舞い](./Behavior/behavior.md)
 - [変更要件](./ChangeRequest/change-request.md)
@@ -20,6 +21,7 @@
 - [リポジトリ](./Repository/repository.md)
 - [Requestor](./Requestor/requestor.md)
 - [要件](./Requirement/requirement.md)
+- [設計ルール](./Rule/rule.md)
 - [ソース](./Source/source.md)
 - [割り方](./Split/split.md)
 - [Task](./Task/task.md)
