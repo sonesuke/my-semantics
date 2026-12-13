@@ -18,6 +18,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 ## Lean で読むもの
 
 - `Model.lean`：`Goal`・`Need`・`Need.words`
+- ユースケースのドキュメント（`Model.lean`）：`Need.Reader.Question.act`・`Need.Reader.Question.flow`・`Need.Move.useCase`・`Need.Move.flow`・`Need.genre`。因子と水準の働きは[振る舞い](../Behavior/behavior.md)の `Behavior.Move.factors` を、要件の働きは[要件](../Requirement/requirement.md)の `Requirement.Move.requirements` を使う
 - 主体のアクター：`Actor`（[アクター](../Actor/actor.md)）
 - 断面のアクター：`Artifact.actors`・`Artifact.subject_mem_actors`（[成果物](../Artifact/artifact.md)）
 - 目的を実現する使い方は、[ユースケース](../UseCase/use-case.md)である：`UseCase`

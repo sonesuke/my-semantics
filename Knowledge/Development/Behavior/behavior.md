@@ -18,6 +18,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 
 - `Model.lean`：`Level`・`Factor`・`Factor.Fits`・`Factor.Case`・`Factor.cases`・`Factor.mem_cases`・`Behavior`・`Behavior.Case`・`Behavior.cases`・`Behavior.mem_cases`・`Behavior.expect`・`Behavior.restrict`・`Behavior.level`
 - 外から見える振る舞いの変化（`Model.lean`）：`Behavior.Exposed`・`Behavior.Change`・`Behavior.Change.Exposed`・`Behavior.changes`・`Behavior.changes_self`
+- 期待される振る舞いのドキュメント（`Model.lean`）：`Behavior.Reader.Question.factors`・`Behavior.Reader.Question.expected`・`Behavior.Move.factors`・`Behavior.Move.expected`・`Behavior.genre`。因子と水準の働きは、ユースケースのドキュメントも使う：`Need.genre`（[要求](../Need/need.md)）
 - 外から見える変化の数で、割り方の外の巻き込みを見込むのは、[割り方](../Split/split.md)である：`Task.outerReach`
 - 観測と照合は、実装を持つ[成果物](../Artifact/artifact.md)の `Model.lean` に置く：`Implementation.observe`・`Behavior.RealizedBy`
 - 状態と引数の組一つずつの照合を確かめるのは、[検証](../Verification/verification.md)である：`Behavior.Matches`
