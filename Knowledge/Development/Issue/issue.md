@@ -17,13 +17,6 @@ Issue は、[Task](../Task/task.md) の計画を伝える文書である。要�
 
 ここでは、Task の内容を実装する人と承認者にどう伝えるかを扱う。作業をどう分け、どんな単位で束ねるかは Task のページで扱う。本文とコメントの使い分けは、GitHub の機能の使い方なので、[このモデルと GitHub](../GitHub/github.md) で述べる。
 
-## Lean で読むもの
-
-- `Model.lean`：`Issue`・`Issue.task`・`Issue.changeRequest`・`Issue.Refactoring`・`Issue.requirements`・`Issue.atoms`・`Issue.Refined`・`Issue.taskPlan`・`Issue.Leaf`・`Issue.Covered`・`Issue.DoneAt`・`Issue.BlockedAt`・`Issue.StartableAt`・`Issue.HealthyAt`・`Issue.waitsFor`・`Issue.HasPrerequisites`
-- `Reader.lean`：`Issue.leafReader`・`Issue.parentReader`・`Issue.reader`・`Issue.Leaf.Reader.Question.*`・`Issue.Reader.Question.*`
-- `Genre.lean`：`Issue.leafGenre`・`Issue.parentGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`
-- `Writer.lean`：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`
-
 ## 変更の Issue とリファクタリングの Issue
 
 | | 変更の Issue（`Task.Kind.change`） | リファクタリングの Issue（`Task.Kind.refactoring`） |
@@ -125,3 +118,10 @@ Issue は、一度書いたら終わりの文書ではない。本文は、な�
 内容が親 Issue を表すことと、親 Issue の読者が目的を果たせることは、まだ定めていない。PR の側でも、親の PR と破棄の PR は内容が PR を表すことを持たないので、揃えるなら一緒に扱う。
 
 作業領域の節の書き方（パスで書くか、ディレクトリで書くか）と、親 Issue の作業領域の節、親の作業領域と子の作業領域の関係も、まだ定めていない。
+
+## Lean で読むもの
+
+- `Model.lean`：`Issue`・`Issue.task`・`Issue.changeRequest`・`Issue.Refactoring`・`Issue.requirements`・`Issue.atoms`・`Issue.Refined`・`Issue.taskPlan`・`Issue.Leaf`・`Issue.Covered`・`Issue.DoneAt`・`Issue.BlockedAt`・`Issue.StartableAt`・`Issue.HealthyAt`・`Issue.waitsFor`・`Issue.HasPrerequisites`
+- `Reader.lean`：`Issue.leafReader`・`Issue.parentReader`・`Issue.reader`・`Issue.Leaf.Reader.Question.*`・`Issue.Reader.Question.*`
+- `Genre.lean`：`Issue.leafGenre`・`Issue.parentGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`
+- `Writer.lean`：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`

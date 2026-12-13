@@ -11,14 +11,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 # 要件
 
-要件（`Requirement`）は、成果物が満たすべき条件。上の要件（「使いやすくする」など）は、下に分けていくと、どこかで葉の命題に行き着く。
+## 要件を書いてから確かめるまで
 
-## Lean で読むもの
-
-- `Model.lean`：`Proposition`・`Proposition.Formal`・`Proposition.words`・`Requirement.Body`・`Requirement.Body.atoms`・`Requirement.Basis`・`Requirement`・`Requirement.atoms`・`Requirement.Basis.Within`・`Requirement.Grounded`
-- `Genre.lean`：`Requirement.Reader.Question.done`・`Requirement.Move.requirements`
-- [成果物](../Artifact/artifact.md)の `Spec.lean`：`Artifact.Spec.Derived`
-- [成果物](../Artifact/artifact.md)の `Correctness.lean`：`Proposition.Holds`・`Requirement.Holds`
+1. **何ができたら「済んだ」と言えるか。** 「使いやすくする」のような要望を詰めるときは、`Requirement.atoms` で末端の命題をたどり、`Proposition.Formal` で各命題をどこまで詰めるかを見る。
+2. **なぜその条件が要るか。** 個々の要件の出どころは `Requirement.Basis`、今の仕様の中で出どころをたどれるかは[成果物](../Artifact/artifact.md)の `Artifact.Spec.Derived` を読む。
+3. **成果物が要件を満たしたと言えるか。** 判定の入口は `Requirement.Holds`。実際に確かめた振る舞いからどう論証するかは[検証](../Verification/verification.md)に進む。
 
 ## 要件の状態と置き場所
 
@@ -39,3 +36,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 ## 要件の分け方
 
 - 要件を、機能要件と非機能要件に分けない。ふつう非機能要件と呼ばれるもののうち、ある振る舞いの質（応答の速さなど）は、その振る舞いから来る要件になる。どの振る舞いにもかかる選べない条件は制約になり、そこから来る要件は制約のドキュメントに書く。ソースの書き方の決まり（保守のしやすさなど）は設計ルールになる。
+
+## Lean で読むもの
+
+- `Model.lean`：`Proposition`・`Proposition.Formal`・`Proposition.words`・`Requirement.Body`・`Requirement.Body.atoms`・`Requirement.Basis`・`Requirement`・`Requirement.atoms`・`Requirement.Basis.Within`・`Requirement.Grounded`
+- `Genre.lean`：`Requirement.Reader.Question.done`・`Requirement.Move.requirements`
+- [成果物](../Artifact/artifact.md)の `Spec.lean`：`Artifact.Spec.Derived`
+- [成果物](../Artifact/artifact.md)の `Correctness.lean`：`Proposition.Holds`・`Requirement.Holds`

@@ -19,15 +19,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 PR（`PullRequest`）は、[Issue](../Issue/issue.md) が伝える [Task](../Task/task.md) を引き受け、作った時点の成果物に対するファイルの変更と範囲を持ち、入れ先への取り込みか破棄を提案して、承認を求める。PR の書き手は[開発者](../Developer/developer.md)、読者は承認者である。PR は、承認者が読む文書として書く（[情報伝達](../../Documentation/documentation.md)の考え方を当てはめる）。
 
-## Lean で読むもの
-
-- `Model.lean`：`PullRequest.CI`・`PullRequest.CI.Passed`・`PullRequest.Scope`・`PullRequest.BranchDeviation`・`PullRequest.CopyDeviation`・`PullRequest.Body.OutOfWorkArea`・`PullRequest.Body`・`PullRequest.Summary`・`PullRequest`・`PullRequest.task`・`PullRequest.result`・`PullRequest.Rescoped`・`PullRequest.OutOfWorkArea`・`PullRequest.Delivers`・`PullRequest.Resolves`・`PullRequest.Keeps`・`PullRequest.ChangesRules`・`PullRequest.RulesRequested`・`PullRequest.scopeAtoms`・`PullRequest.coveredAtoms`・`PullRequest.uncoveredAtoms`・`PullRequest.addedAtoms`・`PullRequest.Proposal`・`PullRequest.Approval`・`PullRequest.change`・`PullRequest.DefaultMinimalSource`・`PullRequest.EstimateAccurate`・`PullRequest.OverEstimate`・`PullRequest.deviations`・`PullRequest.Approver.Question.requested`・`PullRequest.NumbersShown`・`DiscardPullRequest`・`ParentPullRequest`・`ParentPullRequest.task`・`AnyPullRequest`・`AnyPullRequest.task?`・`AnyPullRequest.ci?`
-- `Approver.lean`：`PullRequest.Approver.Question.*`・`PullRequest.Approver.parts`・`PullRequest.approver`・`PullRequest.ReadsAsApprover`・`PullRequest.approvalCost`・`PullRequest.roi`
-- `Genre.lean`：`PullRequest.Move.*`・`PullRequest.genre`
-- `Writer.lean`：`PullRequest.Describes`・`PullRequest.writer`
-- `Parent.lean`：`ParentPullRequest.Approver.Question.*`・`ParentPullRequest.Approver.purpose`・`ParentPullRequest.approver`・`ParentPullRequest.Move.*`・`ParentPullRequest.genre`・`AnyPullRequest.approver`・`AnyPullRequest.genre`
-- `Discard.lean`：`DiscardPullRequest.Approver.Question.*`・`DiscardPullRequest.Approver.purpose`・`DiscardPullRequest.approver`・`DiscardPullRequest.Move.*`・`DiscardPullRequest.genre`
-
 ## 既定路線と逸脱
 
 PR は、変更の一つである（`PullRequest.change`、[既定路線と逸脱](../Deviation/deviation.md)）。既定路線で当てるのは Issue の変更要件と Issue の作業領域で、PR が引き受けた変更要件ではない。PR の逸脱（`PullRequest.deviations`）は、ほかのトピックから来る六つである。
@@ -80,9 +71,18 @@ PR は、いつもの PR・親の PR・破棄の PR の選言（`AnyPullRequest`
 
 承認者は、これからソースを読む[開発者](../Developer/developer.md)たちのゲートキーパーで、承認者自身も開発者の一人として PR の文書を読む。承認の費用（`PullRequest.approvalCost`）は、承認者が PR の文書を読む費用（[読者](../../Documentation/Reader/reader.md)の `Reader.totalCost`）を当てはめたもので、ROI（`PullRequest.roi`）は、承認者が一度払うこの費用と、開発者たちが読むたびに減る費用を比べる。
 
-## ほかとのつながり
+## 設計ルールを変える PR と承認後の取り込み
 
 - 設計ルールは、要件を実現するときの枠である。PR が設計ルールを変えるのは、Issue の変更要件が設計ルールの変更を求めているとき（`Task.ChangeRequest.ChangesRules`、[変更要件](../Task/task.md)）だけで、範囲を変えても理由があっても、要請のない変更は受け入れない。設計ルールを変えたくなったら、Issue を書き換えてからにする。
 
 - PR の文書の種類は、[文書の種類](../../Documentation/Document/Genre/genre.md)の実例である。
 - 承認された PR だけがリポジトリの履歴に入り、提案どおりに実行される（[リポジトリ](../Repository/repository.md)）。
+
+## Lean で読むもの
+
+- `Model.lean`：`PullRequest.CI`・`PullRequest.CI.Passed`・`PullRequest.Scope`・`PullRequest.BranchDeviation`・`PullRequest.CopyDeviation`・`PullRequest.Body.OutOfWorkArea`・`PullRequest.Body`・`PullRequest.Summary`・`PullRequest`・`PullRequest.task`・`PullRequest.result`・`PullRequest.Rescoped`・`PullRequest.OutOfWorkArea`・`PullRequest.Delivers`・`PullRequest.Resolves`・`PullRequest.Keeps`・`PullRequest.ChangesRules`・`PullRequest.RulesRequested`・`PullRequest.scopeAtoms`・`PullRequest.coveredAtoms`・`PullRequest.uncoveredAtoms`・`PullRequest.addedAtoms`・`PullRequest.Proposal`・`PullRequest.Approval`・`PullRequest.change`・`PullRequest.DefaultMinimalSource`・`PullRequest.EstimateAccurate`・`PullRequest.OverEstimate`・`PullRequest.deviations`・`PullRequest.Approver.Question.requested`・`PullRequest.NumbersShown`・`DiscardPullRequest`・`ParentPullRequest`・`ParentPullRequest.task`・`AnyPullRequest`・`AnyPullRequest.task?`・`AnyPullRequest.ci?`
+- `Approver.lean`：`PullRequest.Approver.Question.*`・`PullRequest.Approver.parts`・`PullRequest.approver`・`PullRequest.ReadsAsApprover`・`PullRequest.approvalCost`・`PullRequest.roi`
+- `Genre.lean`：`PullRequest.Move.*`・`PullRequest.genre`
+- `Writer.lean`：`PullRequest.Describes`・`PullRequest.writer`
+- `Parent.lean`：`ParentPullRequest.Approver.Question.*`・`ParentPullRequest.Approver.purpose`・`ParentPullRequest.approver`・`ParentPullRequest.Move.*`・`ParentPullRequest.genre`・`AnyPullRequest.approver`・`AnyPullRequest.genre`
+- `Discard.lean`：`DiscardPullRequest.Approver.Question.*`・`DiscardPullRequest.Approver.purpose`・`DiscardPullRequest.approver`・`DiscardPullRequest.Move.*`・`DiscardPullRequest.genre`

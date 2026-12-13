@@ -13,10 +13,6 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-10T00:00:00Z" }
 
 Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）を持ち、要件を書き、詰め、分解する。Issue の構造を確かめるのは[プロジェクトマネージャー](../ProjectManager/project-manager.md)で、Requestor は、手当てを求められたら Issue を直す。取りかかれる仕事をキックし続ける。
 
-## Lean で読むもの
-
-- `Model.lean`：`Repository.Ready`・`Repository.Flowing`・`Requestor.Remedy`・`Repository.remedy`・`Repository.remedyAll`・`Requestor`・`Requestor.Keeps`・`Requestor.Responds`・`Requestor.Resplits`・`Repository.Detached`・`Repository.Wanted`・`Repository.splitUnclosed`・`Repository.Orphaned`・`Repository.close`・`Repository.RootsAcyclic`・`Issue.after`
-
 ## 開発の役割
 
 | 役割 | 書くもの | 読むもの | すること |
@@ -82,3 +78,7 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 
 - 誰が Issue を書き換えてよいかの権限と統制は、扱わない。
 - Requestor が直すのは Issue だけで、実装や子の PR には手を入れない（親の PR は出す）。状態（済んだか・Blocked か）は Issue の本文に書かず、リポジトリから導くので、直す対象は構造（子の分け方と、前提とする要件）だけになる。
+
+## Lean で読むもの
+
+- `Model.lean`：`Repository.Ready`・`Repository.Flowing`・`Requestor.Remedy`・`Repository.remedy`・`Repository.remedyAll`・`Requestor`・`Requestor.Keeps`・`Requestor.Responds`・`Requestor.Resplits`・`Repository.Detached`・`Repository.Wanted`・`Repository.splitUnclosed`・`Repository.Orphaned`・`Repository.close`・`Repository.RootsAcyclic`・`Issue.after`
