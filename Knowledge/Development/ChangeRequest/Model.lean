@@ -34,7 +34,7 @@ structure Artifact.ChangeRequest where
   useCases : List UseCase → List UseCase              -- ユースケースの変え方
   derivedFrom : (Requirement → List Requirement.Basis) → Requirement → List Requirement.Basis  -- 要件の出どころの変え方
   constraints : List Constraint → List Constraint     -- 制約の変え方
-  ruleBasis : (Rule → List Rule.Basis) → Rule → List Rule.Basis  -- 設計ルールの出どころの変え方
+  ruleBasis : (Rule → List Requirement) → Rule → List Requirement  -- 設計ルールの出どころの変え方
   justification : Justification                       -- なぜこの変更を求めるか
 
 /-- 変更要件が提案する要件の葉。満たされたかは、葉の命題一つずつで判断できる。 -/

@@ -363,16 +363,11 @@ theorem ProjectManager.introduce_norms (pm : ProjectManager) (n : ProjectManager
     ∀ m ∈ pm.norms, m ∈ (pm.introduce n).norms :=
   fun _ hm => List.mem_append_left _ hm
 
-/-- 仕様の中に出どころがある。要件なら仕様の要件に、制約なら仕様の制約にある。 -/
-def Rule.Basis.InSpec (sp : Artifact.Spec) : Rule.Basis → Prop
-  | .requirement r => r ∈ sp.requirements
-  | .constraint c => c ∈ sp.constraints
-
 /-- 設計ルールを導入する Issue。状態 `s` の断面の仕様で、設計ルールの変更を変更要件として明示的に求め、
-当てたあとのどの設計ルールも、当てたあとの仕様の要件か制約を出どころに持つ。 -/
+当てたあとのどの設計ルールも、当てたあとの仕様の要件を出どころに持つ。 -/
 def ProjectManager.RuleIssue (s : Repository) (i : Issue) : Prop :=
   i.changeRequest.ChangesRules s.artifact.spec ∧
     let sp := i.changeRequest.applySpec s.artifact.spec
-    ∀ u ∈ sp.rules, ∃ b ∈ sp.ruleBasis u, b.InSpec sp
+    ∀ u ∈ sp.rules, ∃ r ∈ sp.ruleBasis u, r ∈ sp.requirements
 
 end Knowledge.Development

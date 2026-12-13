@@ -218,12 +218,12 @@ theorem PullRequest.Resolves.rulesRequested {p : PullRequest} (h : p.Resolves) :
 要件は、今ある設計ルールを満たす形で実現される。 -/
 theorem PullRequest.Resolves.conforms_base_rules {p : PullRequest} (h : p.Resolves)
     (hn : ¬p.issue.changeRequest.ChangesRules p.base.spec) :
-    p.result.rules = p.base.rules ∧ ∀ r ∈ p.base.rules, ∀ s ∈ p.result.sources, r.ConformedBy s := by
+    p.result.rules = p.base.rules ∧ ∀ r ∈ p.base.rules, r.kind = .design → ∀ s ∈ p.result.sources, r.ConformedBy s := by
   have hr : p.result.rules = p.issue.changeRequest.rules p.base.rules := congrArg Artifact.Spec.rules h.1
   have he : p.result.rules = p.base.rules := by
     rw [hr]
     exact Classical.byContradiction fun hne => hn (.inl hne)
-  refine ⟨he, fun r hrm s hs => h.2.2 r (he ▸ hrm) s hs⟩
+  refine ⟨he, fun r hrm hk s hs => h.2.2 r (he ▸ hrm) hk s hs⟩
 
 /-! ## 範囲と、Issue の要件一つずつ
 

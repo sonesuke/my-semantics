@@ -35,7 +35,7 @@ inductive Place where
   | source (s : Source)      -- ソース
   | other (o : Other)        -- それ以外
 
-/-- 成果物。開発者が作り、保守するもの。設計ルール（`Rule`）を持つが、定めない。
+/-- 成果物。開発者が作り、保守するもの。ルール（`Rule`）を持つが、定めない。
 断面は、ディレクトリとファイルの地図（`Map`）として持つ。地図の葉は置き場所（ドキュメント・ソース・それ以外のどれか）で、
 ドキュメント・ソース・それ以外の並びは、地図の葉から求める（同じものを別々に持たない）。
 決定論的に生成され、手を加えないもの（`flake.lock`、`package-lock.json` など）は含めない。生成の入力には断面の外（その時点の上流）を
@@ -45,11 +45,11 @@ structure Artifact where
   behaviors : List Behavior        -- 振る舞い
   map : Map Place                  -- 断面の地図（葉はドキュメント・ソース・それ以外）
   refs : List String → List (List String)  -- 道 `p` の置き場所が参照する置き場所の道（Lean の import と md の `sources`）
-  rules : List Rule                -- 設計ルール
+  rules : List Rule                -- ルール
   useCases : List UseCase         -- ユースケース
   derivedFrom : Requirement → List Requirement.Basis  -- 要件の出どころ（振る舞いと制約）
   constraints : List Constraint    -- 制約
-  ruleBasis : Rule → List Rule.Basis  -- 設計ルールを決めた要件と制約
+  ruleBasis : Rule → List Requirement  -- ルールを決めた要件
 
 /-- 仕様。成果物のうち、ファイルでないもの。どうあるべきかを言い、どう作ったか（ファイル）とは分ける。
 変更の Task は仕様を変え、リファクタリングは仕様を変えない（`PullRequest.Keeps`）。何が作業を変更にするかを
@@ -58,11 +58,11 @@ structure Artifact where
 structure Artifact.Spec where
   requirements : List Requirement  -- 取り込まれた要件
   behaviors : List Behavior        -- 振る舞い
-  rules : List Rule                -- 設計ルール
+  rules : List Rule                -- ルール
   useCases : List UseCase         -- ユースケース
   derivedFrom : Requirement → List Requirement.Basis  -- 要件の出どころ（振る舞いと制約）
   constraints : List Constraint    -- 制約
-  ruleBasis : Rule → List Rule.Basis  -- 設計ルールを決めた要件と制約
+  ruleBasis : Rule → List Requirement  -- ルールを決めた要件
 
 /-- 成果物の仕様。 -/
 def Artifact.spec (a : Artifact) : Artifact.Spec :=
@@ -77,7 +77,7 @@ theorem Artifact.spec_eq_iff {a b : Artifact} :
 
 /-! ## 仕様のつながり
 
-基礎はユースケースと制約。振る舞いはユースケースから洗い出し、要件は振る舞いと制約から来て、設計ルールは要件と制約から決まる。 -/
+基礎はユースケースと制約。振る舞いはユースケースから洗い出し、要件は振る舞いと制約から来て、ルールは要件から決まる。 -/
 
 /-- 出どころが断面にある。振る舞いなら断面の振る舞いに、制約なら断面の制約にある。 -/
 def Requirement.Basis.In (a : Artifact) : Requirement.Basis → Prop
@@ -89,15 +89,16 @@ def Requirement.Basis.In (a : Artifact) : Requirement.Basis → Prop
 def Artifact.Derived : Artifact → Prop :=
   Accepts fun a => ∀ r ∈ a.requirements, ∃ b ∈ a.derivedFrom r, b.In a
 
-/-- 出どころが断面にある。要件なら取り込まれた要件に、制約なら断面の制約にある。 -/
-def Rule.Basis.In (a : Artifact) : Rule.Basis → Prop
-  | .requirement r => r ∈ a.requirements
-  | .constraint c => c ∈ a.constraints
-
-/-- 設計ルールが、要件と制約から決まっている。どの設計ルールも、断面にある要件か制約を一つ以上指す（条件の段）。
-設計ルールの理由が、決めたときの Issue や PR を探さずに、断面のつながりで分かる。 -/
+/-- ルールが、要件から決まっている。どのルールも、取り込まれた要件を一つ以上指す（条件の段）。
+ルールの理由が、決めたときの Issue や PR を探さずに、断面のつながりで分かる。 -/
 def Artifact.RulesGrounded : Artifact → Prop :=
-  Accepts fun a => ∀ u ∈ a.rules, ∃ b ∈ a.ruleBasis u, b.In a
+  Accepts fun a => ∀ u ∈ a.rules, ∃ r ∈ a.ruleBasis u, r ∈ a.requirements
+
+/-- 制約がルールに落ちている。どの制約にも、そこから来る要件があり、その要件を出どころに持つルールがある（条件の段）。
+外の言葉で書かれた制約が、要件を通して、このリポジトリのルール（設計ルールか運用ルール）に落ちている。 -/
+def Artifact.ConstraintsRuled : Artifact → Prop :=
+  Accepts fun a => ∀ c ∈ a.constraints, ∃ r ∈ a.requirements, Requirement.Basis.constraint c ∈ a.derivedFrom r ∧
+    ∃ u ∈ a.rules, r ∈ a.ruleBasis u
 
 /-- システムの状態。断面のどの振る舞いも、因子の並び `fs` の上の操作である。 -/
 def Artifact.StateOn (a : Artifact) (fs : List Factor) : Prop :=
@@ -150,6 +151,19 @@ def Place.source? : Place → Option Source
 def Artifact.sources (a : Artifact) : List Source :=
   a.places.filterMap Place.source?
 
+/-- `u.ExpressedIn l` は「ルール `u` が、置き場所 `l` に表現されている」（運用ルールのドキュメントや IaC など）。 -/
+opaque Rule.ExpressedIn : Rule → Place → Prop
+
+/-- 運用ルールが表現されている。どの運用ルールも、断面の置き場所のどれかに表現されている（条件の段）。 -/
+def Artifact.OperationsExpressed : Artifact → Prop :=
+  Accepts fun a => ∀ u ∈ a.rules, u.kind = .operation → ∃ l ∈ a.places, u.ExpressedIn l
+
+/-- 制約が成果物で充足されている。そこから来る要件があり、その要件を出どころに持つルールがあって、
+設計ルールならどのソースも適合し、運用ルールなら成果物に表現されている。実際に守られているか（監査）は問わない。 -/
+def Constraint.FulfilledIn (c : Constraint) (a : Artifact) : Prop :=
+  ∃ r ∈ a.requirements, Requirement.Basis.constraint c ∈ a.derivedFrom r ∧ ∃ u ∈ a.rules, r ∈ a.ruleBasis u ∧
+    (u.kind = .design → ∀ s ∈ a.sources, u.ConformedBy s) ∧ (u.kind = .operation → ∃ l ∈ a.places, u.ExpressedIn l)
+
 /-- それ以外。地図の葉のうち、ドキュメントでもソースでもないもの（人が書く設定、画像など）。 -/
 def Artifact.others (a : Artifact) : List Other :=
   a.places.filterMap fun | .other o => some o | _ => none
@@ -187,7 +201,7 @@ theorem Artifact.mem_places (a : Artifact) (l : Place) :
 
 /-! ## 抽象度
 
-要件・設計ルールのようなどうあるべきかと、ソースのようなどう作ったかは、抽象度が違う。抽象度の高いものは、低いものをいくつも包み込む
+要件・ルールのようなどうあるべきかと、ソースのようなどう作ったかは、抽象度が違う。抽象度の高いものは、低いものをいくつも包み込む
 （一つの要件を満たす実装は何通りもある）ので、抽象度の違うものが同じ事実になることはない。そこで、事実はどれか一つの抽象度に属するとし、
 抽象度を事実の関数で持つ。 -/
 
@@ -228,7 +242,7 @@ inductive Artifact.Spec.Item where
   | behavior (b : Behavior)       -- 期待される振る舞い
   | requirement (r : Requirement) (b : Requirement.Basis)  -- 要件（出どころごと）
   | constraint (c : Constraint)   -- 制約
-  | rule (u : Rule)               -- 設計ルール
+  | rule (u : Rule)               -- ルール
 
 /-- 項目が言う事実。 -/
 noncomputable opaque Artifact.Spec.Item.fact : Artifact.Spec.Item → Fact
@@ -248,7 +262,7 @@ def Requirement.Basis.item : Requirement.Basis → Artifact.Spec.Item
   | .behavior b => .behavior b
   | .constraint c => .constraint c
 
-/-- 断面の仕様の項目（アクター・ユースケース・期待される振る舞い・要件・制約・設計ルール）。要件は、出どころごとに一つの項目とする。 -/
+/-- 断面の仕様の項目（アクター・ユースケース・期待される振る舞い・要件・制約・ルール）。要件は、出どころごとに一つの項目とする。 -/
 def Artifact.specItems (a : Artifact) : List Artifact.Spec.Item :=
   a.actors.map .actor ++ a.useCases.map .useCase ++ a.behaviors.map .behavior ++
     a.requirements.flatMap (fun r => (a.derivedFrom r).map (.requirement r)) ++ a.constraints.map .constraint ++ a.rules.map .rule
@@ -296,10 +310,10 @@ def Artifact.Spec.Item.question : Artifact.Spec.Item → Topic
   | .rule _ => Rule.Reader.Question.rule
 
 /-- 仕様を読む人の目的。今の仕様を知るために、どの項目の問いにも答えが要る。期待される振る舞いについては因子と水準とガードに、
-設計ルールについてはその出どころにも答えが要る。 -/
+制約についてはその出所に、ルールについてはその出どころにも答えが要る。 -/
 def Artifact.Spec.Reader.purpose : Purpose where
   needs t := (∃ x : Artifact.Spec.Item, t = x.question) ∨ t = Behavior.Reader.Question.factors ∨
-    t = Behavior.Reader.Question.guard ∨
+    t = Behavior.Reader.Question.guard ∨ t = Constraint.Reader.Question.origin ∨
     t = Rule.Reader.Question.ruleBasis
 
 /-- 仕様のドキュメントの読者の役割 -/
@@ -310,7 +324,7 @@ def Artifact.Spec.reader : Role :=
 
 仕様の項目を、どの種類のドキュメントの、どの節に書くかを定める。種類ごとの働きと並びは、項目ごとに、その項目の節に置く。
 文書の知識（Documentation）を、断面の仕様に当てはめる。Issue と PR の文書の種類（`Issue.genre`・`AnyPullRequest.genre`）と並ぶ。
-種類は、アクター・期待される振る舞い・ユースケース・制約・設計ルールの五つ。要件は、その出どころ（振る舞いか制約）のドキュメントに書く。
+種類は、アクター・期待される振る舞い・ユースケース・制約・ルールの五つ。要件は、その出どころ（振る舞いか制約）のドキュメントに書く。
 読者は、項目の種類から、どのドキュメントのどの節を読めばよいかが分かる。 -/
 
 /-- 仕様のドキュメントの種類の別。 -/
@@ -319,7 +333,7 @@ inductive Artifact.Spec.Kind where
   | behavior    -- 期待される振る舞い
   | useCase     -- ユースケース
   | constraint  -- 制約
-  | rule        -- 設計ルール
+  | rule        -- ルール
   deriving DecidableEq
 
 /-- 項目を書くドキュメントの種類の別。要件は、出どころの種類のドキュメントに書く。 -/
@@ -347,7 +361,7 @@ theorem Artifact.Spec.Item.question_answered (x : Artifact.Spec.Item) :
     Actor.genre, Behavior.genre, UseCase.genre, Constraint.genre, Rule.genre,
     Actor.Move.actor, Requirement.Move.requirements,
     Behavior.Move.factors, Behavior.Move.guard, Behavior.Move.expected, UseCase.Move.scenario,
-    Constraint.Move.constraint, Rule.Move.rule, Rule.Move.ruleBasis]
+    Constraint.Move.constraint, Constraint.Move.origin, Rule.Move.rule, Rule.Move.ruleBasis]
 
 /-- `x.StatedIn s` は「節 `s` が、仕様の項目 `x` を述べている」。 -/
 opaque Artifact.Spec.Item.StatedIn : Artifact.Spec.Item → Section → Prop
@@ -386,12 +400,12 @@ open Knowledge.Documentation
 
 /-! ## 仕様のドキュメントの参照
 
-仕様のドキュメントは、互いを参照する。ユースケースにはアクターが登場して振る舞いを当て、設計ルールは要件や制約から決まる。
+仕様のドキュメントは、互いを参照する。ユースケースにはアクターが登場して振る舞いを当て、ルールは要件から決まる。
 参照は依存の順に沿って下へだけ向け、名前で指すだけで、参照先の事実を書き写さない。逆向きの参照や循環が入らず、
 どの項目も正本が一つになる（`Artifact.SingleSource`）。 -/
 
 /-- 依存の順の段。アクターがいちばん下で、期待される振る舞い・制約がその上、振る舞いを名前で指すユースケースがさらに上、
-設計ルールがいちばん上。同じ段のものは、互いを参照しない。 -/
+ルールがいちばん上。同じ段のものは、互いを参照しない。 -/
 def Artifact.Spec.Kind.rank : Artifact.Spec.Kind → Nat
   | .actor => 0
   | .behavior | .constraint => 1
@@ -417,7 +431,7 @@ theorem Artifact.SpecReferencesDown.rank_lt {a : Artifact} (h : a.SpecReferences
   obtain ⟨d, hd, hp, hy⟩ := hr
   exact (h x hx d hd hp y hy).1
 
-/-- 下へだけ参照する断面では、ユースケースのドキュメントは、設計ルールを参照しない。 -/
+/-- 下へだけ参照する断面では、ユースケースのドキュメントは、ルールを参照しない。 -/
 theorem Artifact.SpecReferencesDown.useCase_not_rule {a : Artifact} (h : a.SpecReferencesDown)
     {x y : Artifact.Spec.Item} (hx : x ∈ a.specItems) (hk : x.kind = .useCase)
     (hr : Artifact.Spec.Item.RefersTo a x y) : y.kind ≠ .rule := by
@@ -426,7 +440,7 @@ theorem Artifact.SpecReferencesDown.useCase_not_rule {a : Artifact} (h : a.SpecR
   rw [hk, hy] at this
   exact absurd this (by decide)
 
-/-- 下へだけ参照する断面では、設計ルールでない項目を書いたドキュメント（期待される振る舞いやユースケースなど）は、設計ルールを参照しない。 -/
+/-- 下へだけ参照する断面では、ルールでない項目を書いたドキュメント（期待される振る舞いやユースケースなど）は、ルールを参照しない。 -/
 theorem Artifact.SpecReferencesDown.not_rule {a : Artifact} (h : a.SpecReferencesDown)
     {x y : Artifact.Spec.Item} (hx : x ∈ a.specItems) (hk : x.kind ≠ .rule)
     (hr : Artifact.Spec.Item.RefersTo a x y) : y.kind ≠ .rule := by

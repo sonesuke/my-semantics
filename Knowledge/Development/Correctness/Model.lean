@@ -31,9 +31,16 @@ def Artifact.Correct : Artifact → Prop :=
     (∀ r ∈ a.requirements, r.Holds a) ∧
       ∀ b ∈ a.behaviors, b.RealizedBy a.code
 
-/-- 適合する。どのソースも（コードもコメントも）、すべての設計ルールに適合する。 -/
+/-- 適合する。どのソースも（コードもコメントも）、すべての設計ルールに適合する。運用ルールは、ソース一つずつの書き方ではないので問わない。 -/
 def Artifact.Conforms : Artifact → Prop :=
-  Accepts fun a => ∀ r ∈ a.rules, ∀ s ∈ a.sources, r.ConformedBy s
+  Accepts fun a => ∀ r ∈ a.rules, r.kind = .design → ∀ s ∈ a.sources, r.ConformedBy s
+
+/-- 制約がルールに落ちていて、成果物が設計ルールに適合し、運用ルールが表現されていれば、どの制約も充足されている。 -/
+theorem Artifact.constraintsFulfilled {a : Artifact} (hr : a.ConstraintsRuled) (hc : a.Conforms)
+    (ho : a.OperationsExpressed) : ∀ c ∈ a.constraints, c.FulfilledIn a := by
+  intro c hcm
+  obtain ⟨r, hrm, hd, u, hu, hb⟩ := hr c hcm
+  exact ⟨r, hrm, hd, u, hu, hb, fun hk => hc u hu hk, fun hk => ho u hu hk⟩
 
 /-- 正しい成果物で、ユースケースが振る舞いと噛み合えば、どのユースケースも実現されている。
 振る舞いの照合を畳み込むと、ユースケースの実現の根拠になる。 -/
