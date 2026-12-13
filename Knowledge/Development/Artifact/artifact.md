@@ -22,7 +22,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 `Model.lean` に、次の順で置いている。ソースとそれ以外のファイルは[ソース](../Source/source.md)に、設計ルールは[設計ルール](../Rule/rule.md)に、変更は[変更要件](../ChangeRequest/change-request.md)に置く。仕様のドキュメントの種類ごとの働きと並びは、項目のフォルダ（[アクター](../Actor/actor.md)・[振る舞い](../Behavior/behavior.md)・[要求](../Need/need.md)・[要件](../Requirement/requirement.md)・[制約](../Constraint/constraint.md)・[設計ルール](../Rule/rule.md)）に置く。成果物について問う性質のうち、成果物の中身を束ねずに読めるものは、兄弟のフォルダ（[観測](../Observation/observation.md)・[正しさと適合](../Correctness/correctness.md)・[SSoT](../SingleSource/single-source.md)・[構造](../Structure/structure.md)・[区域](../Zone/zone.md)）に置く。
 
-- 成果物：`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.spec_eq_iff`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
+- 成果物：`Place`・`Artifact`・`Artifact.Spec`・`Artifact.spec`・`Artifact.spec_eq_iff`・`Artifact.Derived`・`Rule.Basis.In`・`Artifact.RulesGrounded`・`Artifact.UseCasesBehave`・`Artifact.UseCasesCoherent`・`Artifact.BehaviorsNamed`・`Artifact.needWords`・`Artifact.SpeaksNeeds`・`Artifact.places`・`Artifact.documents`・`Artifact.sources`・`Artifact.others`・`Artifact.code`
 - 置き場所と事実：`Fact`・`Place.Has`・`Artifact.mem_places`
 - 抽象度：`Fact.level`・`Place.level`・`Artifact.Leveled`・`Artifact.Leveled.not_has_of_level_ne`・`Artifact.Leveled.document_source`
 - 断面を読む：`Artifact.Spec.Item`・`Artifact.Spec.Item.fact`・`Artifact.UseCasesLeveled`・`Artifact.useCases`・`Artifact.actors`・`Artifact.subject_mem_actors`・`Artifact.specItems`・`Artifact.SpecDocumented`・`Fact.Historical`・`Artifact.DocumentsCurrent`・`Artifact.SpecDocumented.not_in_sources`
@@ -40,6 +40,7 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 | 仕様がドキュメントで読める（`Artifact.SpecDocumented`） | 条件 | アクター・要求・期待される振る舞い・要件・制約・設計ルールが、どれもドキュメントにある |
 | 仕様が種類ごとのドキュメントで読める（`Artifact.SpecInGenres`） | 条件 | 項目が、その種類のドキュメントの、問いに答える節にある |
 | 仕様のドキュメントは下の項目を名前で参照する（`Artifact.SpecReferencesDown`） | 条件 | 参照が依存の順で下へだけ向き、写しを作らず、切れていない |
+| 振る舞いの名前が重ならない（`Artifact.BehaviorsNamed`） | 条件 | 断面の振る舞いに、同じ名前のものが二つない |
 | ドキュメントは今の断面だけを書く（`Artifact.DocumentsCurrent`） | 条件 | ドキュメントが、経緯や決定の記録を持たない |
 | よく構造化されている（`Artifact.WellStructured`、[構造](../Structure/structure.md)） | 程度 | ファイルの中で、見出しで止まれる |
 | よく地図になっている（`Artifact.WellMapped`、[構造](../Structure/structure.md)） | 程度 | ファイルの並びで、名前で絞れ、兄弟の表だけを使う |
