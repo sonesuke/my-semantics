@@ -226,7 +226,7 @@ def ProjectManager.Norm.staged : ProjectManager.Norm :=
   ⟨Repository.Staged, .developer⟩
 
 /-- 少なくとも見張る決まり。PR の文書が PR を表すかと、逸脱の理由が妥当かと、エントロピーは、開発者たち `c` の物差しで問う。
-割り方の費用は、それに加えて、自動の証拠 `automated` と要求の言葉 `upper` で測る。 -/
+割り方の費用は、それに加えて、自動の証拠 `automated` と使う人から見た言葉 `upper` で測る。 -/
 def ProjectManager.Norm.base (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context) :
     List ProjectManager.Norm :=
   [
@@ -250,7 +250,7 @@ def ProjectManager.Norm.base (c : Developer) (automated : List Evidence) (upper 
 structure ProjectManager where
   developer : Developer                                         -- 費用・逸脱・エントロピーを測る、開発者たちの物差し
   automated : List Evidence                                     -- 割り方の費用で、人が確かめなくてよい自動の証拠
-  upper : DomainModeling.Context                                -- 割り方の費用で、既定の形を測る要求の言葉
+  upper : DomainModeling.Context                                -- 割り方の費用で、既定の形を測る、使う人から見た言葉
   norms : List ProjectManager.Norm                              -- 見張る決まり
   base : ∀ n ∈ ProjectManager.Norm.base developer automated upper, n ∈ norms  -- 少なくとも見張る決まりを、すべて含む
   asked : Repository → ProjectManager.Owner → Prop    -- その状態で、その役割に手当てを求めている

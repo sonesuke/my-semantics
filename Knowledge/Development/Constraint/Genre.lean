@@ -1,4 +1,5 @@
 import Knowledge.Development.Constraint.Model
+import Knowledge.Development.Requirement.Genre
 import Knowledge.Documentation.Model
 
 /-! # 制約のドキュメント
@@ -18,8 +19,8 @@ def Constraint.Move.constraint : Move where
   answers t := t = Constraint.Reader.Question.constraint
   style s := s.diction.Concrete
 
-/-- 制約のドキュメントの種類。Issue と PR と同じく、節をまたいで同じ語を使い、言い直さない。 -/
+/-- 制約のドキュメントの種類。制約、要件の順に置く。節をまたいで同じ語を使い、言い直さない。 -/
 def Constraint.genre : Genre :=
-  ⟨[Constraint.Move.constraint], fun ss => Diction.NoRephrasing (ss.map (·.diction))⟩
+  ⟨[Constraint.Move.constraint, Requirement.Move.requirements], fun ss => Diction.NoRephrasing (ss.map (·.diction))⟩
 
 end Knowledge.Development

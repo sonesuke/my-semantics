@@ -16,7 +16,6 @@
 - [このモデルと GitHub](./GitHub/github.md)
 - [不可逆性](./Irreversibility/irreversibility.md)
 - [Issue](./Issue/issue.md)
-- [要求](./Need/need.md)
 - [観測](./Observation/observation.md)
 - [プロジェクトマネージャー](./ProjectManager/project-manager.md)
 - [PR](./PullRequest/pull-request.md)

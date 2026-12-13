@@ -85,7 +85,7 @@ theorem Task.Plan.not_overrunExpected_of_waits (c : Developer) (a : Artifact) {p
     (h : ∃ w ∈ p.waitsFor, w.task.Refactoring) : ¬p.OverrunExpected c a :=
   fun hn => hn.2.2 h
 
-/-- 既定の形から外れる見込み。変更の作業が、要求の言葉で書かれ、一通りの実動作確認で確かめられる形（`Task.GoodForm`）でない。
+/-- 既定の形から外れる見込み。変更の作業が、使う人から見た言葉で書かれ、一通りの実動作確認で確かめられる形（`Task.GoodForm`）でない。
 レイヤーで割った子の要件は、内部の言葉になり、外から観測できないので、ここに入る。 -/
 def Task.OffForm (upper : DomainModeling.Context) (t : Task) : Prop :=
   ¬t.Refactoring ∧ ¬t.GoodForm upper
