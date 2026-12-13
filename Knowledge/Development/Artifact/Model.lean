@@ -22,7 +22,7 @@ import Knowledge.Development.Rule.Model
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Accepts)
+open Knowledge.Discipline (Accepts Admits Justification)
 
 open Knowledge.Documentation (Document)
 open Knowledge.InformationArchitecture (Map)
@@ -50,6 +50,7 @@ structure Artifact where
   derivedFrom : Requirement → List Requirement.Basis  -- 要件の出どころ（振る舞いと制約）
   constraints : List Constraint    -- 制約
   ruleBasis : Rule → List Requirement  -- ルールを決めた要件
+  ruleJudgment : Rule → Option Justification  -- なぜ、そのルールにしたかの判断
 
 /-- 仕様。成果物のうち、ファイルでないもの。どうあるべきかを言い、どう作ったか（ファイル）とは分ける。
 変更の Task は仕様を変え、リファクタリングは仕様を変えない（`PullRequest.Keeps`）。何が作業を変更にするかを
@@ -63,21 +64,22 @@ structure Artifact.Spec where
   derivedFrom : Requirement → List Requirement.Basis  -- 要件の出どころ（振る舞いと制約）
   constraints : List Constraint    -- 制約
   ruleBasis : Rule → List Requirement  -- ルールを決めた要件
+  ruleJudgment : Rule → Option Justification  -- なぜ、そのルールにしたかの判断
 
 /-- 成果物の仕様。 -/
 def Artifact.spec (a : Artifact) : Artifact.Spec :=
-  ⟨a.requirements, a.behaviors, a.rules, a.useCases, a.derivedFrom, a.constraints, a.ruleBasis⟩
+  ⟨a.requirements, a.behaviors, a.rules, a.useCases, a.derivedFrom, a.constraints, a.ruleBasis, a.ruleJudgment⟩
 
 /-- 仕様が同じなら、仕様のどの部分も同じ。 -/
 theorem Artifact.spec_eq_iff {a b : Artifact} :
     a.spec = b.spec ↔ a.requirements = b.requirements ∧ a.behaviors = b.behaviors ∧ a.rules = b.rules ∧
       a.useCases = b.useCases ∧ a.derivedFrom = b.derivedFrom ∧ a.constraints = b.constraints ∧
-      a.ruleBasis = b.ruleBasis := by
+      a.ruleBasis = b.ruleBasis ∧ a.ruleJudgment = b.ruleJudgment := by
   simp [Artifact.spec]
 
 /-! ## 仕様のつながり
 
-基礎はユースケースと制約。振る舞いはユースケースから洗い出し、要件は振る舞いと制約から来て、ルールは要件から決まる。 -/
+基礎はユースケースと制約。振る舞いはユースケースから洗い出し、要件は振る舞いと制約から来て、ルールは要件から決まるか、判断だけで立つ。 -/
 
 /-- 出どころが断面にある。振る舞いなら断面の振る舞いに、制約なら断面の制約にある。 -/
 def Requirement.Basis.In (a : Artifact) : Requirement.Basis → Prop
@@ -89,10 +91,15 @@ def Requirement.Basis.In (a : Artifact) : Requirement.Basis → Prop
 def Artifact.Derived : Artifact → Prop :=
   Accepts fun a => ∀ r ∈ a.requirements, ∃ b ∈ a.derivedFrom r, b.In a
 
-/-- ルールが、要件から決まっている。どのルールも、取り込まれた要件を一つ以上指す（条件の段）。
-ルールの理由が、決めたときの Issue や PR を探さずに、断面のつながりで分かる。 -/
+/-- ルールの出どころが断面にある。ルールが出どころの要件を指すなら、それは取り込まれた要件である（条件の段）。
+出どころを持たず、判断だけで立つルールもある（関数の入出力に Unit test を書く、など）。 -/
 def Artifact.RulesGrounded : Artifact → Prop :=
-  Accepts fun a => ∀ u ∈ a.rules, ∃ r ∈ a.ruleBasis u, r ∈ a.requirements
+  Accepts fun a => ∀ u ∈ a.rules, ∀ r ∈ a.ruleBasis u, r ∈ a.requirements
+
+/-- ルールに判断がある。どのルールにも、なぜそのルールにしたかの判断がある（条件の段）。
+判断は、今そのルールである理由で、いつ誰が決めたかの経緯ではない（経緯は Issue・PR が持つ）。 -/
+def Artifact.RulesJudged : Artifact → Prop :=
+  Accepts fun a => ∀ u ∈ a.rules, ∃ j, a.ruleJudgment u = some j
 
 /-- 制約がルールに落ちている。どの制約にも、そこから来る要件があり、その要件を出どころに持つルールがある（条件の段）。
 外の言葉で書かれた制約が、要件を通して、このリポジトリのルール（設計ルールか運用ルール）に落ちている。 -/
@@ -159,10 +166,11 @@ def Artifact.OperationsExpressed : Artifact → Prop :=
   Accepts fun a => ∀ u ∈ a.rules, u.kind = .operation → ∃ l ∈ a.places, u.ExpressedIn l
 
 /-- 制約が成果物で充足されている。そこから来る要件があり、その要件を出どころに持つルールがあって、
-設計ルールならどのソースも適合し、運用ルールなら成果物に表現されている。実際に守られているか（監査）は問わない。 -/
+設計ルールならどのソースも守るか理由を書き、運用ルールなら成果物に表現されている。実際に守られているか（監査）は問わない。 -/
 def Constraint.FulfilledIn (c : Constraint) (a : Artifact) : Prop :=
   ∃ r ∈ a.requirements, Requirement.Basis.constraint c ∈ a.derivedFrom r ∧ ∃ u ∈ a.rules, r ∈ a.ruleBasis u ∧
-    (u.kind = .design → ∀ s ∈ a.sources, u.ConformedBy s) ∧ (u.kind = .operation → ∃ l ∈ a.places, u.ExpressedIn l)
+    (u.kind = .design → ∀ s ∈ a.sources, Admits (u.ConformedBy s) (s.exemption u = some ·)) ∧
+    (u.kind = .operation → ∃ l ∈ a.places, u.ExpressedIn l)
 
 /-- それ以外。地図の葉のうち、ドキュメントでもソースでもないもの（人が書く設定、画像など）。 -/
 def Artifact.others (a : Artifact) : List Other :=
@@ -310,11 +318,11 @@ def Artifact.Spec.Item.question : Artifact.Spec.Item → Topic
   | .rule _ => Rule.Reader.Question.rule
 
 /-- 仕様を読む人の目的。今の仕様を知るために、どの項目の問いにも答えが要る。期待される振る舞いについては因子と水準とガードに、
-制約についてはその出所に、ルールについてはその出どころにも答えが要る。 -/
+制約についてはその出所に、ルールについてはその出どころと判断にも答えが要る。 -/
 def Artifact.Spec.Reader.purpose : Purpose where
   needs t := (∃ x : Artifact.Spec.Item, t = x.question) ∨ t = Behavior.Reader.Question.factors ∨
     t = Behavior.Reader.Question.guard ∨ t = Constraint.Reader.Question.origin ∨
-    t = Rule.Reader.Question.ruleBasis
+    t = Rule.Reader.Question.ruleBasis ∨ t = Rule.Reader.Question.judgment
 
 /-- 仕様のドキュメントの読者の役割 -/
 def Artifact.Spec.reader : Role :=
@@ -400,7 +408,7 @@ open Knowledge.Documentation
 
 /-! ## 仕様のドキュメントの参照
 
-仕様のドキュメントは、互いを参照する。ユースケースにはアクターが登場して振る舞いを当て、ルールは要件から決まる。
+仕様のドキュメントは、互いを参照する。ユースケースにはアクターが登場して振る舞いを当て、ルールは出どころの要件を指す。
 参照は依存の順に沿って下へだけ向け、名前で指すだけで、参照先の事実を書き写さない。逆向きの参照や循環が入らず、
 どの項目も正本が一つになる（`Artifact.SingleSource`）。 -/
 

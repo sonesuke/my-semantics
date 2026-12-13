@@ -364,10 +364,10 @@ theorem ProjectManager.introduce_norms (pm : ProjectManager) (n : ProjectManager
   fun _ hm => List.mem_append_left _ hm
 
 /-- 設計ルールを導入する Issue。状態 `s` の断面の仕様で、設計ルールの変更を変更要件として明示的に求め、
-当てたあとのどの設計ルールも、当てたあとの仕様の要件を出どころに持つ。 -/
+当てたあとのどのルールも、出どころを指すなら、当てたあとの仕様の要件を指す。 -/
 def ProjectManager.RuleIssue (s : Repository) (i : Issue) : Prop :=
   i.changeRequest.ChangesRules s.artifact.spec ∧
     let sp := i.changeRequest.applySpec s.artifact.spec
-    ∀ u ∈ sp.rules, ∃ r ∈ sp.ruleBasis u, r ∈ sp.requirements
+    ∀ u ∈ sp.rules, ∀ r ∈ sp.ruleBasis u, r ∈ sp.requirements
 
 end Knowledge.Development

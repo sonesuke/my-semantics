@@ -196,9 +196,9 @@ theorem PullRequest.Resolves.requirements_hold {p : PullRequest} (h : p.Resolves
 要請がなければ、要件は今ある設計ルールを満たす形で実現する。要請は、Issue の変更要件が設計ルールを変えることで表す
 （`Artifact.ChangeRequest.ChangesRules`。leaf の Issue の「変更要件」の節が、どの設計ルールに従い、どれを変えるかを示す）。 -/
 
-/-- 設計ルールを変えた。変更後の成果物の、設計ルールか、その出どころが、作った時点と違う。 -/
+/-- ルールを変えた。変更後の成果物の、ルールか、その出どころか、判断が、作った時点と違う。 -/
 def PullRequest.ChangesRules (p : PullRequest) : Prop :=
-  p.result.rules ≠ p.base.rules ∨ p.result.ruleBasis ≠ p.base.ruleBasis
+  p.result.rules ≠ p.base.rules ∨ p.result.ruleBasis ≠ p.base.ruleBasis ∨ p.result.ruleJudgment ≠ p.base.ruleJudgment
 
 /-- 設計ルールの変更は、要請による（条件の段）。PR が設計ルールを変えるなら、応える Issue の変更要件が、作った時点の仕様で、
 設計ルールを変える。範囲を変えても（`PullRequest.Rescoped`）、理由があっても、要請のない変更は受け入れない。
@@ -211,14 +211,17 @@ theorem PullRequest.Resolves.rulesRequested {p : PullRequest} (h : p.Resolves) :
   have hr : p.result.rules = p.issue.changeRequest.rules p.base.rules := congrArg Artifact.Spec.rules h.1
   have hb : p.result.ruleBasis = p.issue.changeRequest.ruleBasis p.base.ruleBasis :=
     congrArg Artifact.Spec.ruleBasis h.1
+  have hj : p.result.ruleJudgment = p.issue.changeRequest.ruleJudgment p.base.ruleJudgment :=
+    congrArg Artifact.Spec.ruleJudgment h.1
   intro hc
-  simpa [PullRequest.ChangesRules, Artifact.ChangeRequest.ChangesRules, Artifact.spec, hr, hb] using hc
+  simpa [PullRequest.ChangesRules, Artifact.ChangeRequest.ChangesRules, Artifact.spec, hr, hb, hj] using hc
 
 /-- 要請がなければ、解決する PR は設計ルールを変えず、変更後のどのソースも、作った時点の設計ルールに適合する。
 要件は、今ある設計ルールを満たす形で実現される。 -/
 theorem PullRequest.Resolves.conforms_base_rules {p : PullRequest} (h : p.Resolves)
     (hn : ¬p.issue.changeRequest.ChangesRules p.base.spec) :
-    p.result.rules = p.base.rules ∧ ∀ r ∈ p.base.rules, r.kind = .design → ∀ s ∈ p.result.sources, r.ConformedBy s := by
+    p.result.rules = p.base.rules ∧ ∀ r ∈ p.base.rules, r.kind = .design → ∀ s ∈ p.result.sources,
+      Knowledge.Discipline.Admits (r.ConformedBy s) (s.exemption r = some ·) := by
   have hr : p.result.rules = p.issue.changeRequest.rules p.base.rules := congrArg Artifact.Spec.rules h.1
   have he : p.result.rules = p.base.rules := by
     rw [hr]

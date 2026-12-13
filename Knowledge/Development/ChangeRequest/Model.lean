@@ -34,7 +34,8 @@ structure Artifact.ChangeRequest where
   useCases : List UseCase → List UseCase              -- ユースケースの変え方
   derivedFrom : (Requirement → List Requirement.Basis) → Requirement → List Requirement.Basis  -- 要件の出どころの変え方
   constraints : List Constraint → List Constraint     -- 制約の変え方
-  ruleBasis : (Rule → List Requirement) → Rule → List Requirement  -- 設計ルールの出どころの変え方
+  ruleBasis : (Rule → List Requirement) → Rule → List Requirement  -- ルールの出どころの変え方
+  ruleJudgment : (Rule → Option Justification) → Rule → Option Justification  -- ルールの判断の変え方
   justification : Justification                       -- なぜこの変更を求めるか
 
 /-- 変更要件が提案する要件の葉。満たされたかは、葉の命題一つずつで判断できる。 -/
@@ -69,22 +70,24 @@ def Artifact.ChangeRequest.apply (cr : Artifact.ChangeRequest) (a : Artifact)
     useCases := cr.useCases a.useCases
     derivedFrom := cr.derivedFrom a.derivedFrom
     constraints := cr.constraints a.constraints
-    ruleBasis := cr.ruleBasis a.ruleBasis }
+    ruleBasis := cr.ruleBasis a.ruleBasis
+    ruleJudgment := cr.ruleJudgment a.ruleJudgment }
 
 /-- 変更要件を、仕様に当てたもの。 -/
 def Artifact.ChangeRequest.applySpec (cr : Artifact.ChangeRequest) (s : Artifact.Spec) : Artifact.Spec :=
   ⟨cr.requirements s.requirements, cr.behaviors s.behaviors, cr.rules s.rules, cr.useCases s.useCases,
-    cr.derivedFrom s.derivedFrom, cr.constraints s.constraints, cr.ruleBasis s.ruleBasis⟩
+    cr.derivedFrom s.derivedFrom, cr.constraints s.constraints, cr.ruleBasis s.ruleBasis,
+    cr.ruleJudgment s.ruleJudgment⟩
 
 /-- 変更要件を当てた成果物の仕様は、変更要件を仕様に当てたもの。 -/
 theorem Artifact.ChangeRequest.spec_apply (cr : Artifact.ChangeRequest) (a : Artifact) (fs : Artifact.Files) :
     (cr.apply a fs).spec = cr.applySpec a.spec :=
   rfl
 
-/-- 設計ルールを変える。仕様 `s` に当てると、設計ルールか、その出どころが変わる。
+/-- ルールを変える。仕様 `s` に当てると、ルールか、その出どころか、判断が変わる。
 設計ルールは、要件を実現するときの枠なので、変えるには、変更要件がそれを明示的に求めていなければならない（`PullRequest.RulesRequested`）。 -/
 def Artifact.ChangeRequest.ChangesRules (cr : Artifact.ChangeRequest) (s : Artifact.Spec) : Prop :=
-  cr.rules s.rules ≠ s.rules ∨ cr.ruleBasis s.ruleBasis ≠ s.ruleBasis
+  cr.rules s.rules ≠ s.rules ∨ cr.ruleBasis s.ruleBasis ≠ s.ruleBasis ∨ cr.ruleJudgment s.ruleJudgment ≠ s.ruleJudgment
 
 /-- 何も変えない変更要件。何も提案せず、仕様をそのままにする。理由 `j` だけを持つ。 -/
 def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest where
@@ -97,6 +100,7 @@ def Artifact.ChangeRequest.keep (j : Justification) : Artifact.ChangeRequest whe
   derivedFrom := id
   constraints := id
   ruleBasis := id
+  ruleJudgment := id
   justification := j
 
 /-- 何も変えない変更要件は、仕様をそのままにする。 -/

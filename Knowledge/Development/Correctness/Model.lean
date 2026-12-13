@@ -7,7 +7,7 @@ import Knowledge.Development.Observation.Model
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Accepts)
+open Knowledge.Discipline (Accepts Admits)
 
 /-! ## ユースケースの実現 -/
 
@@ -31,9 +31,10 @@ def Artifact.Correct : Artifact → Prop :=
     (∀ r ∈ a.requirements, r.Holds a) ∧
       ∀ b ∈ a.behaviors, b.RealizedBy a.code
 
-/-- 適合する。どのソースも（コードもコメントも）、すべての設計ルールに適合する。運用ルールは、ソース一つずつの書き方ではないので問わない。 -/
+/-- 適合する。どの設計ルールも、どのソースも（コードもコメントも）、守るか、守らない理由をソースに書いている。
+運用ルールは、ソース一つずつが守るものではないので問わない。 -/
 def Artifact.Conforms : Artifact → Prop :=
-  Accepts fun a => ∀ r ∈ a.rules, r.kind = .design → ∀ s ∈ a.sources, r.ConformedBy s
+  Accepts fun a => ∀ r ∈ a.rules, r.kind = .design → ∀ s ∈ a.sources, Admits (r.ConformedBy s) (s.exemption r = some ·)
 
 /-- 制約がルールに落ちていて、成果物が設計ルールに適合し、運用ルールが表現されていれば、どの制約も充足されている。 -/
 theorem Artifact.constraintsFulfilled {a : Artifact} (hr : a.ConstraintsRuled) (hc : a.Conforms)
