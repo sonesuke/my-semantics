@@ -2,14 +2,8 @@ import Knowledge.Documentation.Model
 
 /-! # 振る舞いのモデル
 
-振る舞いは操作で、状態と、操作が受け取る値（引数）をとり、新たな状態を返す。状態は、因子ごとに水準を一つずつ並べたもの（水準の列）である。
-振る舞いには、二つの側がある。期待される振る舞いは、操作ができる状態と引数の組の前提（ガード）を持ち、前提を満たす組ごとに、返すことが意図された新たな状態（期待値）を持ち、仕様の側にある。
-観測される振る舞いは、実装全体が決め、その操作を動かしたときに返る新たな状態として現れる（`Implementation.observe`。観測の側に置く）。
-二つを前提を満たす状態と引数の組ごとに照合して、同じなら、実装全体が振る舞いを実現している（`Behavior.RealizedBy`）。
-返す新たな状態は、引数と同じ因子の状態なので、そのまま次の振る舞いの引数になる。
-
-振る舞いはシステムが何をするかを表し、それをどう使うかは、振る舞いを畳み込むユースケース（`UseCase`）が表す。
-振る舞いは、いくつもの抽象度にまたがる。 -/
+因子と水準から、状態と引数の組み合わせを作り、期待される振る舞い（`Behavior`）と、その組み合わせの一覧を定める。
+あとに、振る舞いの並びの変化（`Behavior.changes`）と、期待される振る舞いのドキュメントを定める。 -/
 
 namespace Knowledge.Development
 
@@ -61,7 +55,8 @@ theorem Factor.mem_cases : ∀ (fs : List Factor) (c : Factor.Case fs), c ∈ Fa
 引数は、状態と違い、操作を当てるたびに外から渡される値（入れる ID など）で、新たな状態には残らない。引数の因子（`params`）で、
 とりうる値を水準として持つので、状態と同じく、組み合わせを掛け合わせて網羅できる。引数を操作の名前に入れて書くと、
 渡す値が変わるたびに別の振る舞いになるので、状態と分けて持つ。引数をとらない振る舞いは、引数の因子を持たない（`params = []`）。
-操作は名前で区別する（「送る」など）。同じ因子の上でも、操作が違えば別の振る舞いである。
+操作は名前で区別する（「送る」など）。同じ因子の上でも、操作が違えば別の振る舞いである。並びの中で名前が重ならないことは、
+並びの条件（`Behavior.NamesDistinct`）で定める。
 一つの振る舞いは複数の実装の協調で実現されるので、実装全体を相手にする（`Implementation.observe`）。 -/
 structure Behavior where
   name : String                                                                  -- 操作の名前
@@ -101,6 +96,41 @@ def Behavior.restrict (b : Behavior) (P : Factor.Case b.factors → Prop) : Beha
   guard c x := b.guard c x ∧ P c
   expected c x h := b.expected c x h.1
 
+open Classical in
+/-- 振る舞いの組み合わせの一覧から状態と引数の組を取り出すと、掛け合わせた組のうち、前提を満たす組を順に並べたものになる。 -/
+theorem Behavior.cases_map_val (b : Behavior) :
+    b.cases.map (·.1) = ((Factor.cases b.factors).flatMap fun c => (Factor.cases b.params).map fun x => (c, x)).filter
+      fun p => decide (b.guard p.1 p.2) := by
+  unfold Behavior.cases
+  generalize ((Factor.cases b.factors).flatMap fun c => (Factor.cases b.params).map fun x => (c, x)) = l
+  induction l with
+  | nil => rfl
+  | cons p l ih => by_cases h : b.guard p.1 p.2 <;> simp_all
+
+open Classical in
+/-- 前提を絞った振る舞いの組み合わせの一覧は、もとの振る舞いの組み合わせの一覧に、順を保って入る。
+前提の外の組は照合されないので、前提を狭く書けば、確かめる組はただ減る。 -/
+theorem Behavior.cases_restrict (b : Behavior) (P : Factor.Case b.factors → Prop) :
+    ((b.restrict P).cases.map (·.1)).Sublist (b.cases.map (·.1)) := by
+  have h2 : b.cases.map (·.1) = _ := Behavior.cases_map_val b
+  rw [Behavior.cases_map_val (b.restrict P)]
+  erw [h2]
+  show (List.filter (fun p : Factor.Case b.factors × Factor.Case b.params => decide ((b.restrict P).guard p.1 p.2))
+    ((Factor.cases b.factors).flatMap fun c => (Factor.cases b.params).map fun x => (c, x))).Sublist _
+  generalize ((Factor.cases b.factors).flatMap fun c => (Factor.cases b.params).map fun x => (c, x)) = l
+  induction l with
+  | nil => exact List.Sublist.slnil
+  | cons p l ih =>
+    by_cases h : b.guard p.1 p.2 <;> by_cases hp : P p.1 <;>
+      simp [Behavior.restrict, h, hp] <;> first | exact ih | exact ih.cons _ | exact ih.cons_cons _
+
+/-- 前提を絞った振る舞いの組み合わせは、もとの振る舞いの組み合わせより多くならない。 -/
+theorem Behavior.cases_restrict_length (b : Behavior) (P : Factor.Case b.factors → Prop) :
+    (b.restrict P).cases.length ≤ b.cases.length := by
+  have := (b.cases_restrict P).length_le
+  rw [List.length_map] at this
+  exact Nat.le_trans this (Nat.le_of_eq (List.length_map _))
+
 /-- 振る舞いの抽象度。大きいほど抽象的。事実の抽象度（`Fact.level`）と同じ物差しで測る。 -/
 opaque Behavior.level : Behavior → Nat
 
@@ -114,12 +144,19 @@ opaque Behavior.level : Behavior → Nat
 opaque Behavior.Exposed : Behavior → Prop
 
 /-- 振る舞いの変化。操作の名前で前後を対応づけ、加える・除く・変えるに分ける。
-前提が変わるのも、振る舞いを変えること（`modify`）である。前提の外の組は照合されないので、前提を狭めれば確かめる組が減るが、
-外から見える振る舞いの前提を変えれば、外から見える変化として数えられる。 -/
+前提が変わるのも、振る舞いを変えること（`modify`）である（`Behavior.changes_replace`）。前提を狭めれば確かめる組はただ減る
+（`Behavior.cases_restrict`）ので、前提の変化を数えないと、確かめる組を減らす変化が、変化として見えなくなる。
+外から見える振る舞いの前提を変えれば、外から見える変化として数えられる（`Behavior.changes_replace_exposed`）。 -/
 inductive Behavior.Change where
   | add (b : Behavior)              -- 加える（前に同じ名前の振る舞いがない）
   | remove (b : Behavior)           -- 除く（後に同じ名前の振る舞いがない）
   | modify (old new : Behavior)     -- 変える（同じ名前の振る舞いの前提か期待値か因子か引数の因子が変わる）
+
+/-- 変化の名前。変化した振る舞いの、操作の名前。変える（`modify`）では、後の振る舞いの名前で、前の振る舞いと同じ名前である。 -/
+def Behavior.Change.name : Behavior.Change → String
+  | .add b => b.name
+  | .remove b => b.name
+  | .modify _ new => new.name
 
 /-- 外から見える変化。変化の前か後の振る舞いが、外から見える。 -/
 def Behavior.Change.Exposed : Behavior.Change → Prop
@@ -141,6 +178,74 @@ noncomputable def Behavior.changes (before after : List Behavior) : List Behavio
 /-- 振る舞いの並びが変わらなければ、変化はない。 -/
 theorem Behavior.changes_self (l : List Behavior) : Behavior.changes l l = [] := by
   simp [Behavior.changes]
+
+/-- 振る舞いの並びの名前が重ならない。変化は名前で前後を対応づける（`Behavior.changes`）ので、同じ名前の振る舞いが二つあると、
+どれをどれに対応づけるかが定まらない。 -/
+def Behavior.NamesDistinct (bs : List Behavior) : Prop :=
+  (bs.map (·.name)).Nodup
+
+/-- 名前が重ならない並びどうしでは、変化は、名前ごとに高々一つである。一つの操作が、加えて除かれたり、二通りに変わったりしない。 -/
+theorem Behavior.changes_names_nodup {before after : List Behavior}
+    (hb : Behavior.NamesDistinct before) (ha : Behavior.NamesDistinct after) :
+    ((Behavior.changes before after).map Behavior.Change.name).Nodup := by
+  unfold Behavior.changes
+  simp only [List.map_append, List.map_map]
+  rw [List.map_congr_left (g := Behavior.name) (fun b _ => by simp only [Function.comp]; split <;> rfl)]
+  refine List.nodup_append.mpr ⟨?_, ?_, ?_⟩
+  · exact ha.sublist (List.filter_sublist.map _)
+  · simp only [Function.comp_def, Behavior.Change.name]
+    exact hb.sublist ((List.filter_sublist.trans List.filter_sublist).map _)
+  · intro x hx y hy hxy
+    simp only [List.mem_map, List.mem_filter, Function.comp_def, Behavior.Change.name] at hx hy
+    obtain ⟨b, ⟨hb, hbn⟩, rfl⟩ := hx
+    obtain ⟨o, ⟨⟨_, _⟩, hno⟩, rfl⟩ := hy
+    simp only [decide_eq_true_eq, not_exists, not_and] at hno hbn
+    exact hno b (List.mem_filter.mpr ⟨hb, by simpa using hbn⟩) hxy
+
+/-- 名前が重ならない並びで、振る舞い `b` を、同じ名前の別の振る舞い `b'` に替えると、変化は、`b` を `b'` に変える（`modify`）一つだけである。
+前提だけが違う振る舞いに替えても、変える（`modify`）に数えられる。 -/
+theorem Behavior.changes_replace {l₁ l₂ : List Behavior} {b b' : Behavior}
+    (hd : Behavior.NamesDistinct (l₁ ++ b :: l₂)) (hn : b'.name = b.name) (hne : b' ≠ b) :
+    Behavior.changes (l₁ ++ b :: l₂) (l₁ ++ b' :: l₂) = [.modify b b'] := by
+  have hx : ∀ x ∈ l₁ ++ l₂, x.name ≠ b.name := by
+    unfold Behavior.NamesDistinct at hd
+    rw [List.map_append, List.map_cons, List.nodup_append, List.nodup_cons] at hd
+    intro x hx he
+    rcases List.mem_append.mp hx with h | h
+    · exact hd.2.2 _ (List.mem_map.mpr ⟨x, h, rfl⟩) _ List.mem_cons_self he
+    · exact hd.2.1.1 (List.mem_map.mpr ⟨x, h, he⟩)
+  have hb : b ∉ l₁ ∧ b ∉ l₂ := by
+    constructor <;> intro h <;> exact hx b (by simp [h]) rfl
+  have hb' : b' ∉ l₁ ∧ b' ∉ l₂ := by
+    constructor <;> intro h <;> exact hx b' (by simp [h]) hn
+  open Classical in
+  have hg : (l₁ ++ b :: l₂).filter (fun x => decide (x ∉ l₁ ++ b' :: l₂)) = [b] := by
+    rw [List.filter_append, List.filter_cons, List.filter_eq_nil_iff.mpr (fun a ha => by simp [ha]),
+      List.filter_eq_nil_iff.mpr (fun a ha => by simp [ha])]
+    simp [hb.1, hb.2, hne.symm]
+  open Classical in
+  have hf : (l₁ ++ b' :: l₂).filter (fun x => decide (x ∉ l₁ ++ b :: l₂)) = [b'] := by
+    rw [List.filter_append, List.filter_cons, List.filter_eq_nil_iff.mpr (fun a ha => by simp [ha]),
+      List.filter_eq_nil_iff.mpr (fun a ha => by simp [ha])]
+    simp [hb'.1, hb'.2, hne]
+  unfold Behavior.changes
+  rw [hg, hf]
+  simp [hn]
+
+/-- 名前が重ならない並びで、振る舞いの前提を絞り、もとと違う振る舞いになれば、変化は、それを変える（`modify`）一つだけである。 -/
+theorem Behavior.changes_restrict {l₁ l₂ : List Behavior} {b : Behavior} {P : Factor.Case b.factors → Prop}
+    (hd : Behavior.NamesDistinct (l₁ ++ b :: l₂)) (hne : b.restrict P ≠ b) :
+    Behavior.changes (l₁ ++ b :: l₂) (l₁ ++ b.restrict P :: l₂) = [.modify b (b.restrict P)] :=
+  Behavior.changes_replace hd rfl hne
+
+open Classical in
+/-- 名前が重ならない並びで、外から見える振る舞いを同じ名前の別の振る舞いに替えると、その変化は外から見える。
+前提だけを変えても、外の巻き込みに数えられる。 -/
+theorem Behavior.changes_replace_exposed {l₁ l₂ : List Behavior} {b b' : Behavior}
+    (hd : Behavior.NamesDistinct (l₁ ++ b :: l₂)) (hn : b'.name = b.name) (hne : b' ≠ b) (he : b.Exposed) :
+    (Behavior.changes (l₁ ++ b :: l₂) (l₁ ++ b' :: l₂)).filter (fun x => decide x.Exposed) = [.modify b b'] := by
+  rw [Behavior.changes_replace hd hn hne]
+  simp [Behavior.Change.Exposed, he]
 
 /-! ## 期待される振る舞いのドキュメント
 

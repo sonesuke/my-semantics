@@ -97,6 +97,11 @@ def Artifact.UseCasesBehave : Artifact → Prop :=
 def Artifact.UseCasesCoherent : Artifact → Prop :=
   Accepts fun a => ∀ n ∈ a.needs, ∀ u ∈ n.useCases, u.Coherent
 
+/-- 振る舞いの名前が重ならない。断面の振る舞いの並びで、同じ名前の振る舞いが二つない（条件の段）。
+振る舞いの変化は名前で前後を対応づけるので、重なると、断面を変えたときの変化が定まらない（`Behavior.changes_names_nodup`）。 -/
+def Artifact.BehaviorsNamed : Artifact → Prop :=
+  Accepts fun a => Behavior.NamesDistinct a.behaviors
+
 /-- 断面の要求の語。 -/
 def Artifact.needWords (a : Artifact) : List Documentation.Word :=
   a.needs.flatMap Need.words
