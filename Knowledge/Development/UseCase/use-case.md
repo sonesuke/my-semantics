@@ -6,17 +6,17 @@ tags: [development, use-case, behavior]
 sources:
   - resource: ./Model.lean
   - resource: ./Genre.lean
-  - resource: ../Actor/Model.lean
+  - resource: ../Persona/Model.lean
   - resource: ../Artifact/Model.lean
   - resource: ../Observation/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
+generated: { by: "openai/gpt-6.3-astra", at: "2026-12-14T14:34:00Z" }
 ---
 
 # ユースケース
 
 ## 使い方を記述してから実装で確かめるまで
 
-1. **誰がどの順に操作するか。** 一連の使い方を書くときは `UseCase`、個々の操作を書くときは `UseCase.Step` を読む。登場する人の表し方は[アクター](../Actor/actor.md)で扱う。
+1. **誰がどの順に操作するか。** 一連の使い方を書くときは `UseCase`、個々の操作を書くときは `UseCase.Step` を読む。人と外部システムが操作を分担する例は[ペルソナ](../Persona/persona.md)で読む。
 2. **その手順で期待する状態に着けるか。** 仕様に書いた手順と操作が噛み合うかを調べるなら、[振る舞い](../Behavior/behavior.md)の `UseCase.Coherent` に進む。
 3. **実装を動かしても期待どおりか。** 同じシナリオを実装に照らすときは、[観測](../Observation/observation.md)の `UseCase.RealizedBy` を読む。
 

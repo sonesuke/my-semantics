@@ -14,6 +14,7 @@
 - [このモデルと GitHub](./GitHub/github.md)
 - [Issue](./Issue/issue.md)
 - [観測](./Observation/observation.md)
+- [ペルソナ](./Persona/persona.md)
 - [プロジェクトマネージャー](./ProjectManager/project-manager.md)
 - [PR](./PullRequest/pull-request.md)
 - [リファクタリング](./Refactoring/refactoring.md)
