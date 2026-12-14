@@ -76,4 +76,10 @@ theorem Artifact.Spec.subject_mem_actors {s : Artifact.Spec} {u : UseCase} (hu :
     ∃ x ∈ s.actors, u.subject.actor = x :=
   ⟨u.subject.actor, List.mem_flatMap.mpr ⟨u, hu, u.subject_mem_actors⟩, rfl⟩
 
+/-- 断面のユースケースから、主体のアクターと、その目的を断面の中でたどれる。 -/
+theorem Artifact.Spec.goal_mem_subject_goals {s : Artifact.Spec} {u : UseCase} (hu : u ∈ s.useCases) :
+    ∃ a ∈ s.actors, u.subject.actor = a ∧ u.goal ∈ a.goals := by
+  obtain ⟨a, ha, rfl⟩ := s.subject_mem_actors hu
+  exact ⟨_, ha, rfl, u.goal_mem⟩
+
 end Knowledge.Development

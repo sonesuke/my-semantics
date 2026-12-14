@@ -14,6 +14,7 @@
 - [このモデルと GitHub](./GitHub/github.md)
 - [Issue](./Issue/issue.md)
 - [観測](./Observation/observation.md)
+- [ペルソナ](./Persona/persona.md)
 - [プロジェクトマネージャー](./ProjectManager/project-manager.md)
 - [PR](./PullRequest/pull-request.md)
 - [リファクタリング](./Refactoring/refactoring.md)
@@ -24,4 +25,5 @@
 - [ソース](./Source/source.md)
 - [Task](./Task/task.md)
 - [ユースケース](./UseCase/use-case.md)
+- [妥当性確認](./Validation/validation.md)
 - [検証](./Verification/verification.md)
