@@ -1,7 +1,7 @@
 ---
 type: concept
 title: ユースケース
-description: 使い方を表す。振る舞いを名前で指して順に当て、終わりの状態に着く。振る舞いは、ユースケースから洗い出す。
+description: 主体が目的を達成するための使い方を表す。振る舞いを名前で指して順に当て、終わりの状態に着く。振る舞いは、ユースケースから洗い出す。
 tags: [development, use-case, behavior]
 sources:
   - resource: ./Model.lean
@@ -9,10 +9,16 @@ sources:
   - resource: ../Persona/Model.lean
   - resource: ../Artifact/Model.lean
   - resource: ../Observation/Model.lean
-generated: { by: "openai/gpt-6.3-astra", at: "2026-12-14T14:34:00Z" }
+generated: { by: "openai/gpt-6.3-astra", at: "2026-12-14T14:38:00Z" }
 ---
 
 # ユースケース
+
+## 同じ目的の使い方を比べるには
+
+経理担当者が入金を照合するために、会計システムに明細の取得を頼む場合と、自分で明細を入力する場合を比べる。
+最後の操作を誰が担っても、比較する二つの使い方は `UseCase.subject` と `UseCase.goal` で探せる。
+未入金の督促のように、まだ使い方のない目的も探すなら、[アクター](../Actor/actor.md)の目的からたどる。
 
 ## 使い方を記述してから実装で確かめるまで
 
