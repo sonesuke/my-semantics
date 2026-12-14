@@ -44,15 +44,19 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 並行で進めた仕事は、作業領域が重なるとぶつかる。作業領域が分かれていた組だけがぶつからなかった。そこで、作業領域が重なる開いた leaf の Issue の組は、どちらかがもう一方を待つ（`Repository.OverlapOrdered`）。待たせるのは Issue の構造の書き換えなので、[Requestor](../Requestor/requestor.md) が受け持つ。
 
-待つ相手は、`main` に入る単位で読む（`Repository.WaitsFor`）。
+待つ相手は、二つの leaf がどの木にあるかで決まる（`Repository.WaitsFor`）。
 
 | 組 | 待つ相手 | 理由 |
 | --- | --- | --- |
 | 同じ親の子 | 相手の leaf | 同じ親のブランチに入る |
 | 同じ木で、親が違う | 共通の親の子のうち、それぞれを含むもの | その子どうしが、共通の親のブランチに入る |
-| 木が違う | 根どうし | 二つの木は、根の親の PR で `main` に入ってぶつかる |
+| 木が違う | leaf 自身が相手の木の根を待つ | 相手の根が済むまで、重なる作業に着手しない |
 
-木が違う組では、leaf が相手の根を待つのでなく、根が相手の根を待つ。木の外の Task を待つ子は、前提が閉じていない（`Task.Plan.PrerequisitesClosed`）ので、その子のほかに進められる子がなくなると、親の健全さを崩すためである。根どうしで待つと、`main` に入る順番が決まり、衝突を解くのは後から入る根の親の PR（衝突の解消の節）に決まる。どちらの親の PR も「衝突の解消：なし」で出て、後から気づく取り違えは、これでなくなる。ただし、親の違う leaf の作業が並行で進むこと自体は防がない。衝突を防ぐのではなく、解く場所と順番を決める。
+根が済んだか（`Issue.DoneAt`）は、提案した要件がすべて成果物に含まれ、リファクタリングならその作業も取り込まれたかで判定する。根の PR が `main` にマージされたことまでは保証しない。
+
+例えば、親 A の子が親 B を待つとき、B が済むまでその子は着手できない（`Issue.WaitsForRoot.not_startable`）。A のほかの子は進められる。待つ子だけが残っても、[内部の前提](../Task/task.md)がそろっていれば、A の構造は健全である。
+
+ここで B の子も A を待つと、どちらも進めない。途中の親がリポジトリに登録されていなくても、子孫から祖先へ、先に済む兄弟や根から後続へ、外部の根から待つ本人へと順番をたどり、循環がないことを見張る（`ProjectManager.Norm.waitsAcyclic`）。循環があれば Requestor に手当てを求める（`ProjectManager.Watches.asks_requestor_of_wait_cycle`）。
 
 一つの親の中では、[割り方](../Task/task.md)の費用の裏づけがある。作業領域が重なる並行な子を順番に並べると、衝突の費用が減り、割り方の費用は真に下がる。
 
@@ -61,16 +65,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 - 見張る決まりが足りないと分かれば（同じ破れがくり返されるなど）、プロジェクトマネージャーが決まりを足す。足しても、それまでの決まりは見張り続ける。
 - 断面に設計ルールが足りないと分かれば、その変更を明示的に求める Issue を書く。設計ルールは、明確な要請があるときだけ変える（`PullRequest.RulesRequested`、[PR](../PullRequest/pull-request.md)）ので、導入もその道を通る。導入する設計ルールは、要件か制約を出どころに持つ。
 
-## まだ決めていないこと
-
-- 親の違う組で、衝突そのものを防ぐこと。leaf が相手の根を待てば防げるが、木の外を待つ子を許すように、計画の健全さを広げる必要がある。
-- 根どうしの順番に循環がないこと（`Repository.RootsAcyclic`）を、見張る決まりにするか。今は、待たせる手当てが循環を生まないことだけを示している。
-
 ## 扱わないこと
 
 - 日程や人の割り当て。このモデルには時間がない。
 
 ## Lean で読むもの
 
-- `Model.lean`：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.ciPassed`・`ProjectManager.Norm.conforms`・`Repository.Healthy`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.issueDescribes`・`Issue.Descends`・`Repository.IsRoot`・`Repository.Root`・`Repository.RootPrecedes`・`Repository.RootOrdered`・`Repository.WaitsFor`・`Repository.OverlapOrdered`・`ProjectManager.Norm.overlapOrdered`・`ProjectManager.Norm.pullRequestDescribes`・`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`Repository.Rehomed`・`ProjectManager.Norm.rehomed`・`Repository.Retrospected`・`ProjectManager.Norm.retrospected`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`ProjectManager.Norm.staged`・`ProjectManager.Norm.base`・`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.introduce`・`ProjectManager.RuleIssue`
+- `Model.lean`：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.ciPassed`・`ProjectManager.Norm.conforms`・`Repository.Healthy`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.issueDescribes`・`Issue.Descends`・`Repository.IsRoot`・`Repository.Root`・`Repository.RootPrecedes`・`Repository.RootOrdered`・`Task.Plan.waitKey`・`Repository.WaitStep`・`Repository.WaitsAcyclic`・`ProjectManager.Norm.waitsAcyclic`・`Issue.WaitsForRoot`・`Repository.WaitsFor`・`Repository.OverlapOrdered`・`ProjectManager.Norm.overlapOrdered`・`ProjectManager.Norm.pullRequestDescribes`・`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`Repository.Rehomed`・`ProjectManager.Norm.rehomed`・`Repository.Retrospected`・`ProjectManager.Norm.retrospected`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`ProjectManager.Norm.staged`・`ProjectManager.Norm.base`・`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.introduce`・`ProjectManager.RuleIssue`
 - [リポジトリ](../Repository/repository.md)の `Deploy.lean`：`Repository.deploy`

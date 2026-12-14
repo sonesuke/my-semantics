@@ -54,7 +54,7 @@ theorem Task.Plan.refactorFirst_healthyAt {a : Artifact} {merged : Task.Plan →
           · exact hwm hm
           · exact hpb (.inr ⟨w, hw, hwr, hwm⟩)
       · exact ⟨p, (hmem _).mpr (.inr (.inr hp)), hpd, hpb⟩
-    · exact ⟨r, (hmem _).mpr (.inl rfl), fun hd => hm ((Task.doneAt_iff_of_refactoring hr).mp hd), hrb⟩
+    · exact ⟨r, (hmem _).mpr (.inl rfl), fun hd => hm ((Task.doneAt_iff_of_refactoring hr).mp hd), fun hb => hrb (.inl hb)⟩
 
 /-- リファクタリングを計画に入れる。作業領域にエントロピーがある変更の子は、計画の中のリファクタリングの子を待つ。
 入れないなら、理由を書く（逸脱＋理由）。 -/

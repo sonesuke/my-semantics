@@ -113,19 +113,55 @@ def Repository.RootPrecedes (s : Repository) (a b : Issue) : Prop :=
 def Repository.RootOrdered (s : Repository) (a b : Issue) : Prop :=
   Relation.TransGen s.RootPrecedes a b
 
-/-- `i` は `j` を待つ。待つ相手は、`main` に入る単位で読む。
-- 同じ親の中：リポジトリの親 Issue `P` の子 `u`・`v` があり、`i` は `u` の木に、`j` は `v` の木にあり、`P` の中で `v` が `u` より先に来る
-  （`Task.Plan.Ordered`）。`u`・`v` は同じ親のブランチに入るため。同じ親の子どうしなら、`u = i`・`v = j` である。
-- 根どうし：`i` の木の根 `u` と `j` の木の根 `v` があり、`v` が `u` より先に来る（`Repository.RootOrdered`）。
-  親の違う leaf は、それぞれの親のブランチに入り、二つの木は根の親の PR で `main` に入ってぶつかるため。
-  leaf が相手の根を待つとは読まない。木の外の Task を待つ子は、前提が閉じていない（`Task.Plan.PrerequisitesClosed`）ので、
-  親の健全さ（`Repository.Healthy`）を崩しうるため。根どうしで待つと、`main` に入る順番と、衝突を解く側（後から入る根の親の PR）が決まる。
-  ただし、親の違う leaf の作業が並行で進むことは防がない。
-直に待つかでなく、順番をたどって読む。`j` → `m` → `i` と並ぶ組は、`i` が `j` の後に来るので、並行しない。 -/
+/-- 外部待ちを加えても同じ仕事を指せるよう、子孫も含め外部待ちを除いた計画で順番をたどる。 -/
+def Task.Plan.waitKey (p : Task.Plan) : Task.Plan :=
+  { p with children := p.children.map Task.Plan.waitKey, externalRoots := [] }
+decreasing_by
+  rename_i c hc
+  have h := List.sizeOf_lt_of_mem hc
+  cases p; simp at h ⊢; omega
+
+/-- 途中の親が未登録でも、子孫の完了から祖先の完了へ、兄弟・根の前提からその後続へ、外部の根から待つ本人へ向かう順番。 -/
+def Repository.WaitStep (s : Repository) (x y : Task.Plan) : Prop :=
+  (∃ p ∈ s.issues, ∃ c : Issue, c.Descends p ∧ x = c.taskPlan.waitKey ∧ y = p.taskPlan.waitKey) ∨
+  (∃ p ∈ s.issues, ∃ a ∈ p.children, ∃ b ∈ p.children, a.taskPlan.Precedes b.taskPlan ∧
+    x = a.taskPlan.waitKey ∧ y = b.taskPlan.waitKey) ∨
+  (∃ a b, s.RootPrecedes a b ∧ x = a.taskPlan.waitKey ∧ y = b.taskPlan.waitKey) ∨
+  (∃ b ∈ s.issues, ∃ a ∈ b.taskPlan.externalRoots, x = a.waitKey ∧ y = b.taskPlan.waitKey)
+
+/-- 木をまたぐ待ちを含む順番に循環がない。 -/
+def Repository.WaitsAcyclic (s : Repository) : Prop := WellFounded s.WaitStep
+
+/-- 待ちの循環は Issue の構造の破れなので、Requestor が受け持つ。 -/
+def ProjectManager.Norm.waitsAcyclic : ProjectManager.Norm :=
+  ⟨Repository.WaitsAcyclic, .requestor⟩
+
+/-- 根の子孫に外部待ちが増えても、同じ根を待ち続ける。リファクタリングはマージ記録を引くので計画そのものを照合する。 -/
+def Issue.WaitsForRoot (i R : Issue) : Prop :=
+  ∃ w ∈ i.taskPlan.externalRoots, w.waitKey = R.taskPlan.waitKey ∧ (R.Refactoring → w = R.taskPlan)
+
+/-- 待っている根が済まないうちは leaf に着手できない。 -/
+theorem Issue.WaitsForRoot.not_startable {i R : Issue} {a : Artifact} {m : Issue → Prop}
+    (h : i.WaitsForRoot R) (hn : ¬R.DoneAt a m) : ¬i.StartableAt a m := by
+  obtain ⟨w, hw, he, hr⟩ := h
+  intro hs
+  apply hs.2.2.2
+  apply Task.Plan.blockedAt_of_external hw
+  intro hd
+  apply hn
+  by_cases hf : R.Refactoring
+  · rw [hr hf] at hd
+    exact hd
+  · have ht := congrArg Task.Plan.task he
+    rw [Task.Plan.waitKey, Task.Plan.waitKey] at ht
+    change w.task = R.taskPlan.task at ht
+    exact ⟨by rw [← ht]; exact hd.1, fun h => absurd h hf⟩
+
+/-- 同じ木では共通の親の中で順番をたどる。別の木では leaf 自身が相手の根の完了を待つ。 -/
 def Repository.WaitsFor (s : Repository) (i j : Issue) : Prop :=
   (∃ P ∈ s.issues, ∃ u ∈ P.children, ∃ v ∈ P.children, (i = u ∨ i.Descends u) ∧ (j = v ∨ j.Descends v) ∧
       P.taskPlan.Ordered v.taskPlan u.taskPlan) ∨
-    ∃ u v, s.Root i u ∧ s.Root j v ∧ s.RootOrdered v u
+    ∃ u v, s.Root i u ∧ s.Root j v ∧ u ≠ v ∧ i.WaitsForRoot v
 
 /-- 作業領域が重なる開いた Issue は、どちらかがもう一方を待つ。開いている leaf の Issue の組で、作業領域が重なり（`Map.Zone.Overlaps`）、
 どちらももう一方を待たない（`Repository.WaitsFor`）ものがない。並行して進めると、同じファイルを書き換えて衝突しうるため。
@@ -234,6 +270,7 @@ def ProjectManager.Norm.base (c : Developer) (automated : List Evidence) (upper 
     .healthy,
     .issueDescribes,
     .overlapOrdered,
+    .waitsAcyclic,
     .pullRequestDescribes c,
     .reconsidered c automated upper,
     .refactoringFirst c,
@@ -294,6 +331,39 @@ theorem ProjectManager.Watches.asks_requestor_of_overlap {pm : ProjectManager} {
     pm.asked s .requestor :=
   h ProjectManager.Norm.overlapOrdered (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => (hall i j hi hj hli hlj hne ho).elim hn hn'
+
+/-- 木をまたぐ待ちを含め、順番が自分に戻れば Requestor に手当てを求めている。 -/
+theorem ProjectManager.Watches.asks_requestor_of_wait_cycle {pm : ProjectManager} {s : Repository}
+    (h : pm.Watches s) {x : Task.Plan} (hc : Relation.TransGen s.WaitStep x x) :
+    pm.asked s .requestor := by
+  refine h ProjectManager.Norm.waitsAcyclic (pm.base _ (by simp [ProjectManager.Norm.base])) ?_
+  intro hw
+  induction x using (WellFounded.transGen hw).induction with
+  | _ x ih => exact ih x hc hc
+
+/-- 二つの根の子孫が互いに相手の根を待てば、子孫から根へ戻る辺を含む循環になる。 -/
+theorem ProjectManager.Watches.asks_requestor_of_mutual_wait {pm : ProjectManager} {s : Repository}
+    (h : pm.Watches s) {P Q i j : Issue} (hp : P ∈ s.issues) (hq : Q ∈ s.issues)
+    (hi : i ∈ s.issues) (hj : j ∈ s.issues) (hip : i.Descends P) (hjq : j.Descends Q)
+    (hiQ : Q.taskPlan ∈ i.taskPlan.externalRoots) (hjP : P.taskPlan ∈ j.taskPlan.externalRoots) :
+    pm.asked s .requestor := by
+  have pi : s.WaitStep i.taskPlan.waitKey P.taskPlan.waitKey := .inl ⟨P, hp, i, hip, rfl, rfl⟩
+  have jp : s.WaitStep P.taskPlan.waitKey j.taskPlan.waitKey :=
+    .inr (.inr (.inr ⟨j, hj, _, hjP, rfl, rfl⟩))
+  have qj : s.WaitStep j.taskPlan.waitKey Q.taskPlan.waitKey := .inl ⟨Q, hq, j, hjq, rfl, rfl⟩
+  have iq : s.WaitStep Q.taskPlan.waitKey i.taskPlan.waitKey :=
+    .inr (.inr (.inr ⟨i, hi, _, hiQ, rfl, rfl⟩))
+  exact h.asks_requestor_of_wait_cycle (.tail (.tail (.tail (.single pi) jp) qj) iq)
+
+-- 孫どうしの相互待ち。登録されているのが根と孫だけでも、中間の親を飛び越えて循環を検出する。
+example {pm : ProjectManager} {s : Repository} (h : pm.Watches s)
+    {P Q A B i j : Issue} (hs : s.issues = [P, Q, i, j])
+    (hi : i ∈ A.children) (ha : A ∈ P.children) (hj : j ∈ B.children) (hb : B ∈ Q.children)
+    (hiQ : Q.taskPlan ∈ i.taskPlan.externalRoots) (hjP : P.taskPlan ∈ j.taskPlan.externalRoots) :
+    pm.asked s .requestor := by
+  exact h.asks_requestor_of_mutual_wait (P := P) (Q := Q) (i := i) (j := j)
+    (by simp [hs]) (by simp [hs]) (by simp [hs]) (by simp [hs])
+    (.trans hi (.child ha)) (.trans hj (.child hb)) hiQ hjP
 
 /-- 見張っていれば、承認されたいつもの PR の文書が見積もりを述べないとき、承認者に手当てを求めている。
 見積もりは、承認者が読む部分（`PullRequest.Approver.parts`）にいつもあるため。 -/
