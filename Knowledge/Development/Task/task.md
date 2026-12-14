@@ -35,10 +35,16 @@ Task は、一つの PR が受け持つ作業の単位である。[構造化 Iss
 
 子 PR を進める途中で計画を見直すときは、見直しのきっかけを `PullRequest.Unforeseen` で、割り直した案に求める条件を `Task.Plan.Resplit` で読む。
 
+## 木の外を待つ子
+
+親の健全さを調べるときは、済んでいない子のうち、内部の前提がそろった子があるかを見る（`Task.Plan.ProgressingAt`）。前提の要件が足りない子や、取り込まれていないリファクタリングを待つ子は、外にも待つ相手がいても、内部の前提がそろったことにはならない。
+
+着手するときは、さらに、木の外で待つ根（`externalRoots`）がすべて済んだかを確かめる。未完で詰め終わった leaf は、内部の前提がそろい、外の根が済めば仕掛り可能になる（`Task.Plan.startableAt_of_externalDone`）。木をまたぐ循環は[プロジェクトマネージャー](../ProjectManager/project-manager.md)が見張る。
+
 ## Lean で読むもの
 
 - `Model.lean`：`Task`・`Task.Kind`・`Task.changeRequest`・`Task.Refactoring`・`Task.Bundled`・`Task.GoodForm`・`Task.Precedes`・`Task.BlockedAt`・`Task.DoneAt`・`Task.exposedChanges`・`Task.outerReach`
-- `Plan.lean`：`Task.Plan`・`Task.Plan.Precedes`・`Task.Plan.BlockedAt`・`Task.Plan.Covered`・`Task.Plan.StartableAt`・`Task.Plan.Acyclic`・`Task.Plan.PrerequisitesClosed`・`Task.Plan.ProgressingAt`・`Task.Plan.HealthyAt`
+- `Plan.lean`：`Task.Plan`・`Task.Plan.Precedes`・`Task.Plan.InternallyBlockedAt`・`Task.Plan.ExternalDone`・`Task.Plan.BlockedAt`・`Task.Plan.Covered`・`Task.Plan.StartableAt`・`Task.Plan.Acyclic`・`Task.Plan.PrerequisitesClosed`・`Task.Plan.ProgressingAt`・`Task.Plan.HealthyAt`
 - `ChangeRequest.lean`：`Task.ChangeRequest`・`Task.ChangeRequest.atoms`・`Task.ChangeRequest.Refined`・`Task.ChangeRequest.RequestWorded`・`Task.ChangeRequest.apply`・`Task.ChangeRequest.applySpec`・`Task.ChangeRequest.ChangesRules`・`Task.ChangeRequest.keep`
 - `WorkArea.lean`：`Artifact.zonePlaces`・`Artifact.zoneSources`・`Artifact.outsideSources`・`Artifact.SameOutside`
 - `SplitCost.lean`：`Evidence.Covers`・`Task.addedBehaviors`・`Task.checkCost`・`Task.exposedCheckCost`・`Task.ForcedOutOfWorkArea`・`Task.Plan.OverrunExpected`・`Task.OffForm`・`Task.Plan.overrunCost`・`Task.Plan.deviationCost`・`Task.Plan.Ordered`・`Task.Plan.Parallel`・`Task.Plan.Conflicts`・`Task.Plan.conflictCount`・`Task.Plan.conflictCost`・`Task.Plan.refactoringCost`・`Task.Plan.childCost`・`Task.Plan.splitCost`

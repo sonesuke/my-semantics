@@ -42,8 +42,22 @@ theorem Repository.not_ready_cases (s : Repository) {i : Issue} (ho : s.OpenIssu
 作業可能でない Issue への手当てと、本文が Issue を表さない Issue への手当て。どれも Issue の書き換えか、Issue を足すことか、
 Issue の本文の書き直しで、実装や PR には手を入れない。 -/
 
+/-- 指定した leaf に外部の根を待たせる。親に埋め込まれた計画も同時に書き換える。 -/
+noncomputable def Task.Plan.deferTo (q R p : Task.Plan) : Task.Plan :=
+  open Classical in
+  { p with children := p.children.map (Task.Plan.deferTo q R)
+           externalRoots := if p = q then R :: p.externalRoots else p.externalRoots }
+decreasing_by
+  rename_i c hc
+  have h := List.sizeOf_lt_of_mem hc
+  cases p; simp at h ⊢; omega
+
+noncomputable def Issue.deferTo (q R p : Issue) : Issue :=
+  ⟨q.taskPlan.deferTo R.taskPlan p.taskPlan⟩
+
 /-- 手当て。 -/
 inductive Requestor.Remedy where
+  | defer (q R : Issue) -- leaf q に別の木の根 R を待たせる
   | split (i : Issue) (cs : List Issue)                  -- 分解する：大きすぎる Issue を、子に分ける
   | refine (i : Issue) (cr : Task.ChangeRequest)     -- 詰める：詰め終わっていない Issue の変更要件を詰める
   | prerequisite (j : Issue)                             -- 前提の Issue を立てる：誰も提案していない前提を提案する
@@ -87,6 +101,7 @@ def Repository.Orphaned (s : Repository) (i : Issue) (cs : List Issue) (k : Issu
 仕事が流れている（`Repository.Flowing`）が空に成り立ち、務め（`Requestor.Keeps`）がただで果たせてしまうため。
 閉じるのは、分解で子から外したものと、その子孫に限る。 -/
 noncomputable def Repository.remedy (s : Repository) : Requestor.Remedy → Repository
+  | .defer q R => { s with issues := s.issues.map (q.deferTo R) }
   | .split i cs => (s.splitUnclosed i cs).close (s.Orphaned i cs)
   | .refine i cr => s.rewrite i ⟨{ i.taskPlan with task := { i.task with kind := .change cr } }⟩
   | .prerequisite j => s.addIssue j
@@ -242,11 +257,11 @@ theorem Repository.healthy_remedy_resplit {c : Developer} {automated : List Evid
 
 /-! ## 作業領域が重なる Issue を待たせる
 
-作業領域が重なる開いた Issue の組（`Repository.OverlapOrdered`）への手当て。新しい手当ては作らず、一方を待たせる書き換えとして読む。
+作業領域が重なる開いた Issue の組（`Repository.OverlapOrdered`）への手当て。一方を待たせるように計画を書き換える。
 - 同じ親の中：親 Issue を分解し直し（`Requestor.Remedy.split`）、子の一方 `q` を、もう一方 `p` の後に来るように置き換える。
   `p` が提案する要件を `q` の前提に足す（`Task.Plan.after`）か、`p` がリファクタリングなら、`q` に `p` を待たせる（`Task.Plan.waitOn`）。
   要件を提案しない変更の子は、どちらの形でも待てないので、ここでは扱わない。
-- 根どうし：`q` の木の根 `R` を、`p` の木の根が提案する要件を前提とするように書き換える（`Requestor.Remedy.rewrite`）。
+- 木が違うとき：`q` に `p` の木の根を待たせる（`Requestor.Remedy.defer`）。
 どちらも、Issue の構造の健全さ（`Repository.Healthy`）を崩さず、待つ順番に循環を生まない。ここで示すのは、組一つの手当てである。 -/
 
 /-- 作業の種類が同じで、リファクタリングでない計画からの「先に済んでいなければならない」は、同じである。
@@ -531,6 +546,11 @@ theorem Requestor.splits_replace_after {c : Developer} {automated : List Evidenc
 def Repository.RootsAcyclic (s : Repository) : Prop :=
   WellFounded s.RootPrecedes
 
+/-- 木をまたぐ順番が整礎なら、根だけをたどる順番も整礎である。 -/
+theorem Repository.WaitsAcyclic.rootsAcyclic {s : Repository} (h : s.WaitsAcyclic) : s.RootsAcyclic :=
+  Subrelation.wf (fun {a b} hab => Or.inr (Or.inr (Or.inl ⟨a, b, hab, rfl, rfl⟩)))
+    (InvImage.wf (fun i : Issue => i.taskPlan.waitKey) h)
+
 /-- 根を書き換えても、Issue の構造は健全である。書き換えた Issue `R'` の作業の種類と子が `R` と同じで、`R` がリファクタリングでなければ成り立つ。
 健全さは、子を持つ Issue の子と要件の葉と済んだかだけにより、前提にはよらないため。 -/
 theorem Repository.healthy_remedy_rewrite {s : Repository} {R R' : Issue} (hs : s.Healthy)
@@ -631,5 +651,193 @@ theorem Repository.rootOrdered_rewrite_after {s : Repository} {Q R : Issue} {r :
   have hRm : R.after r ∈ (s.remedy (.rewrite R (R.after r))).issues := by
     simp only [Repository.remedy, Repository.rewrite]; exact List.mem_map.mpr ⟨R, hR.1, ite_eq_left rfl⟩
   exact .single ⟨⟨hQm, hnot Q hQ.2⟩, ⟨hRm, hnot _ hfresh⟩, .inl ⟨r, List.mem_cons_self, hrq⟩⟩
+
+
+/-! ### leaf に別の木の根を待たせる -/
+
+section external
+
+open Classical
+
+variable {q R p : Issue} {s : Repository}
+
+@[simp] theorem Task.Plan.waitKey_deferTo (q R p : Task.Plan) :
+    (q.deferTo R p).waitKey = p.waitKey := by
+  rw [Task.Plan.deferTo, Task.Plan.waitKey, Task.Plan.waitKey]
+  simp only [List.map_map]
+  congr 1
+  exact List.map_congr_left fun c _ => Task.Plan.waitKey_deferTo q R c
+termination_by sizeOf p
+decreasing_by
+  rename_i c hc
+  have h := List.sizeOf_lt_of_mem hc
+  cases p; simp at h ⊢; omega
+
+theorem Issue.children_deferTo (q R p : Issue) :
+    (q.deferTo R p).children = p.children.map (q.deferTo R) := by
+  simp only [Issue.children, Issue.deferTo, List.map_map, Function.comp_def]
+  rw [Task.Plan.deferTo]
+  simp [List.map_map, Function.comp_def]
+
+/-- マージ記録を計画そのもので引くリファクタリングは、親も子も書き換えない。
+登録された leaf `q` 自身がリファクタリングなら、待ちを足すと計画が変わるため、この条件を満たせない。 -/
+def Repository.PreservesRefactorings (s : Repository) (q R : Issue) : Prop :=
+  ∀ P ∈ s.issues, ∀ i : Issue, i = P ∨ i ∈ P.children → i.Refactoring → q.deferTo R i = i
+
+private theorem done_defer {i : Task.Plan} {a : Artifact} {m : Task.Plan → Prop}
+    (hf : i.task.Refactoring → q.deferTo R ⟨i⟩ = ⟨i⟩) :
+    (q.taskPlan.deferTo R.taskPlan i).DoneAt a m ↔ i.DoneAt a m := by
+  by_cases hr : i.task.Refactoring
+  · rw [show q.taskPlan.deferTo R.taskPlan i = i from congrArg Issue.taskPlan (hf hr)]
+  · rw [Task.Plan.deferTo]
+    simp [Task.Plan.DoneAt, Task.DoneAt, hr]
+
+/-- 外部待ちは内部の前提も、親を覆う要件も変えない。 -/
+theorem Repository.healthy_defer (hs : s.Healthy) (hf : s.PreservesRefactorings q R) :
+    (s.remedy (.defer q R)).Healthy := by
+  intro k hk
+  obtain ⟨P,hP,rfl⟩ := List.mem_map.mp hk
+  intro hc hd
+  have hc' : P.children ≠ [] := fun he => hc (by rw [Issue.children_deferTo, he]; rfl)
+  let m := fun i : Task.Plan => s.RefactoringMerged ⟨i⟩
+  have hdone := done_defer (a := s.artifact) (m := m) (i := P.taskPlan) (hf P hP P (.inl rfl))
+  have h := hs P hP hc' (fun h => hd (hdone.mpr h))
+  have child : ∀ i ∈ P.taskPlan.children,
+      (q.taskPlan.deferTo R.taskPlan i).DoneAt s.artifact m ↔ i.DoneAt s.artifact m :=
+    fun i hi => done_defer (hf P hP ⟨i⟩ (.inr (List.mem_map_of_mem hi)))
+  change (q.taskPlan.deferTo R.taskPlan P.taskPlan).HealthyAt s.artifact m
+  rw [Task.Plan.deferTo]
+  constructor
+  · intro x hx
+    obtain ⟨c,hc,hx⟩ := h.1 x hx
+    refine ⟨_, List.mem_map_of_mem hc, ?_⟩
+    rw [Task.Plan.deferTo]
+    exact hx
+  · rintro ⟨c,hc,hd⟩
+    obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hc
+    obtain ⟨j,hj,hjd,hjb⟩ := h.2 ⟨i,hi,fun h => hd ((child i hi).mpr h)⟩
+    refine ⟨_, List.mem_map_of_mem hj, fun h => hjd ((child j hj).mp h), ?_⟩
+    rw [Task.Plan.deferTo]
+    exact hjb
+
+private theorem original_root (hp : (s.remedy (.defer q R)).IsRoot (q.deferTo R p))
+    (hm : p ∈ s.issues) : s.IsRoot p := by
+  refine ⟨hm, fun P hP hc => hp.2 (q.deferTo R P) (List.mem_map_of_mem hP) ?_⟩
+  rw [Issue.children_deferTo]
+  exact List.mem_map_of_mem hc
+
+/-- リファクタリングの記録を変えない書き換えでは、内部の順番を新しく作らない。 -/
+private theorem original_precedes {a b : Issue}
+    (hf : a.Refactoring → q.deferTo R a = a)
+    (h : (q.deferTo R a).taskPlan.Precedes (q.deferTo R b).taskPlan) :
+    a.taskPlan.Precedes b.taskPlan := by
+  unfold Issue.deferTo at h
+  rw [Task.Plan.deferTo, Task.Plan.deferTo] at h
+  rcases h with h | ⟨hr, hw⟩
+  · exact .inl h
+  · have he := congrArg Issue.taskPlan (hf hr)
+    unfold Issue.deferTo at he
+    rw [Task.Plan.deferTo] at he
+    exact .inr ⟨hr, he ▸ hw⟩
+
+private theorem original_descends {i j : Issue} (h : i.Descends j) :
+    ∀ P, j = q.deferTo R P → ∃ c, c.Descends P ∧ i = q.deferTo R c := by
+  induction h with
+  | child hc =>
+    intro P heq
+    rw [heq, Issue.children_deferTo] at hc
+    obtain ⟨c, hm, he⟩ := List.mem_map.mp hc
+    exact ⟨c, .child hm, he.symm⟩
+  | trans hc _ ih =>
+    intro P he
+    obtain ⟨m, hd, hm⟩ := ih P he
+    rw [hm, Issue.children_deferTo] at hc
+    obtain ⟨c, hmem, heq⟩ := List.mem_map.mp hc
+    exact ⟨c, .trans hmem hd, heq.symm⟩
+
+/-- 根から leaf への一辺だけを足す。逆向きにたどれなければ循環を生まない。 -/
+theorem Repository.waitsAcyclic_defer (ha : s.WaitsAcyclic)
+    (hf : s.PreservesRefactorings q R)
+    (hne : R.taskPlan.waitKey ≠ q.taskPlan.waitKey)
+    (hn : ¬Relation.TransGen s.WaitStep q.taskPlan.waitKey R.taskPlan.waitKey) :
+    (s.remedy (.defer q R)).WaitsAcyclic := by
+  refine Task.Plan.wellFounded_of_waits_added ha id (v := q.taskPlan.waitKey)
+    (S := fun x => x = R.taskPlan.waitKey) (by rintro _ rfl; exact ⟨hne, hn⟩) ?_
+  intro x y h
+  simp only [id_eq]
+  rcases h with ⟨P,hP,c,hc,rfl,rfl⟩ | ⟨P,hP,a,ha,b,hb,h,rfl,rfl⟩ |
+    ⟨a,b,⟨har,hbr,h⟩,rfl,rfl⟩ | ⟨b,hb,a,ha,rfl,rfl⟩
+  · obtain ⟨P,hmP,rfl⟩ := List.mem_map.mp hP
+    obtain ⟨c,hmc,rfl⟩ := original_descends (q := q) (R := R) hc P rfl
+    simp only [Issue.deferTo, Task.Plan.waitKey_deferTo]
+    exact .inl (.inl ⟨P,hmP,c,hmc,rfl,rfl⟩)
+  · obtain ⟨P,hmP,rfl⟩ := List.mem_map.mp hP
+    rw [Issue.children_deferTo] at ha hb
+    obtain ⟨a,hma,rfl⟩ := List.mem_map.mp ha
+    obtain ⟨b,hmb,rfl⟩ := List.mem_map.mp hb
+    simp only [Issue.deferTo, Task.Plan.waitKey_deferTo]
+    exact .inl (.inr (.inl ⟨P,hmP,a,hma,b,hmb,original_precedes (hf P hmP a (.inr hma)) h,rfl,rfl⟩))
+  · obtain ⟨a,hma,rfl⟩ := List.mem_map.mp har.1
+    obtain ⟨b,hmb,rfl⟩ := List.mem_map.mp hbr.1
+    simp only [Issue.deferTo, Task.Plan.waitKey_deferTo]
+    exact .inl (.inr (.inr (.inl ⟨a,b,⟨original_root har hma,original_root hbr hmb,
+      original_precedes (hf a hma a (.inl rfl)) h⟩,rfl,rfl⟩)))
+  · obtain ⟨b,hmb,rfl⟩ := List.mem_map.mp hb
+    simp only [Issue.deferTo, Task.Plan.waitKey_deferTo]
+    unfold Issue.deferTo at ha
+    rw [Task.Plan.deferTo] at ha
+    have old : a ∈ b.taskPlan.externalRoots → s.WaitStep a.waitKey b.taskPlan.waitKey :=
+      fun hw => .inr (.inr (.inr ⟨b,hmb,a,hw,rfl,rfl⟩))
+    by_cases he : b.taskPlan = q.taskPlan
+    · simp only [ite_eq_left he, List.mem_cons] at ha
+      rcases ha with rfl | ha
+      · exact .inr ⟨congrArg Task.Plan.waitKey he,rfl⟩
+      · exact .inl (old ha)
+    · simp only [ite_eq_right he] at ha
+      exact .inl (old ha)
+
+private theorem descends_defer {i P : Issue} (h : i.Descends P) :
+    (q.deferTo R i).Descends (q.deferTo R P) := by
+  induction h with
+  | child hc =>
+    apply Issue.Descends.child
+    rw [Issue.children_deferTo]
+    exact List.mem_map_of_mem hc
+  | trans hc _ ih =>
+    refine .trans ?_ ih
+    rw [Issue.children_deferTo]
+    exact List.mem_map_of_mem hc
+
+/-- 書き換えで根と別の子が同一視されなければ、元の木の根は書き換えた木の根になる。 -/
+private theorem root_defer {i P : Issue} (h : s.Root i P)
+    (hf : ∀ k ∈ s.issues, ∀ c ∈ k.children, c.taskPlan.waitKey ≠ P.taskPlan.waitKey) :
+    (s.remedy (.defer q R)).Root (q.deferTo R i) (q.deferTo R P) := by
+  refine ⟨⟨List.mem_map_of_mem h.1.1, ?_⟩, h.2.imp (congrArg (q.deferTo R)) descends_defer⟩
+  intro k hk hc
+  obtain ⟨K,hK,rfl⟩ := List.mem_map.mp hk
+  rw [Issue.children_deferTo] at hc
+  obtain ⟨c,hm,he⟩ := List.mem_map.mp hc
+  apply hf K hK c hm
+  simpa only [Issue.deferTo, Task.Plan.waitKey_deferTo] using
+    congrArg (fun x : Issue => x.taskPlan.waitKey) he
+
+/-- 別の木で、相手の根を変えずに leaf を待たせると、その組は重なりの決まりを満たす。 -/
+theorem Repository.waitsFor_defer {i P : Issue} (hq : s.Root q P) (hi : s.Root i R)
+    (hne : P.taskPlan.waitKey ≠ R.taskPlan.waitKey) (hr : q.deferTo R R = R)
+    (hp : ∀ k ∈ s.issues, ∀ c ∈ k.children, c.taskPlan.waitKey ≠ P.taskPlan.waitKey)
+    (hf : ∀ k ∈ s.issues, ∀ c ∈ k.children, c.taskPlan.waitKey ≠ R.taskPlan.waitKey) :
+    (s.remedy (.defer q R)).WaitsFor (q.deferTo R q) (q.deferTo R i) := by
+  refine .inr ⟨_, _, root_defer hq hp, root_defer hi hf, ?_, ?_⟩
+  · intro he
+    apply hne
+    simpa only [Issue.deferTo, Task.Plan.waitKey_deferTo] using
+      congrArg (fun x : Issue => x.taskPlan.waitKey) he
+  · rw [hr]
+    refine ⟨R.taskPlan, ?_, rfl, fun _ => rfl⟩
+    unfold Issue.deferTo
+    rw [Task.Plan.deferTo]
+    simp
+
+end external
 
 end Knowledge.Development

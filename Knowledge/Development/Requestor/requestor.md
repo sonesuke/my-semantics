@@ -60,17 +60,18 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 
 ## 作業領域が重なる Issue を待たせる
 
-作業領域が重なり、どちらももう一方を待たない開いた leaf の Issue の組があると、[プロジェクトマネージャー](../ProjectManager/project-manager.md)に手当てを求められる（`Repository.OverlapOrdered`）。新しい手当ては作らず、一方を待たせる書き換えとして読む。
+作業領域が重なり、どちらももう一方を待たない開いた leaf の Issue の組があると、[プロジェクトマネージャー](../ProjectManager/project-manager.md)に手当てを求められる（`Repository.OverlapOrdered`）。一方を待たせるときは、次のように書き換える。
 
 | 組 | 手当て | 健全さ | 循環 |
 | --- | --- | --- | --- |
 | 同じ親の中 | 親を分解し直し、子 `q` を、子 `p` の後に来るものに置き換える（`Remedy.split`） | `Repository.healthy_remedy_replace` | `Task.Plan.acyclic_replace_after`・`Task.Plan.acyclic_replace_waitOn` |
-| 親が違う | `q` の木の根を、`p` の木の根の要件を前提とするものに書き換える（`Remedy.rewrite`） | `Repository.healthy_remedy_rewrite` | `Repository.rootsAcyclic_rewrite_after` |
+| 木が違う | leaf `q` に、`p` の木の根 `R` を待たせる（`Remedy.defer`） | `Repository.healthy_defer` | `Repository.waitsAcyclic_defer` |
 
-- 待たせ方は、`p` が提案する要件を `q` の前提に足す（`Task.Plan.after`）。`p` がリファクタリングなら、要件を提案しないので、`q` に `p` を待たせる（`Task.Plan.waitOn`）。要件を提案しない変更の子は、どちらの形でも待てないので扱わない。
-- 循環を生まないのは、違反している組が、どちらの向きにも順番をたどれないためである。足す待ちの元（`p`）が `q` の後に来ないので、`q` → … → `p` → `q` と戻らない（`Task.Plan.wellFounded_of_waits_added`）。
+- 木が違うときは、親の計画に含まれる `q` も一緒に書き換える。相手の根が変わらず、外部待ちを除いても両方の根が互いに異なり、どの子とも区別できれば、書き換えた組は決まりを満たす（`Repository.waitsFor_defer`）。
+- リファクタリングのマージ記録は計画そのもので引くので、その計画は保つ（`Repository.PreservesRefactorings`）。対象の leaf `q` 自身がリファクタリングなら、待ちを足すとその計画が変わるため、`healthy_defer` と `waitsAcyclic_defer` は適用できない。
+- 循環を防ぐには、外部待ちを除いた計画（`Task.Plan.waitKey`）で `R` と `q` が異なり、`q` から `R` へ順番をたどれないことを確かめる。足すのは `R` から `q` への一辺だけである。木をまたぐ衝突は一つの親の割り方の費用には含めない。
+- 同じ親の中では、`p` が提案する要件を `q` の前提に足す（`Task.Plan.after`）。`p` がリファクタリングなら、要件を提案しないので、`q` に `p` を待たせる（`Task.Plan.waitOn`）。要件を提案しない変更の子は、どちらの形でも待てないので扱わない。
 - 同じ親の中の手当ては、決まりを取り戻す分解の手当てで、同じ親の健全な割り方に書き換え、済んだ子を残し、[割り方](../Task/task.md)の費用が真に下がる（`Requestor.splits_replace_after`）。費用は自然数なので、くり返せば、いつか止まる。待たせた子は先の子の上に積まれるので、中の巻き込みは増えうる。条件の段の決まりを取り戻す手当ては、程度で比べる割り直し（`Task.Plan.Resplit`）より先に立つので、割り直しではなく、取り返しのつかなさを増やさない規則には縛られない。
-- 根どうしの手当てには、費用の裏づけがない（割り方の費用は一つの親の中だけを数える）。それでも、手当てのたびに、根どうしの順番のたどれる組が増え、減ることはないので、根の数が有限なら、くり返しはいつか止まると見込める。これは定理にしていない。
 - 示すのは、組一つの手当てである。決まり全体が満たされるまでの手当ての並びは示さない。
 - 子を持つ Issue の割り直しは、その祖先の Issue を書き換えない（`Repository.remedy`）。今のふるまいのまま使う。
 
@@ -81,4 +82,4 @@ Requestor（`Requestor`）は、Issue の書き手。なぜ（要求の価値）
 
 ## Lean で読むもの
 
-- `Model.lean`：`Repository.Ready`・`Repository.Flowing`・`Requestor.Remedy`・`Repository.remedy`・`Repository.remedyAll`・`Requestor`・`Requestor.Keeps`・`Requestor.Responds`・`Requestor.Resplits`・`Repository.Detached`・`Repository.Wanted`・`Repository.splitUnclosed`・`Repository.Orphaned`・`Repository.close`・`Repository.RootsAcyclic`・`Issue.after`
+- `Model.lean`：`Repository.Ready`・`Repository.Flowing`・`Task.Plan.deferTo`・`Issue.deferTo`・`Repository.PreservesRefactorings`・`Requestor.Remedy`・`Repository.remedy`・`Repository.remedyAll`・`Requestor`・`Requestor.Keeps`・`Requestor.Responds`・`Requestor.Resplits`・`Repository.Detached`・`Repository.Wanted`・`Repository.splitUnclosed`・`Repository.Orphaned`・`Repository.close`・`Repository.RootsAcyclic`・`Issue.after`
