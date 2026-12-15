@@ -53,23 +53,10 @@ theorem result_append (as : List Action) (a : Action) :
     t.result (as ++ [a]) = Implementation.observe t.impl a.name fs a.params (t.result as) a.args := by
   simp [result, List.foldl_append]
 
--- 同じ人が出金に気づかず諦めるか、出金を選んで現金を得る。
-example (user : (⟨"ATM の利用者", [⟨"現金を手に入れる"⟩]⟩ : Actor))
-    (atm : List Implementation) (s : Factor.Case fs) (cash : Factor.Case fs → Prop)
-    (before : ¬cash s) (after : cash (Implementation.observe atm "出金" fs [] s ⟨[], trivial⟩)) :
-    let withdraw : Action := ⟨"出金", [], ⟨[], trivial⟩⟩
-    let t : Trial fs := {
-      persona := ⟨⟨"ATM の利用者", [⟨"現金を手に入れる"⟩]⟩, user, [], ["案内を読みたい"]⟩
-      goal := ⟨"現金を手に入れる"⟩
-      owned := by simp [Persona.goals]
-      impl := atm
-      initial := s
-      chooses := fun g k p c a => g.description = "現金を手に入れる" ∧ k = [] ∧
-        p = ["案内を読みたい"] ∧ c = s ∧ (a = none ∨ a = some withdraw)
-      meets := fun _ => cash }
-    t.GaveUp [] ∧ ¬t.Achieved [] ∧ t.Achieved [withdraw] := by
-  exact ⟨⟨.start, rfl, rfl, rfl, rfl, .inl rfl⟩, fun h => before h.2,
-    .step .start ⟨rfl, rfl, rfl, rfl, .inr rfl⟩, after⟩
+/-- 自分でたどった操作列の後で断念しても、達成の判定はその時点の結果による。 -/
+theorem GaveUp.achieved_iff {t : Trial fs} {as : List Action} (h : t.GaveUp as) :
+    t.Achieved as ↔ t.meets t.goal (t.result as) :=
+  ⟨fun ha => ha.2, fun hm => ⟨h.1, hm⟩⟩
 
 end Persona.Trial
 end Knowledge.Development

@@ -33,9 +33,13 @@ theorem total_one {fs : List Factor} {t : Persona.Trial fs} (u : t.Use) :
   have := u.ordered
   omega
 
--- 一時間かけて位置を覚え、毎回二分短くなると、三十回で元が取れる。
-example : (⟨60, 1⟩ : Validation.Cost).total 30 (by decide) =
-    (⟨0, 3⟩ : Validation.Cost).total 30 (by decide) := by decide
+/-- 一回の利用が短いとき、累積の短縮時間が習得時間の差を超えると優劣が決まる。 -/
+theorem cheaper_iff {a b : Validation.Cost} (hu : a.use < b.use)
+    (n : Nat) (hn : 0 < n) :
+    a.total n hn < b.total n hn ↔ a.learning - b.learning < n * (b.use - a.use) := by
+  have h := Nat.mul_lt_mul_of_pos_left hu hn
+  rw [total, total, Nat.mul_sub]
+  omega
 
 end Validation.Cost
 end Knowledge.Development

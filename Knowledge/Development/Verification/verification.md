@@ -14,7 +14,7 @@ generated: { by: "openai/gpt-6.3-astra", at: "2026-12-14T14:49:00Z" }
 
 操作を試した結果を期待値と照らすときは `Behavior.Matches`、その結果から[要件](../Requirement/requirement.md)が成り立つと言えるかを調べるときは `Requirement.ArguedFrom` を読む。変更したソースが設計ルールを守るかは[適合の検査](../Conformance/conformance.md)に進む。
 
-想定した列を実行した結果は `UseCase.Matches` から[観測](../Observation/observation.md)の `UseCase.RealizedBy` へ進む。どちらの実装も仕様を満たすとき、誰が何回使うかで選び分ける例は[妥当性確認](../Validation/validation.md)の `Validation.Outcome.Better` から読める。
+想定した列を実行した結果は `UseCase.Matches` から[観測](../Observation/observation.md)の `UseCase.RealizedBy` へ進む。どちらの実装も仕様を満たすとき、誰が何回使うかで選び分ける条件は[妥当性確認](../Validation/validation.md)の `Validation.Outcome.Better` から読める。
 
 ## 振る舞いとユースケースの段
 
