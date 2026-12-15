@@ -31,13 +31,25 @@ theorem UseCase.Followed.achieved {u : UseCase} {bs : List Behavior} {t : Person
   rw [h.2.1]
   exact sufficient _ (h.agrees hr)
 
-/-- 期待と目的が両立しなければ、目的を達成した操作列は想定と異なる。 -/
+/-- 期待と目的が両立しなければ、実現済みの手順との照合は達成した試行では成立しない。 -/
 theorem UseCase.not_followed_of_achieved {u : UseCase} {bs : List Behavior} {t : Persona.Trial fs}
     {as : List Persona.Action} (hr : u.RealizedBy fs bs t.impl)
     (miss : ∀ s : Factor.Case fs, s.Agrees u.expected → ¬t.meets u.goal s)
     (ha : t.Achieved as) : ¬u.Followed bs t as := by
   intro h
   exact miss _ (h.agrees hr) (h.2.1 ▸ ha.2 : t.meets u.goal (t.result as))
+
+/-- 主体と目的が一致し、初期状態が開始条件に合う試行を考える。
+想定した手順が実現され、期待と目的が両立しなければ、達成した操作列はどの想定列とも異なる。 -/
+theorem UseCase.actions_ne_of_achieved {u : UseCase} {bs : List Behavior} {t : Persona.Trial fs}
+    {as : List Persona.Action} (hp : t.persona = u.subject) (hg : t.goal = u.goal)
+    (hs : t.initial.Agrees u.start) (hr : u.RealizedBy fs bs t.impl)
+    (miss : ∀ s : Factor.Case fs, s.Agrees u.expected → ¬t.meets u.goal s)
+    (ha : t.Achieved as) (run : List (Behavior.Step fs)) (hu : u.Run bs run) :
+    as ≠ run.map (fun st => (⟨st.behavior.behavior.name, st.behavior.behavior.params, st.arg⟩ :
+      Persona.Action)) := by
+  intro heq
+  exact u.not_followed_of_achieved hr miss ha ⟨hp, hg, hs, ha.1, run, hu, heq.symm⟩
 
 namespace Validation
 
