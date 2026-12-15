@@ -20,13 +20,4 @@ theorem Persona.goals_eq_of_actor_eq (p q : Persona) (h : p.actor = q.actor) :
     p.goals = q.goals := by
   rw [Persona.goals, Persona.goals, h]
 
--- 同じ ATM で出金する二人。メニューを初めて見る人と位置を覚えている人。
-example (first regular : (⟨"ATM の利用者", [⟨"現金を手に入れる"⟩]⟩ : Actor)) :
-    let user : Actor := ⟨"ATM の利用者", [⟨"現金を手に入れる"⟩]⟩
-    let p : Persona := ⟨user, first, [], ["案内を読みたい"]⟩
-    let q : Persona := ⟨user, regular, ["出金は左上"], ["手早く済ませたい"]⟩
-    p.goals = q.goals ∧ p.backgroundKnowledge ≠ q.backgroundKnowledge ∧
-      p.preferences ≠ q.preferences := by
-  simp [Persona.goals]
-
 end Knowledge.Development

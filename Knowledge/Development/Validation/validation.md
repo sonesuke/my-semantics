@@ -5,33 +5,31 @@ description: 同じ目的で実装を比べ、背景知識や利用回数で優�
 tags: [development, validation, cost]
 sources:
   - resource: ./Comparison.lean
-  - resource: ./Menu.lean
   - resource: ./Cost.lean
   - resource: ../Persona/Use.lean
-generated: { by: "openai/gpt-6.3-astra", at: "2026-12-14T14:49:00Z" }
+generated: { by: "openai/gpt-6.3-astra", at: "2026-12-15T12:43:07Z" }
 ---
 
 # 妥当性確認
 
-## 照会ができれば現金を得られるか
+## 想定した手順で目的を達成できるか
 
-[検証](../Verification/verification.md)では、照会を選んで残高が表示されたら、[観測](../Observation/observation.md)の `UseCase.RealizedBy` で期待との一致を確かめられる。ところが目的が出金なら、この想定自体に無理がある。`UseCase.Followed` で列を照らした例（`ATM.other_route`）では、同じ人が「現金はこちら」を選ぶと、想定から外れて現金を得る。
+[検証](../Verification/verification.md)では、想定した操作列を実行した結果が期待に合うかを確かめる。試行の[ペルソナ](../Persona/persona.md)と目的がそれぞれユースケースの主体と目的に一致し、初期状態が開始条件に合うとする。実際に選んだ操作列が引数と順番も含めて想定と一致すれば、[観測](../Observation/observation.md)による実現の証拠をその試行に適用できる。
 
-想定がないときも、[ペルソナの試行](../Persona/persona.md)から直接 `Validation.Outcome.NoWorse` に進める。比較するのはそのときの記録で、次も同じ選択をするとは限らない。
+期待に合うすべての状態が目的を満たすなら、この一致から目的の達成まで導ける。反対に、期待に合うどの状態も目的を満たさないなら、同じ条件のもとで想定した手順を実装が実現している限り、目的を達成した操作列は、想定した手順をどのように具体化して得た操作列とも異なる。
 
-## どの時間を数えるか
+## どの結果を比べるか
 
-[ペルソナ](../Persona/persona.md)が前日に出金の位置を覚え、翌朝 ATM を使う。夜の間は費用に入らない。出金に取りかかってから別の画面を開いて戻った一分は、利用時間の中で一度だけ数える。途中で諦めた記録を、短時間で出金できた例に混ぜない。
+同じペルソナが同じ目的で二つの実装を使った記録を比べる。想定した手順がなくても、実際に得た状態から達成を判定できる。達成は未達より優れ、未達同士は同列とする。両方で達成できたときに限り、同じ利用回数で総費用が小さい方を選ぶ。
 
-## 何回で元が取れるか
+## いつ優劣が逆転するか
 
-案内を毎回たどると三分、位置を覚えるのに六十分かけると毎回一分で済むとする。三十回ならどちらも九十分になる。既に位置を知っている人には、この六十分を当てはめられない。
+総費用は一度の習得時間と、利用回数に一回の利用時間を掛けた値の和である。利用時間には迷いややり直しを含め、習得後から利用開始までの空き時間は除く。
 
-この例の二つのメニューは照会と出金の仕様を共有する。案内を加えた実装だけが「現金はこちら」にも応じる（`ATM.same_spec`）。観測の前提は `ATM.Observed`、初回と三十一回の判断は `ATM.reversals` でたどれる。時間は例のために置いた値である。
+一回の利用が短い実装は、短縮時間の累計が習得に余分にかかる時間を超えると優れる。毎回の利用時間が一定なら、初回に劣っても十分な回数で逆転する。必要な知識を既に持つ場合は習得時間がゼロになり、一回の利用が短ければ初回から優れる。
 
 ## Lean で読むもの
 
 - [ペルソナ](../Persona/persona.md)の `Use.lean`：`Persona.Trial.Use`
 - `Cost.lean`：`Validation.Cost`・`Persona.Trial.Use.cost`・`Validation.Cost.total`
 - `Comparison.lean`：`UseCase.Followed`・`Validation.Outcome`・`Validation.Outcome.NoWorse`・`Validation.Outcome.Better`
-- `Menu.lean`：`Validation.Menu.ATM`・`Validation.Menu.ATM.Observed`
