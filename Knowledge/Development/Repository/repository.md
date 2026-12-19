@@ -10,7 +10,7 @@ sources:
   - resource: ./DeployApprover.lean
   - resource: ../Deviation/Model.lean
   - resource: ../PullRequest/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
+generated: { by: "openai/codex", at: "2026-12-19T05:27:32Z" }
 ---
 
 # リポジトリ
@@ -49,6 +49,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | --- | --- | --- |
 | 取り込み | 中身をマージする | 上への取り込みを積む。短命のブランチなら閉じる |
 | 破棄 | 変わらない | 閉じる |
+
+## 実施と修正を別々にたどる
+
+[品質保証](../QualityAssurance/quality-assurance.md)のあとで修正が main に届いたら、修正前の版を調べた事実は残る。修正後の版を出すときに読むのは、その版を調べた記録である。修正の PR から分かるのは、どの変更が届いたかまでである。
 
 ## 親のブランチに入った子が解決されるまで
 
@@ -122,6 +126,6 @@ P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ
 ## Lean で読むもの
 
 - `Branch.lean`：`Branch.Role`・`Branch.Origin`・`Branch.Incoming`・`Branch.Event`・`Branch`・`Branch.artifact`・`Branch.artifactAt`・`Branch.merged`・`Branch.incomings`・`Branch.Closed`・`Branch.Consistent`・`Branch.record`・`Branch.resolutions`・`Branch.ResolutionsSound`・`Branch.Rooted`・`Branch.ClosedLast`・`Branch.Protected`・`Branch.WellFormed`
-- `Model.lean`：`Repository.Deployment`・`Repository.Deployment.Approval`・`Repository.Deployment.Approved`・`Repository.deployed`・`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`・`Repository.Carries`・`Repository.Justified`・`Repository.BranchJustified`・`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`・`Repository.artifact`・`Repository.Consistent`・`Repository.Reaches`・`Repository.Resolved`・`Repository.OpenIssue`・`Repository.RefactoringMerged`
+- `Model.lean`：`Repository.Repair`・`Repository.Defect`・`Repository.Result`・`Artifact.Suite`・`Repository.Run`・`Repository.Run.Sourced`・`Repository.Recordable`・`Repository.record`・`Repository.Recorded`・`Repository.Deployment`・`Repository.Deployment.Approval`・`Repository.Deployment.Approved`・`Repository.deployed`・`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`・`Repository.Carries`・`Repository.Justified`・`Repository.BranchJustified`・`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`・`Repository.artifact`・`Repository.Consistent`・`Repository.Reaches`・`Repository.Resolved`・`Repository.OpenIssue`・`Repository.RefactoringMerged`
 - `Deploy.lean`：`Repository.deployRequest`・`Repository.deploy`・`Repository.Live`・`Repository.Exposed`・`Repository.Deployment.LiveAt`・`Repository.LiveAt`・`Repository.ExposedAt`・`Repository.Deployment.TriedNarrower`・`Repository.Deployment.Staged`・`Repository.Staged`
 - `DeployApprover.lean`：`Repository.Deployment.liveBehaviors`・`Repository.Deployment.added`・`Repository.Deployment.removed`・`Repository.Deployment.Approver.Question.*`・`Repository.Deployment.Approver.Part`・`Repository.Deployment.Approver.Part.topic`・`Repository.Deployment.Approver.parts`・`Repository.Deployment.Approver.purpose`・`Repository.Deployment.approver`

@@ -7,7 +7,9 @@ sources:
   - resource: ./Model.lean
   - resource: ./Genre.lean
   - resource: ../Artifact/Spec.lean
-generated: { by: "openai/codex", at: "2026-12-19T05:19:00Z" }
+  - resource: ../Repository/Model.lean
+  - resource: ../Issue/Genre.lean
+generated: { by: "openai/codex", at: "2026-12-19T05:27:32Z" }
 ---
 
 # 検査設計
@@ -26,8 +28,16 @@ generated: { by: "openai/codex", at: "2026-12-19T05:19:00Z" }
 
 初めて使う人が診断を頼りに文書を直せるかを知りたいなら、[ユースケース](../UseCase/use-case.md)の対を開く。[ペルソナ](../Persona/persona.md)に正解の操作列まで教えると、目的から操作を選べるかが分からなくなる。一方、診断に機密情報を含めてはならないという外からの条件をたどる入口は、[制約](../Constraint/constraint.md)の対にある。
 
+## 失敗した項目から修正を依頼するまで
+
+たとえば、上限ちょうどの入力が拒まれたとする。仕様どおりの入力を実装が拒めば振る舞いを、上限の読み違いで期待値を決めていれば検査設計を、テストが一つ大きい値を送っていればテストを直す。修正を子に依頼しても、どの版で何を見つけたかは元の [Issue](../Issue/issue.md) に残る。
+
+別の版で同じ項目を読み直すときは、[リポジトリ](../Repository/repository.md)の記録から、前の結果を使った理由と元の合否をたどる。理由が十分かは、出す版を判断するときの問いになる。
+
 ## Lean で読むもの
 
 - `Model.lean`：`TestDesign.Target`・`TestDesign.Target.Case`・`TestDesign.Method`・`TestDesign.Item`・`TestDesign.Item.Covers`・`TestDesign`・`TestDesign.Covers`
 - `Genre.lean`：`TestDesign.Move.target`・`TestDesign.Move.items`・`TestDesign.Move.omissions`・`TestDesign.Move.judgment`・`TestDesign.genre`・`TestDesign.Target.item`・`TestDesign.RefersTo`・`TestDesign.StatedIn`・`Artifact.DesignPair`・`TestDesign.Subject`・`Artifact.DesignsPaired`
 - [成果物](../Artifact/artifact.md)の `Spec.lean`：`Artifact.Spec.targets`・`Artifact.Spec.Covered`
+- [リポジトリ](../Repository/repository.md)の `Model.lean`：`Repository.Run`・`Repository.Recorded`・`Repository.Defect`
+- [Issue](../Issue/issue.md)の `Genre.lean`：`Issue.qaGenre`

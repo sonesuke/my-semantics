@@ -8,7 +8,7 @@ sources:
   - resource: ./Reader.lean
   - resource: ./Genre.lean
   - resource: ./Writer.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
+generated: { by: "openai/codex", at: "2026-12-19T05:27:32Z" }
 ---
 
 # Issue
@@ -30,7 +30,7 @@ Issue は、[Task](../Task/task.md) の計画を伝える文書である。要�
 
 ## 本文の書き方
 
-leaf の Issue の本文は、[情報伝達](../../Documentation/documentation.md)の考え方を当てはめた文書の種類（`Issue.leafGenre`）に従う。節は、なぜこの変更を求めるか・前提・変更要件・範囲の外・作業領域の順に並べる。
+品質保証以外の leaf の Issue の本文は、[情報伝達](../../Documentation/documentation.md)の考え方を当てはめた文書の種類（`Issue.leafGenre`）に従う。節は、なぜこの変更を求めるか・前提・変更要件・範囲の外・作業領域の順に並べる。
 
 - 要件は、一つずつ、満たされたかを判断できる形で、箇条書きで書く。振る舞いから来る要件は、その振る舞いの言葉で書く。
 - 前提と範囲の外は、変更要件の節の中の段落でなく、節として持つ。前提は、実装する人が始められるかを先に知れるよう、変更要件より前に置く。前提の節には、前提とする要件と、待つリファクタリングの Issue の両方を書く（`Issue.Leaf.parts`）。
@@ -119,9 +119,13 @@ Issue は、一度書いたら終わりの文書ではない。本文は、な�
 
 作業領域の節の書き方（パスで書くか、ディレクトリで書くか）と、親 Issue の作業領域の節、親の作業領域と子の作業領域の関係も、まだ定めていない。
 
+## 修正を子に分けたあとに読むもの
+
+[品質保証](../QualityAssurance/quality-assurance.md)で欠陥が見つかったら、何を確かめて見つけたかは元の Issue に、どう変えるかは修正の子に書く。元の Issue を子の順番の説明に書き換えると、出す版を判断する人が実施の結果を読めなくなる。
+
 ## Lean で読むもの
 
 - `Model.lean`：`Issue`・`Issue.task`・`Issue.changeRequest`・`Issue.Refactoring`・`Issue.requirements`・`Issue.atoms`・`Issue.Refined`・`Issue.taskPlan`・`Issue.Leaf`・`Issue.Covered`・`Issue.DoneAt`・`Issue.BlockedAt`・`Issue.StartableAt`・`Issue.HealthyAt`・`Issue.waitsFor`・`Issue.HasPrerequisites`
 - `Reader.lean`：`Issue.leafReader`・`Issue.parentReader`・`Issue.reader`・`Issue.Leaf.Reader.Question.*`・`Issue.Reader.Question.*`
-- `Genre.lean`：`Issue.leafGenre`・`Issue.parentGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`
+- `Genre.lean`：`Issue.leafGenre`・`Issue.parentGenre`・`Issue.QA.Move.scope`・`Issue.QA.Move.results`・`Issue.QA.Move.reuse`・`Issue.QA.Move.defects`・`Issue.qaGenre`・`Issue.genre`・`Issue.document`・`Issue.StatesProgress`・`Issue.Diagrammed`
 - `Writer.lean`：`Issue.Leaf.parts`・`Issue.Leaf.Describes`・`Issue.leafWriter`
