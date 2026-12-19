@@ -5,7 +5,7 @@ import Knowledge.Development.PullRequest.Model
 
 Issue の読者の役割と、読者が答えを知りたい問い。文書の知識（Documentation）の役割を、開発の Issue に当てはめる。
 leaf の Issue は、PR が応える作業の単位で、実装する人と PR の承認者が読む。親 Issue は、子に取りかかる人と進み具合を見る人が読む。
-読者の役割は、leaf の Issue か親 Issue か（`Issue.Leaf`）で場合分けする。PR の承認者（`PullRequest/Approver.lean`）と並ぶ。 -/
+読者の役割は、leaf の Issue か親 Issue か（`Issue.Leaf`）で場合分けする。PR の承認者（`PullRequestApprover/Model.lean`）と並ぶ。 -/
 
 namespace Knowledge.Development
 

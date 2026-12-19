@@ -1,5 +1,5 @@
 import Knowledge.Development.Repository.Model
-import Knowledge.Development.Repository.DeployApprover
+import Knowledge.Development.DeployApprover.Model
 import Knowledge.Development.PullRequest.Writer
 import Knowledge.Development.Issue.Writer
 import Knowledge.Development.Task.Resplit

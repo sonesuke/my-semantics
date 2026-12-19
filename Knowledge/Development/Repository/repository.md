@@ -7,10 +7,10 @@ sources:
   - resource: ./Branch.lean
   - resource: ./Model.lean
   - resource: ./Deploy.lean
-  - resource: ./DeployApprover.lean
+  - resource: ../DeployApprover/Model.lean
   - resource: ../Deviation/Model.lean
   - resource: ../PullRequest/Model.lean
-generated: { by: "google/gemini-4-neon", at: "2026-12-19T05:51:48Z" }
+generated: { by: "google/gemini-4-neon", at: "2026-12-19T09:58:25Z" }
 ---
 
 # リポジトリ
@@ -67,8 +67,8 @@ P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ
 
 | 出来事 | 変えるもの | 戻せるか | 事前に止める人 |
 | --- | --- | --- | --- |
-| 取り込み（承認の実行） | ブランチと承認の記録。デプロイの記録は変えない | 戻せる。戻す変更を PR で入れる | PR の承認者 |
-| デプロイ | デプロイの記録だけ。ブランチ・Issue・PR・承認は変えない | 戻せない。戻した断面を出し直しても、外に出したことは残る | デプロイの承認者 |
+| 取り込み（承認の実行） | ブランチと承認の記録。デプロイの記録は変えない | 戻せる。戻す変更を PR で入れる | [PR の承認者](../PullRequestApprover/pull-request-approver.md) |
+| デプロイ | デプロイの記録だけ。ブランチ・Issue・PR・承認は変えない | 戻せない。戻した断面を出し直しても、外に出したことは残る | [デプロイの承認者](../DeployApprover/deploy-approver.md) |
 
 例：振る舞い「送る」を足した PR を取り込み、デプロイした。不具合が見つかり、「送る」を消す PR を取り込み、もう一度デプロイした。外に出ているもの（`Repository.Live`）から「送る」は消えるが、外に出したことがあるもの（`Repository.Exposed`）には残る。その間に送られたものは、利用者の側に残っているためである（`Repository.exposed_rollback`）。
 
@@ -76,7 +76,7 @@ P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ
 
 取り返しのつかなさは、人が払う費用より優先する。戻せる取り込みに事前に止める人がいるなら、戻せないデプロイにもいる。デプロイの承認は、取り込みの承認と同じく型の段で持ち、承認されたデプロイだけが記録に入る。プロジェクトマネージャーが事後に見張る決まりにしないのは、事後に見つけても外に出たものは戻らないためである。
 
-取り込みの承認とデプロイの承認は別のものである。取り込んでも外には出ないので、PR を承認しても、外に出してよいことにはならない。承認する人は、PR の承認者と同じ人でよい。
+取り込みの承認とデプロイの承認は別のものである。取り込んでも外には出ないので、PR を承認しても、外に出してよいことにはならない。承認する人は、[PR の承認者](../PullRequestApprover/pull-request-approver.md)と同じ人でよい。
 
 | 承認者が読む部分 | 例 |
 | --- | --- |
@@ -113,7 +113,7 @@ P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ
 
 - 範囲の最大（すべての利用者）と、環境の種類（ステージングなど）。今は範囲を入れ子の輪として持つだけで、どの輪がすべての利用者かを持たない。
 - デプロイする役割をモデルに持つか。今はデプロイする役割がなく、範囲を絞って出す決まりは開発者が受け持つ。
-- デプロイの依頼の文書。デプロイの承認者が読む部分と役割は定めたが、PR の文書にあたる、デプロイの依頼の文書とその書き手は、まだ持たない。
+- デプロイの依頼の文書。[デプロイの承認者](../DeployApprover/deploy-approver.md)が読む部分と役割は定めたが、PR の文書にあたる、デプロイの依頼の文書とその書き手は、まだ持たない。
 - 狭い範囲で出した結果の良し悪しを、承認者がどう判断するか。
 - 承認を実行しても、解決されたものが解決されたまま残ること。履歴は積むだけなので成り立つ見込みだが、定理にしていない。
 - GitHub との食い違い。親のブランチに入った子の Issue は、親の PR が main に入れば解決されるが、GitHub は既定のブランチ以外へのマージでは Issue を閉じない（[このモデルと GitHub](../GitHub/github.md)）。子の Issue をいつ閉じるかは、まだ決めていない。
@@ -133,4 +133,4 @@ P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ
 - `Branch.lean`：`Branch.Role`・`Branch.Origin`・`Branch.Incoming`・`Branch.Event`・`Branch`・`Branch.artifact`・`Branch.artifactAt`・`Branch.merged`・`Branch.incomings`・`Branch.Closed`・`Branch.Consistent`・`Branch.record`・`Branch.resolutions`・`Branch.ResolutionsSound`・`Branch.Rooted`・`Branch.ClosedLast`・`Branch.Protected`・`Branch.WellFormed`
 - `Model.lean`：`Repository.Repair`・`Repository.Defect`・`Repository.Result`・`Artifact.Suite`・`Repository.Run`・`Repository.Run.Sourced`・`Repository.Recordable`・`Repository.record`・`Repository.Recorded`・`Repository.Deployment`・`Repository.Deployment.Approval`・`Repository.Deployment.Approved`・`Repository.deployed`・`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`・`Repository.Carries`・`Repository.Justified`・`Repository.BranchJustified`・`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`・`Repository.artifact`・`Repository.Consistent`・`Repository.Reaches`・`Repository.Resolved`・`Repository.OpenIssue`・`Repository.RefactoringMerged`
 - `Deploy.lean`：`Repository.deployRequest`・`Repository.deploy`・`Repository.Live`・`Repository.Exposed`・`Repository.Deployment.LiveAt`・`Repository.LiveAt`・`Repository.ExposedAt`・`Repository.Deployment.TriedNarrower`・`Repository.Deployment.Staged`・`Repository.Staged`
-- `DeployApprover.lean`：`Repository.Deployment.liveBehaviors`・`Repository.Deployment.added`・`Repository.Deployment.removed`・`Repository.Deployment.SameSection`・`Repository.Run.Reused`・`Repository.Run.reused`・`TestDesign.Target.CoversBehavior`・`Repository.Deployment.reusedExposed`・`Repository.Deployment.qaRun`・`Repository.Deployment.qaSameSection`・`Repository.Deployment.qaReused`・`Repository.Deployment.qaReusedExposed`・`Repository.Deployment.Approver.Question.*`・`Repository.Deployment.Approver.Part`・`Repository.Deployment.Approver.Part.topic`・`Repository.Deployment.Approver.parts`・`Repository.Deployment.Approver.purpose`・`Repository.Deployment.approver`
+- [デプロイの承認者](../DeployApprover/deploy-approver.md)の `Model.lean`：`Repository.Deployment.liveBehaviors`・`Repository.Deployment.added`・`Repository.Deployment.removed`・`Repository.Deployment.SameSection`・`Repository.Run.Reused`・`Repository.Run.reused`・`TestDesign.Target.CoversBehavior`・`Repository.Deployment.reusedExposed`・`Repository.Deployment.qaRun`・`Repository.Deployment.qaSameSection`・`Repository.Deployment.qaReused`・`Repository.Deployment.qaReusedExposed`・`Repository.Deployment.Approver.Question.*`・`Repository.Deployment.Approver.Part`・`Repository.Deployment.Approver.Part.topic`・`Repository.Deployment.Approver.parts`・`Repository.Deployment.Approver.purpose`・`Repository.Deployment.approver`

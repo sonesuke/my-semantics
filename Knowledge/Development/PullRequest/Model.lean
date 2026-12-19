@@ -349,7 +349,7 @@ theorem PullRequest.deviations_ne_nil_of_outOfZone (c : Developer) (p : PullRequ
 
 /-! ## Issue の文書と共有する部品
 
-Issue の文書は、PR の文書の部品を借りる。PR の文書の承認者（`Approver.lean`）と種類（`Genre.lean`）を引き込まずに使えるよう、表に置く。 -/
+Issue の文書は、PR の文書の部品を借りる。PR の承認者（`PullRequestApprover/Model.lean`）と種類（`Genre.lean`）を引き込まずに使えるよう、表に置く。 -/
 
 /-- 承認者の問い：Issueは何を求めているのか（Issueの要件一つずつ `Issue.atoms`）。Issue の読者の問いでもある。 -/
 def PullRequest.Approver.Question.requested : Topic := ⟨"Issueは何を求めているのか"⟩
