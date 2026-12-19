@@ -1,3 +1,4 @@
+import Knowledge.Development.QualityAssurance.Model
 import Knowledge.Discipline.Model
 import Knowledge.Development.Requirement.Model
 import Knowledge.Development.Behavior.Enrich
@@ -24,6 +25,24 @@ structure Artifact.Spec where
   rules : List Rule                -- ルール
   useCases : List UseCase         -- ユースケース
   constraints : List Constraint    -- 制約
+  testDesigns : List TestDesign   -- 検査設計
+
+/-- 検査設計と対になる仕様の項目。 -/
+def Artifact.Spec.targets (s : Artifact.Spec) : List TestDesign.Target :=
+  s.behaviors.map .behavior ++ s.useCases.map .useCase ++ s.constraints.map .constraint
+
+/-- 検査設計が仕様を覆う（条件の段）。順番は問わず、対象の重複・不足・余分を許さない。 -/
+def Artifact.Spec.Covered : Artifact.Spec → Prop :=
+  Accepts fun s => s.targets.Nodup ∧ (s.testDesigns.map TestDesign.target).Perm s.targets ∧
+    ∀ d ∈ s.testDesigns, d.Covers
+
+/-- 振る舞いを変えたら、変更後の振る舞いを覆う設計が断面に要る。 -/
+theorem Artifact.Spec.Covered.behavior {s : Artifact.Spec} (h : s.Covered)
+    {b : Behavior} (hb : b ∈ s.behaviors) :
+    ∃ d ∈ s.testDesigns, d.target = .behavior b ∧ d.Covers := by
+  have hm : TestDesign.Target.behavior b ∈ s.targets := by simp [targets, hb]
+  obtain ⟨d, hd, he⟩ := List.mem_map.mp (h.2.1.mem_iff.mpr hm)
+  exact ⟨d, hd, he, h.2.2 d hd⟩
 
 /-! ## 仕様のつながり
 

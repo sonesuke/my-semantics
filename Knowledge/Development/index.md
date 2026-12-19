@@ -17,6 +17,7 @@
 - [ペルソナ](./Persona/persona.md)
 - [プロジェクトマネージャー](./ProjectManager/project-manager.md)
 - [PR](./PullRequest/pull-request.md)
+- [検査設計](./QualityAssurance/quality-assurance.md)
 - [リファクタリング](./Refactoring/refactoring.md)
 - [リポジトリ](./Repository/repository.md)
 - [Requestor](./Requestor/requestor.md)
