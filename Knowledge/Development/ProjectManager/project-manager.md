@@ -1,14 +1,15 @@
 ---
 type: concept
 title: プロジェクトマネージャー
-description: リポジトリに正しい変更が入り、仕事が正しいプロセスで行われているかを見張る。リポジトリが変わる一歩ごとに決まりを確かめ、破れていれば受け持ちの役割に手当てを求める。必要なルールを導入する。
+description: リポジトリに正しい変更が入り、仕事が正しいプロセスで行われているかを見張る。リポジトリが変わる一歩ごとに決まりを確かめ、破れていれば受け持ちの役割に手当てを求める。リリースの前には品質保証の Issue を立ててきっかけを作り、必要なルールを導入する。
 tags: [development, project-manager, process]
 sources:
   - resource: ./Model.lean
   - resource: ../Task/Resplit.lean
+  - resource: ../Repository/Model.lean
   - resource: ../Repository/Deploy.lean
   - resource: ../Repository/DeployApprover.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
+generated: { by: "google/gemini-4-neon", at: "2026-12-19T05:45:00Z" }
 ---
 
 # プロジェクトマネージャー
@@ -60,16 +61,31 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-09T00:00:00Z" }
 
 一つの親の中では、[割り方](../Task/task.md)の費用の裏づけがある。作業領域が重なる並行な子を順番に並べると、衝突の費用が減り、割り方の費用は真に下がる。
 
+## リリースの前の品質保証
+
+リリースの前の[品質保証](../QualityAssurance/quality-assurance.md)が、誰かが思い出したときだけ起きるのを避けるため、プロジェクトマネージャーがデプロイを求める断面について品質保証の [Issue](../Issue/issue.md) を立てる。出す前に止めるのは[デプロイの承認者](../Repository/repository.md)の役割で、プロジェクトマネージャーは品質保証を始めるきっかけを作る。
+
+| デプロイを求める断面の状態 | プロジェクトマネージャーの動き | 例 |
+| --- | --- | --- |
+| 品質保証の Issue が解決されていないし、開いてもいない | 品質保証の Issue を立てる | 前の断面で品質保証が済んだあと、新しい変更が入って断面が変わった |
+| 品質保証の Issue が開いている | 新たには立てない | すでにその断面について品質保証の Issue を立てたあと |
+| 品質保証の Issue が解決されている | 新たには立てない | 狭い輪へ出した断面を、そのまま広い輪へ広げるとき |
+
+- 開いている品質保証の Issue がどの断面を対象とするかは、[リポジトリ](../Repository/repository.md)が持つ本文の内容（`Repository.issueContent`）から読む。別の断面について開いている・解決されているだけでは、新しい断面の品質保証の代わりにならない。
+- プロジェクトマネージャーはきっかけを作るだけで、品質保証の実施（`Repository.record`）も [PR](../PullRequest/pull-request.md) のマージ（`Repository.execute`）もしない。リポジトリへの操作（`ProjectManager.Action`）を Issue を立てることまでに限る（[規則の強さ](../../Discipline/discipline.md)の型の段）ため、実施の記録やマージの状態は変わらない。
+
 ## ルールの導入
 
-- 見張る決まりが足りないと分かれば（同じ破れがくり返されるなど）、プロジェクトマネージャーが決まりを足す。足しても、それまでの決まりは見張り続ける。
+- 見張る決まりが足りないと分かれば（同じ破れがくり返されるなど）、プロジェクトマネージャーが決まりを足す。足しても、それまでの決まりは見張り続け、リリースの前の品質保証のきっかけも作り続ける。
 - 断面に設計ルールが足りないと分かれば、その変更を明示的に求める Issue を書く。設計ルールは、明確な要請があるときだけ変える（`PullRequest.RulesRequested`、[PR](../PullRequest/pull-request.md)）ので、導入もその道を通る。導入する設計ルールは、要件か制約を出どころに持つ。
 
 ## 扱わないこと
 
 - 日程や人の割り当て。このモデルには時間がない。
+- 品質保証を実施する担い手の役割の定義。
 
 ## Lean で読むもの
 
-- `Model.lean`：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.ciPassed`・`ProjectManager.Norm.conforms`・`Repository.Healthy`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.issueDescribes`・`Issue.Descends`・`Repository.IsRoot`・`Repository.Root`・`Repository.RootPrecedes`・`Repository.RootOrdered`・`Task.Plan.waitKey`・`Repository.WaitStep`・`Repository.WaitsAcyclic`・`ProjectManager.Norm.waitsAcyclic`・`Issue.WaitsForRoot`・`Repository.WaitsFor`・`Repository.OverlapOrdered`・`ProjectManager.Norm.overlapOrdered`・`ProjectManager.Norm.pullRequestDescribes`・`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`Repository.Rehomed`・`ProjectManager.Norm.rehomed`・`Repository.Retrospected`・`ProjectManager.Norm.retrospected`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`ProjectManager.Norm.staged`・`ProjectManager.Norm.base`・`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.introduce`・`ProjectManager.RuleIssue`
-- [リポジトリ](../Repository/repository.md)の `Deploy.lean`：`Repository.deploy`
+- `Model.lean`：`Repository.rewrite`・`Repository.addIssue`・`Repository.describe`・`Repository.Step`・`ProjectManager.Owner`・`ProjectManager.Norm`・`ProjectManager.Norm.ciPassed`・`ProjectManager.Norm.conforms`・`Repository.Healthy`・`ProjectManager.Norm.healthy`・`ProjectManager.Norm.issueDescribes`・`Issue.Descends`・`Repository.IsRoot`・`Repository.Root`・`Repository.RootPrecedes`・`Repository.RootOrdered`・`Task.Plan.waitKey`・`Repository.WaitStep`・`Repository.WaitsAcyclic`・`ProjectManager.Norm.waitsAcyclic`・`Issue.WaitsForRoot`・`Repository.WaitsFor`・`Repository.OverlapOrdered`・`ProjectManager.Norm.overlapOrdered`・`ProjectManager.Norm.pullRequestDescribes`・`Repository.Reconsidered`・`ProjectManager.Norm.reconsidered`・`Issue.RefactoringFirst`・`ProjectManager.Norm.refactoringFirst`・`Repository.Rehomed`・`ProjectManager.Norm.rehomed`・`Repository.Retrospected`・`ProjectManager.Norm.retrospected`・`AnyPullRequest.reasons`・`ProjectManager.Norm.soundReasons`・`ProjectManager.Norm.staged`・`ProjectManager.Norm.base`・`ProjectManager.Action`・`Repository.perform`・`ProjectManager`・`ProjectManager.Watches`・`ProjectManager.Responds`・`ProjectManager.TargetsArtifact`・`Repository.QualityAssuranceResolved`・`Repository.QualityAssuranceOpen`・`Repository.NeedsQualityAssurance`・`ProjectManager.Action.OpensQualityAssurance`・`ProjectManager.TriggersQualityAssurance`・`ProjectManager.introduce`・`ProjectManager.RuleIssue`
+- [リポジトリ](../Repository/repository.md)の `Model.lean`：`Repository.record`・`Repository.Recorded`
+- [リポジトリ](../Repository/repository.md)の `Deploy.lean`：`Repository.deployRequest`・`Repository.deploy`
