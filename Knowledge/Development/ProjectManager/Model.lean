@@ -142,7 +142,7 @@ def Issue.WaitsForRoot (i R : Issue) : Prop :=
 
 /-- 待っている根が済まないうちは leaf に着手できない。 -/
 theorem Issue.WaitsForRoot.not_startable {i R : Issue} {a : Artifact} {m : Issue → Prop}
-    (h : i.WaitsForRoot R) (hn : ¬R.DoneAt a m) : ¬i.StartableAt a m := by
+    {recorded : Task → Artifact → Prop} (h : i.WaitsForRoot R) (hn : ¬R.DoneAt a m recorded) : ¬i.StartableAt a m recorded := by
   obtain ⟨w, hw, he, hr⟩ := h
   intro hs
   apply hs.2.2.2
@@ -155,7 +155,7 @@ theorem Issue.WaitsForRoot.not_startable {i R : Issue} {a : Artifact} {m : Issue
   · have ht := congrArg Task.Plan.task he
     rw [Task.Plan.waitKey, Task.Plan.waitKey] at ht
     change w.task = R.taskPlan.task at ht
-    exact ⟨by rw [← ht]; exact hd.1, fun h => absurd h hf⟩
+    exact ⟨by rw [← ht]; exact hd.1, fun h => absurd h hf, by rw [← ht]; exact hd.2.2⟩
 
 /-- 同じ木では共通の親の中で順番をたどる。別の木では leaf 自身が相手の根の完了を待つ。 -/
 def Repository.WaitsFor (s : Repository) (i j : Issue) : Prop :=

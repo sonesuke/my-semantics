@@ -101,6 +101,7 @@ opaque PullRequest.Summary {issue : Issue} {base : Artifact} {fs : Artifact.File
 （`Repository.Based`）。本文が作った時点の成果物に依存する型なので、成果物はフィールドとして持ち、入れ先との一致は決まりとして求める。 -/
 structure PullRequest where
   issue : Issue                                          -- 応えるIssue
+  byPullRequest : issue.task.ByPullRequest               -- 品質保証は実施の記録で済むため、PR が受け持てない
   source : String                                        -- 出し元のブランチ
   target : String                                        -- 入れ先のブランチ
   point : Nat                                            -- 作った時点（入れ先の履歴の、先頭からの出来事の数）

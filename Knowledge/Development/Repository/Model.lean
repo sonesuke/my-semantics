@@ -115,7 +115,7 @@ theorem ParentPullRequest.done {pp : ParentPullRequest} {b : Branch} (h : pp.Fit
     ∀ p ∈ b.merged, p.1.Resolves → p.1.issue.DoneAt b.artifact
       (fun i => ∃ q ∈ b.merged, q.1.issue = i ∧ q.1.Resolves) := by
   intro p hp hres
-  refine ⟨?_, fun _ => ⟨p, hp, rfl, hres⟩⟩
+  refine ⟨?_, fun _ => ⟨p, hp, rfl, hres⟩, (Task.byPullRequest_iff _).mp p.1.byPullRequest⟩
   intro r hr
   apply h.keeps (.change p) (Branch.change_mem_incomings hp) r
   rw [hres.requirements_eq]

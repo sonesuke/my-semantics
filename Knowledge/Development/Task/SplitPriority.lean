@@ -47,8 +47,9 @@ theorem Task.Plan.SplitNoWorse.trans {c : Developer} {automated : List Evidence}
 
 /-- 比べる相手の割り方。同じ親の作業（根の `task`、つまり親の要件）を、断面 `a` で健全に割る計画。
 待つリファクタリングと子の分け方は、割り方の一部なので、違ってよい。 -/
-def Task.Plan.SplitRival (a : Artifact) (merged : Task.Plan → Prop) (i j : Task.Plan) : Prop :=
-  j.task = i.task ∧ j.HealthyAt a merged
+def Task.Plan.SplitRival (a : Artifact) (merged : Task.Plan → Prop) (i j : Task.Plan)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  j.task = i.task ∧ j.HealthyAt a merged recorded
 
 open Classical in
 /-- 計画のうち `P` を満たすものの `f` の最小。満たすものがなければ `d`。 -/
@@ -69,53 +70,61 @@ private theorem leastOf_attained {P : Task.Plan → Prop} {f : Task.Plan → Nat
   exact (Classical.choose_spec (exists_least h')).1
 
 /-- 最小の外の巻き込み。比べる相手の外の巻き込みのうち、最小のもの。相手がなければ、今の値とする。 -/
-noncomputable def Task.Plan.leastOuterReach (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
-  leastOf (i.SplitRival a merged) (·.outerReach a) (i.outerReach a)
+noncomputable def Task.Plan.leastOuterReach (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Nat :=
+  leastOf (fun j => i.SplitRival a merged j recorded) (·.outerReach a) (i.outerReach a)
 
 /-- 外の巻き込みが最小の相手。 -/
-def Task.Plan.OuterLeast (a : Artifact) (merged : Task.Plan → Prop) (i j : Task.Plan) : Prop :=
-  i.SplitRival a merged j ∧ j.outerReach a = i.leastOuterReach a merged
+def Task.Plan.OuterLeast (a : Artifact) (merged : Task.Plan → Prop) (i j : Task.Plan)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  i.SplitRival a merged j recorded ∧ j.outerReach a = i.leastOuterReach a merged recorded
 
 /-- 最小の中の巻き込み。外の巻き込みが最小の相手の中の巻き込みのうち、最小のもの。相手がなければ、今の値とする。 -/
-noncomputable def Task.Plan.leastInnerReach (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
-  leastOf (i.OuterLeast a merged) Task.Plan.innerReach i.innerReach
+noncomputable def Task.Plan.leastInnerReach (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Nat :=
+  leastOf (fun j => i.OuterLeast a merged j recorded) Task.Plan.innerReach i.innerReach
 
 /-- 外と中の巻き込みが最小の相手。 -/
-def Task.Plan.InnerLeast (a : Artifact) (merged : Task.Plan → Prop) (i j : Task.Plan) : Prop :=
-  i.OuterLeast a merged j ∧ j.innerReach = i.leastInnerReach a merged
+def Task.Plan.InnerLeast (a : Artifact) (merged : Task.Plan → Prop) (i j : Task.Plan)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  i.OuterLeast a merged j recorded ∧ j.innerReach = i.leastInnerReach a merged recorded
 
 /-- 最小の割り方の費用。外と中の巻き込みが最小の相手の、割り方の費用のうち、最小のもの。相手がなければ、今の費用とする。
 取り返しのつかなさが最小でない相手の費用は、どれだけ小さくても比べない。 -/
 noncomputable def Task.Plan.leastSplitCost (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
-    (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
-  leastOf (i.InnerLeast a merged) (·.splitCost c automated upper a) (i.splitCost c automated upper a)
+    (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Nat :=
+  leastOf (fun j => i.InnerLeast a merged j recorded) (·.splitCost c automated upper a) (i.splitCost c automated upper a)
 
 /-- 外の巻き込みの超過。外の巻き込みが、同じ親で達成できる最小を超える分。 -/
-noncomputable def Task.Plan.outerExcess (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
-  i.outerReach a - i.leastOuterReach a merged
+noncomputable def Task.Plan.outerExcess (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Nat :=
+  i.outerReach a - i.leastOuterReach a merged recorded
 
 /-- 中の巻き込みの超過。中の巻き込みが、外の巻き込みが最小の相手で達成できる最小を超える分。 -/
-noncomputable def Task.Plan.innerExcess (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
-  i.innerReach - i.leastInnerReach a merged
+noncomputable def Task.Plan.innerExcess (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Nat :=
+  i.innerReach - i.leastInnerReach a merged recorded
 
 /-- 割り方のエントロピー。割り方の費用が、外と中の巻き込みが最小の相手で達成できる最小の費用を超える分。 -/
 noncomputable def Task.Plan.splitEntropy (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
-    (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan) : Nat :=
-  i.splitCost c automated upper a - i.leastSplitCost c automated upper a merged
+    (a : Artifact) (merged : Task.Plan → Prop) (i : Task.Plan)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Nat :=
+  i.splitCost c automated upper a - i.leastSplitCost c automated upper a merged recorded
 
 /-- 比べる相手があれば、外の巻き込みが最小の相手がある。 -/
-theorem Task.Plan.exists_outerLeast {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan}
-    (h : ∃ j, i.SplitRival a merged j) : ∃ j, i.OuterLeast a merged j :=
+theorem Task.Plan.exists_outerLeast {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop} {i : Task.Plan}
+    (h : ∃ j, i.SplitRival a merged j recorded) : ∃ j, i.OuterLeast a merged j recorded :=
   leastOf_attained h
 
 /-- 比べる相手があれば、外と中の巻き込みが最小の相手がある。 -/
-theorem Task.Plan.exists_innerLeast {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan}
-    (h : ∃ j, i.SplitRival a merged j) : ∃ j, i.InnerLeast a merged j :=
+theorem Task.Plan.exists_innerLeast {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop} {i : Task.Plan}
+    (h : ∃ j, i.SplitRival a merged j recorded) : ∃ j, i.InnerLeast a merged j recorded :=
   leastOf_attained (Task.Plan.exists_outerLeast h)
 
 /-- 健全な割り方は、自分自身と比べられる。 -/
-theorem Task.Plan.splitRival_self {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : i.HealthyAt a merged) :
-    i.SplitRival a merged i :=
+theorem Task.Plan.splitRival_self {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop} {i : Task.Plan} (h : i.HealthyAt a merged recorded) :
+    i.SplitRival a merged i recorded :=
   ⟨rfl, h⟩
 
 end Knowledge.Development

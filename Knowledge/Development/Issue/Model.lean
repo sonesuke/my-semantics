@@ -74,20 +74,24 @@ theorem Issue.requirements_hold_of_children (i : Issue) (hc : i.Covered) {a : Ar
   intro c hc r hr
   exact h ⟨c⟩ (List.mem_map.mpr ⟨c, hc, rfl⟩) r hr
 
-/-- Issue が表す Task が済んだ。マージの記録は Issue に対応づけて引く。 -/
-def Issue.DoneAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop) : Prop :=
-  i.taskPlan.DoneAt a (fun p => refactoringMerged ⟨p⟩)
+/-- Issue が表す Task が済んだ。取り込みは Issue、品質保証の実施は作業と断面に対応づけて引く。 -/
+def Issue.DoneAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  i.taskPlan.DoneAt a (fun p => refactoringMerged ⟨p⟩) recorded
 
 /-- Issue が表す Task は前提が足りず、取りかかれない。 -/
-def Issue.BlockedAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop) : Prop :=
-  i.taskPlan.BlockedAt a (fun p => refactoringMerged ⟨p⟩)
+def Issue.BlockedAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  i.taskPlan.BlockedAt a (fun p => refactoringMerged ⟨p⟩) recorded
 
 /-- Issue が表す計画は、今の成果物で仕掛り可能である。 -/
-def Issue.StartableAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop) : Prop :=
-  i.taskPlan.StartableAt a (fun p => refactoringMerged ⟨p⟩)
+def Issue.StartableAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  i.taskPlan.StartableAt a (fun p => refactoringMerged ⟨p⟩) recorded
 
 /-- Issue が表す計画は、今の成果物で健全である。 -/
-def Issue.HealthyAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop) : Prop :=
-  i.taskPlan.HealthyAt a (fun p => refactoringMerged ⟨p⟩)
+def Issue.HealthyAt (i : Issue) (a : Artifact) (refactoringMerged : Issue → Prop)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  i.taskPlan.HealthyAt a (fun p => refactoringMerged ⟨p⟩) recorded
 
 end Knowledge.Development
