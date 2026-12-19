@@ -3,8 +3,8 @@ import Knowledge.Development.Issue.Reader
 /-! # Issue の文書の種類
 
 Issue の本文を、読者の問いに答える働きと、その並び（文書の種類）として定める。読者の役割と問いは `Reader.lean` に置く。文書の知識（Documentation）を、開発の Issue に当てはめる。
-leaf の Issue は、PR が応える作業の単位で、実装する人と PR の承認者が読む。
-読者の役割と文書の種類は、leaf の Issue か親 Issue か（`Issue.Leaf`）で場合分けする。PR が、いつもの PR・親の PR・破棄の PR で
+品質保証以外の leaf の Issue は、PR が応える作業の単位で、実装する人と PR の承認者が読む。
+品質保証の文書は子の有無によらず実施を伝える。ほかの文書の種類は、leaf の Issue か親 Issue か（`Issue.Leaf`）で場合分けする。PR が、いつもの PR・親の PR・破棄の PR で
 場合分けする（`AnyPullRequest.genre`）のと並ぶ。
 親は、要件の分け方と段取りを持つ。段取りは子の前提から導けるが、読者が導き直さなくても分かるように示す。
 ただし、状態（済んだか・Blocked か）は書かない。状態はリポジトリから導けるので、書くと二か所に書くことになり、どちらかが古くなる。 -/
@@ -158,23 +158,74 @@ theorem Issue.parentDocument_no_progress {ss : List Section} (h : (Issue.parentD
 
 /-! ## Issue の文書の種類の場合分け -/
 
+/-- 断面と範囲。どの版の何を確かめたかを先に示す。 -/
+def Issue.QA.Move.scope : Move where
+  name := "断面と範囲"
+  answers t := t = ⟨"どの断面のどこを確かめたか"⟩
+  style s := s.diction.Concrete
+
+/-- 実施の結果。項目と合否を対応させる。 -/
+def Issue.QA.Move.results : Move where
+  name := "実施の結果"
+  answers t := t = ⟨"各項目の結果はどうだったか"⟩
+  style s := s.format.Tabular
+
+/-- 前の結果を使ったときだけ、項目と理由を結ぶ。 -/
+def Issue.QA.Move.reuse : Move where
+  name := "前の断面の結果を使った項目"
+  answers t := t = ⟨"どの項目でなぜ前の結果を使ったか"⟩
+  style s := s.constructions.Connective
+  optional := true
+
+/-- 欠陥があれば、何を直すかを示す。 -/
+def Issue.QA.Move.defects : Move where
+  name := "見つかった欠陥と振り分け先"
+  answers t := t = ⟨"何が見つかりどこを直すか"⟩
+  style s := s.diction.Concrete
+  optional := true
+
+/-- 品質保証の文書。結果を読んでから、その根拠と修正の依頼をたどる。 -/
+def Issue.qaGenre : Genre :=
+  ⟨[QA.Move.scope, QA.Move.results, QA.Move.reuse, QA.Move.defects], fun ss =>
+    Diction.NoRephrasing (ss.map (·.diction))⟩
+
+/-- 検算。すべて実施し欠陥もなければ二節で足りる。 -/
+example (ss : List Section) (h : ss.map (·.heading) = ["断面と範囲", "実施の結果"]) :
+    (Document.mk Issue.qaGenre ss).Ordered := by
+  simp only [Document.Ordered, Issue.qaGenre, h]; decide
+
+/-- 検算。結果を省けない。 -/
+example (ss : List Section) (h : ss.map (·.heading) = ["断面と範囲"]) :
+    ¬(Document.mk Issue.qaGenre ss).Ordered := by
+  simp only [Document.Ordered, Issue.qaGenre, h]; decide
+
+/-- 検算。任意の二節も順番は入れ替えられない。 -/
+example (ss : List Section) (h : ss.map (·.heading) =
+    ["断面と範囲", "実施の結果", "見つかった欠陥と振り分け先", "前の断面の結果を使った項目"]) :
+    ¬(Document.mk Issue.qaGenre ss).Ordered := by
+  simp only [Document.Ordered, Issue.qaGenre, h]; decide
+
 open Classical in
-/-- Issue の文書の種類。leaf の Issue なら `Issue.leafGenre`、親 Issue なら `Issue.parentGenre`。 -/
+/-- 品質保証を先に分ける。修正の子があっても親の PR のための文書にはならない。 -/
 noncomputable def Issue.genre (i : Issue) : Genre :=
-  if i.Leaf then Issue.leafGenre else Issue.parentGenre
+  if i.task.QualityAssurance then Issue.qaGenre else if i.Leaf then Issue.leafGenre else Issue.parentGenre
 
 /-- Issue の文書。Issue で決まる種類の文書として出し、節の並びだけを決める。 -/
 noncomputable def Issue.document (i : Issue) (sections : List Section) : Document :=
   ⟨i.genre, sections⟩
 
-/-- leaf の Issue の文書は、leaf の Issue の文書の種類の文書。 -/
-theorem Issue.document_of_leaf {i : Issue} (h : i.Leaf) (ss : List Section) :
-    i.document ss = Issue.leafDocument ss := by
-  simp [Issue.document, Issue.genre, Issue.leafDocument, h]
+/-- 品質保証の文書の種類は子の有無に依存しない。 -/
+theorem Issue.genre_qa {i : Issue} (h : i.task.QualityAssurance) : i.genre = Issue.qaGenre := by
+  simp [Issue.genre, h]
 
-/-- 親 Issue の文書は、親 Issue の文書の種類の文書。 -/
-theorem Issue.document_of_not_leaf {i : Issue} (h : ¬i.Leaf) (ss : List Section) :
+/-- 品質保証以外の leaf の Issue の文書は、leaf の Issue の文書の種類の文書。 -/
+theorem Issue.document_of_leaf {i : Issue} (h : i.Leaf) (hq : ¬i.task.QualityAssurance) (ss : List Section) :
+    i.document ss = Issue.leafDocument ss := by
+  simp [Issue.document, Issue.genre, hq, Issue.leafDocument, h]
+
+/-- 品質保証以外の親 Issue の文書は、親 Issue の文書の種類の文書。 -/
+theorem Issue.document_of_not_leaf {i : Issue} (h : ¬i.Leaf) (hq : ¬i.task.QualityAssurance) (ss : List Section) :
     i.document ss = Issue.parentDocument ss := by
-  simp [Issue.document, Issue.genre, Issue.parentDocument, h]
+  simp [Issue.document, Issue.genre, hq, Issue.parentDocument, h]
 
 end Knowledge.Development

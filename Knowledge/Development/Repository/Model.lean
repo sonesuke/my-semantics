@@ -27,6 +27,47 @@ opaque Repository.Deployment.Approval : Repository.Deployment → Type
 /-- 承認されたデプロイ -/
 abbrev Repository.Deployment.Approved := (d : Repository.Deployment) × Repository.Deployment.Approval d
 
+/-- 欠陥を直す先。検査の失敗だけで振る舞いの誤りとは決められない。 -/
+inductive Repository.Repair where
+  | behavior
+  | testDesign
+  | test
+
+/-- 振り分けた欠陥。修正を依頼するときは、実施を伝える Issue の子の変更作業を指す。 -/
+structure Repository.Defect (i : Issue) where
+  finding : String -- 見つかった欠陥
+  repair : Repository.Repair -- 直す先
+  followUp : Option { c : Issue // c ∈ i.children ∧ ∃ r, c.task.kind = .change r } -- 修正の依頼
+
+/-- 項目の結果。前の結果を使う場合は、出所と理由を切り離さない。 -/
+structure Repository.Result where
+  passed : Bool -- 合否
+  reuse : Option (Nat × Knowledge.Discipline.Justification) -- 元の幹の時点と理由
+
+/-- 断面のスイート。設計とその項目の両方を断面から引く。 -/
+def Artifact.Suite (a : Artifact) (t : TestDesign.Target) (item : TestDesign.Item t) : Prop :=
+  ∃ d ∈ a.spec.testDesigns, ∃ x ∈ d.items, (⟨d.target, x⟩ : Sigma TestDesign.Item) = ⟨t, item⟩
+
+/-- 断面に載るどの設計のどの項目にも結果を引ける。 -/
+theorem Artifact.suite_of_mem {a : Artifact} {d : TestDesign} (hd : d ∈ a.spec.testDesigns)
+    {item : TestDesign.Item d.target} (hi : item ∈ d.items) : a.Suite d.target item :=
+  ⟨d, hd, item, hi, rfl⟩
+
+/-- 品質保証の実施。スイート全体の結果を関数で持ち、項目の抜けを防ぐ。 -/
+structure Repository.Run where
+  issue : Issue -- 実施を伝える Issue
+  qa : issue.task.QualityAssurance -- 品質保証に限る
+  point : Nat -- 幹の時点
+  artifact : Artifact -- 実施した断面
+  result : ∀ t item, artifact.Suite t item → Repository.Result -- 項目ごとの結果
+  defects : List (Repository.Defect issue) -- 見つかった欠陥と振り分け
+
+/-- 前の結果を使った項目には、同じ項目で同じ合否を記録した先行の実施がある。
+その理由で使ってよいかは、実施の記録とは別に判断する。 -/
+def Repository.Run.Sourced (r : Repository.Run) (past : List Repository.Run) : Prop :=
+  ∀ t item h n j, (r.result t item h).reuse = some (n, j) →
+    n < r.point ∧ ∃ p ∈ past, p.point = n ∧ ∃ hp, (p.result t item hp).passed = (r.result t item h).passed
+
 /-- リポジトリ状態。幹（main）と、幹でないブランチと、作られ閉じられていないすべての Issue と、作られたすべての PR と、承認の記録を持つ。
 今の成果物も、Issue と PR の状態も持たず、履歴と承認から求める。状態を別に持つと、履歴と食い違い得るため。
 Issue の本文と PR の文書の内容も持つ。文書の決まり（`Issue.Leaf.Describes`・`PullRequest.Describes`）を、
@@ -44,6 +85,40 @@ structure Repository where
   issueContent : Issue → Content             -- Issue の本文の今の内容
   pullRequestContent : AnyPullRequest → Content  -- PR の文書の今の内容（承認された PR の分も含む）
   deployments : List Repository.Deployment.Approved  -- デプロイの記録（古い順。承認されたデプロイだけ）
+  runs : List Repository.Run := [] -- 品質保証の実施（古い順）
+
+/-- 幹の実在する断面の実施で、出所をそれまでの記録からたどれる（条件の段）。 -/
+def Repository.Recordable (s : Repository) : Repository.Run → Prop :=
+  Accepts fun r => r.point ≤ s.main.history.length ∧ r.artifact = s.main.artifactAt r.point ∧
+    r.Sourced s.runs
+
+/-- 実施を末尾に積む。取り込みやデプロイを伴わない。 -/
+def Repository.record (s : Repository) (r : Repository.Run) (_ : s.Recordable r) : Repository :=
+  { s with runs := s.runs ++ [r] }
+
+/-- 取り込みの履歴もデプロイも実施の前後で同じである。 -/
+theorem Repository.record_preserves (s : Repository) (r : Repository.Run) (h : s.Recordable r) :
+    (s.record r h).main = s.main ∧ (s.record r h).branches = s.branches ∧
+    (s.record r h).approvals = s.approvals ∧ (s.record r h).deployments = s.deployments :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+/-- この Issue の実施が幹の指定した断面に残っている。 -/
+def Repository.Recorded (s : Repository) (i : Issue) (a : Artifact) : Prop :=
+  ∃ (past : List Repository.Run) (r : Repository.Run) (rest : List Repository.Run), s.runs = past ++ r :: rest ∧ r.Sourced past ∧ r.issue = i ∧ r.artifact = a ∧ r.point ≤ s.main.history.length ∧
+    a = s.main.artifactAt r.point
+
+/-- 別の実施を積んでも、前の実施の出所と断面は変わらない。 -/
+theorem Repository.Recorded.record {s : Repository} {i : Issue} {a : Artifact}
+    (ha : s.Recorded i a) (r : Repository.Run) (h : s.Recordable r) :
+    (s.record r h).Recorded i a := by
+  obtain ⟨past, p, rest, he, hp⟩ := ha
+  exact ⟨past, p, rest ++ [r], by simp [Repository.record, he], hp⟩
+
+/-- 品質保証の完了を、同じ計画の実施に限って判定する。 -/
+theorem Repository.doneAt_qa (s : Repository) {i : Issue} (hq : i.task.QualityAssurance)
+    (a : Artifact) (m : Issue → Prop) :
+    i.DoneAt a m (fun _ => s.Recorded i) ↔ s.Recorded i a :=
+  Task.doneAt_iff_of_qualityAssurance hq
 
 /-- 外に出したデプロイの並び（古い順）。デプロイの記録から承認を外したもの。外に出したことと範囲の決まりは、承認によらず、
 何をどこに出したかだけで読むため。 -/
@@ -378,41 +453,78 @@ theorem Repository.reaches_of_parent {s : Repository} {t : String} {tb : Branch}
     s.Reaches pp.1.source :=
   .parent ht hb hm
 
-/-- 解決された。次のどれか。
+/-- 品質保証はその Issue の実施が記録されれば解決される。それ以外は次のどれか。
 - main に届いたブランチ（`Repository.Reaches`）の履歴の中に、その時点の成果物で Issue に応えて範囲を届けたいつもの PR のマージがある。
   PR は承認されてマージされ、承認は範囲の変更を認めることでもあるので、範囲を変えていても解決とみなす。
   main の履歴だけを見ると、親のブランチに入った子の Issue は、親の PR が main に入ったあとも解決されないため、届いたブランチに広げる。
 - main に届いたブランチに、親 Issue に答える親の PR が入った。入れ子の親 Issue は、親の親のブランチに入り、そのブランチが届けば解決される。
 - 親のブランチを持たない（逸脱した）親 Issue は、子がすべて解決された。親の PR がないので、振り返りは抜ける。 -/
 inductive Repository.Resolved (s : Repository) : Issue → Prop
+  | qa {i : Issue} {a : Artifact} : i.task.QualityAssurance → s.Recorded i a → s.Resolved i
   | change {i : Issue} {n : String} {b : Branch} :
-      s.Reaches n → s.branch? n = some b → b.start.ResolvesAlong i b.history → s.Resolved i
+      ¬i.task.QualityAssurance → s.Reaches n → s.branch? n = some b → b.start.ResolvesAlong i b.history → s.Resolved i
   | parent {i : Issue} {n : String} {b : Branch} {pp : ParentPullRequest.Approved} {r : Artifact} :
-      s.Reaches n → s.branch? n = some b →
+      ¬i.task.QualityAssurance → s.Reaches n → s.branch? n = some b →
         .parent pp r ∈ b.incomings → pp.1.issue = i → (Branch.Incoming.parent pp r).Answers → s.Resolved i
   | unpaired {i : Issue} :
-      i.children ≠ [] → (∀ n, ¬s.ParentBranch i n) → (∀ c ∈ i.children, s.Resolved c) → s.Resolved i
+      ¬i.task.QualityAssurance → i.children ≠ [] → (∀ n, ¬s.ParentBranch i n) → (∀ c ∈ i.children, s.Resolved c) → s.Resolved i
+
+/-- 子の修正がすべて届いても、品質保証そのものの記録は省けない。 -/
+theorem Repository.resolved_qa_iff {s : Repository} {i : Issue} (h : i.task.QualityAssurance) :
+    s.Resolved i ↔ ∃ a, s.Recorded i a := by
+  constructor
+  · intro hr
+    cases hr with
+    | qa _ recorded => exact ⟨_, recorded⟩
+    | change hn _ _ _ | parent hn _ _ _ _ _ | unpaired hn _ _ _ => exact False.elim (hn h)
+  · rintro ⟨_, hr⟩
+    exact .qa h hr
+
+/-- 合否や子の有無によらず、実施の記録で品質保証の Issue が解決する。 -/
+theorem Repository.resolved_record (s : Repository) (r : Repository.Run) (h : s.Recordable r) :
+    (s.record r h).Resolved r.issue :=
+  .qa (a := r.artifact) r.qa ⟨s.runs, r, [], rfl, h.2.2, rfl, rfl, h.1, h.2.1⟩
+
+/-- 検算。実施がなければ、親のブランチがなくても品質保証は解決しない。 -/
+example {s : Repository} {i : Issue} (hq : i.task.QualityAssurance) (h : s.runs = []) :
+    ¬s.Resolved i := by
+  rw [Repository.resolved_qa_iff hq]
+  simp [Repository.Recorded, h]
+
+/-- 検算。初回の実施には、前の結果を使った項目を置けない。 -/
+example {r : Repository.Run} (h : r.Sourced []) (t item hi) :
+    (r.result t item hi).reuse = none := by
+  cases he : (r.result t item hi).reuse with
+  | none => rfl
+  | some pair =>
+    obtain ⟨p, hp, _⟩ := (h t item hi pair.1 pair.2 he).2
+    exact False.elim (List.not_mem_nil hp)
+
+/-- 検算。振り分け先を選び、子の変更作業を修正の依頼にできる。 -/
+example {i c : Issue} (hc : c ∈ i.children) {r} (hr : c.task.kind = .change r)
+    (target : Repository.Repair) : Repository.Defect i :=
+  ⟨"入力を受け付けなかった", target, some ⟨c, hc, r, hr⟩⟩
 
 /-- main の履歴に、Issue に応えて範囲を届けたいつもの PR のマージがあれば、その Issue は解決された。 -/
-theorem Repository.resolved_of_main {s : Repository} {i : Issue} (h : s.main.start.ResolvesAlong i s.main.history) :
+theorem Repository.resolved_of_main {s : Repository} {i : Issue} (h : s.main.start.ResolvesAlong i s.main.history) (hq : ¬i.task.QualityAssurance) :
     s.Resolved i :=
-  .change .main s.branch?_main h
+  .change hq .main s.branch?_main h
 
 /-- 親のブランチに入ったいつもの PR が応えた Issue は、そのブランチが（入れ子を含めて）親の PR で main に届けば、解決された。 -/
 theorem Repository.resolved_of_reaches {s : Repository} {i : Issue} {n : String} {b : Branch}
-    (hn : s.Reaches n) (hb : s.branch? n = some b) (h : b.start.ResolvesAlong i b.history) : s.Resolved i :=
-  .change hn hb h
+    (hn : s.Reaches n) (hb : s.branch? n = some b) (h : b.start.ResolvesAlong i b.history) (hq : ¬i.task.QualityAssurance) : s.Resolved i :=
+  .change hq hn hb h
 
 /-- 親 Issue に答える親の PR が main に入れば、その親 Issue は解決された。出し元に合う親の PR を main へ入れると、
 入れる中身は親 Issue に答えるので（`Repository.Sourced.incoming`）、この形で入る。 -/
 theorem Repository.resolved_of_parent {s : Repository} {pp : ParentPullRequest.Approved} {r : Artifact}
-    (hm : .parent pp r ∈ s.main.incomings) (ha : (Branch.Incoming.parent pp r).Answers) : s.Resolved pp.1.issue :=
-  .parent .main s.branch?_main hm rfl ha
+    (hm : .parent pp r ∈ s.main.incomings) (ha : (Branch.Incoming.parent pp r).Answers) (hq : ¬pp.1.issue.task.QualityAssurance) : s.Resolved pp.1.issue :=
+  .parent hq .main s.branch?_main hm rfl ha
 
 /-- 親のブランチを持たない親 Issue は、どの子も解決されれば、解決された。 -/
 theorem Repository.resolved_of_unpaired {s : Repository} {i : Issue} (hc : i.children ≠ [])
-    (hn : ∀ n, ¬s.ParentBranch i n) (h : ∀ c ∈ i.children, s.Resolved c) : s.Resolved i :=
-  .unpaired hc hn h
+    (hn : ∀ n, ¬s.ParentBranch i n) (h : ∀ c ∈ i.children, s.Resolved c) (hq : ¬i.task.QualityAssurance) : s.Resolved i :=
+  .unpaired hq hc hn h
 
 /-- main に届いたかは、幹とブランチだけで決まる。 -/
 theorem Repository.reaches_congr {s t : Repository} (hm : s.main = t.main) (hb : s.branches = t.branches) {n : String}
@@ -422,20 +534,21 @@ theorem Repository.reaches_congr {s t : Repository} (hm : s.main = t.main) (hb :
   | main => rw [hm]; exact .main
   | parent _ htb hm' ih => exact .parent ih (hq _ ▸ htb) hm'
 
-/-- 解決されたかは、幹と、ブランチと、親 Issue と親のブランチの対応だけで決まる。Issue の並びも、PR も、承認の記録も、
+/-- 解決されたかは、幹と、ブランチと、親 Issue と親のブランチの対応と、実施の記録だけで決まる。Issue の並びも、PR も、承認の記録も、
 文書の内容も、デプロイの記録も見ない。そのため、これらだけを変えても、解決されたかは変わらない。 -/
 theorem Repository.resolved_congr {s t : Repository} (hm : s.main = t.main) (hb : s.branches = t.branches)
-    (hp : s.parentBranches = t.parentBranches) (i : Issue) : s.Resolved i ↔ t.Resolved i := by
-  have key : ∀ {s t : Repository}, s.main = t.main → s.branches = t.branches → s.parentBranches = t.parentBranches →
+    (hp : s.parentBranches = t.parentBranches) (i : Issue) (hr : s.runs = t.runs := by rfl) : s.Resolved i ↔ t.Resolved i := by
+  have key : ∀ {s t : Repository}, s.main = t.main → s.branches = t.branches → s.parentBranches = t.parentBranches → s.runs = t.runs →
       ∀ {i}, s.Resolved i → t.Resolved i := by
-    intro s t hm hb hp i h
+    intro s t hm hb hp hr i h
     have hq : ∀ n, s.branch? n = t.branch? n := by simp [Repository.branch?, hm, hb]
     induction h with
-    | change hn hbr h => exact .change (Repository.reaches_congr hm hb hn) (hq _ ▸ hbr) h
-    | parent hn hbr hm' hi ha => exact .parent (Repository.reaches_congr hm hb hn) (hq _ ▸ hbr) hm' hi ha
-    | unpaired hc hn _ ih =>
-      exact .unpaired hc (fun n h => hn n (by simpa [Repository.ParentBranch, hp] using h)) ih
-  exact ⟨key hm hb hp, key hm.symm hb.symm hp.symm⟩
+    | qa hqa h => exact .qa hqa (by simpa [Repository.Recorded, hm, hr] using h)
+    | change hqa hn hbr h => exact .change hqa (Repository.reaches_congr hm hb hn) (hq _ ▸ hbr) h
+    | parent hqa hn hbr hm' hi ha => exact .parent hqa (Repository.reaches_congr hm hb hn) (hq _ ▸ hbr) hm' hi ha
+    | unpaired hqa hc hn _ ih =>
+      exact .unpaired hqa hc (fun n h => hn n (by simpa [Repository.ParentBranch, hp] using h)) ih
+  exact ⟨key hm hb hp hr, key hm.symm hb.symm hp.symm hr.symm⟩
 
 /-- 開いている Issue。リポジトリにあり、まだ解決されていない（`Repository.Resolved` でない）。 -/
 def Repository.OpenIssue (s : Repository) (i : Issue) : Prop :=
