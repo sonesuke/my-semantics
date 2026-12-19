@@ -20,7 +20,7 @@ PR では変わらないので比べない。 -/
 def PullRequest.undertaken (p : PullRequest) : Task :=
   { p.task with kind := .change p.changeRequest }
 
-/-- 人が確かめた費用（実績）。PR が実際に加えた振る舞いの組み合わせのうち、外から見える振る舞いのものと、PR の CI の証拠が含まないものを、人が確かめる費用の和。
+/-- 人が確かめた費用（実績）。PR が実際に加えた振る舞いの組み合わせのうち、PR の CI の証拠が含まないものを、人が確かめる費用の和。
 見込み（`Task.checkCost`）と同じ証拠 `p.ci.results` で測るので、見込みとの差は、加えた振る舞いが見込みと違ったかを表す。
 割る時点の自動の証拠は、このモデルに残らないので使わない。 -/
 noncomputable def PullRequest.checkedCost (c : Developer) (p : PullRequest) : Nat :=

@@ -29,35 +29,23 @@ theorem Task.outerReach_pos_of_exposed {t : Task} {a : Artifact} {b : Behavior} 
     | none => .add b) (List.mem_filter.mpr ⟨List.mem_append_left _ (List.mem_map.mpr ⟨b, hb, rfl⟩), ?_⟩)
   split <;> simp [Behavior.Change.Exposed, he]
 
-/-- 外を巻き込まず、自動の証拠が、仕様に加える振る舞いのどの組み合わせも含めば、人が確かめる費用は 0 である。
-外を巻き込まなければ、仕様に加える振る舞いはどれも外から見えないため（`Task.outerReach_pos_of_exposed`）。 -/
+/-- 自動の証拠が、仕様に加える振る舞いのどの組み合わせも含めば、外から見える振る舞いがあっても、PR で人が確かめる費用は 0 である。
+加えた外から見える振る舞いの人による確かめは品質保証へ移したため。 -/
 theorem Task.checkCost_eq_zero_of_covers (c : Developer) {automated : List Evidence} {a : Artifact} {t : Task}
-    (ho : t.outerReach a = 0) (h : ∀ b ∈ t.addedBehaviors a, ∀ x, Evidence.Covers automated b x) :
+    (h : ∀ b ∈ t.addedBehaviors a, ∀ x, Evidence.Covers automated b x) :
     t.checkCost c automated a = 0 := by
   unfold Task.checkCost
   refine List.sum_eq_zero_iff_forall_eq_nat.mpr fun n hn => ?_
   obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hn
-  have hne : ¬b.Exposed := fun he => by have := Task.outerReach_pos_of_exposed hb he; omega
-  rw [List.filter_eq_nil_iff.mpr (by simpa [hne] using fun x _ => h b hb x)]
+  rw [List.filter_eq_nil_iff.mpr (by simpa using fun x _ => h b hb x)]
   rfl
 
-open Classical in
-/-- 自動の証拠をどれだけ足しても、人が確かめる費用は、外から見える振る舞いを人が確かめる費用より小さくならない。 -/
-theorem Task.exposedCheckCost_le_checkCost (c : Developer) (automated : List Evidence) (a : Artifact) (t : Task) :
-    t.exposedCheckCost c a ≤ t.checkCost c automated a := by
-  unfold Task.exposedCheckCost Task.checkCost
-  induction t.addedBehaviors a with
-  | nil => simp
-  | cons b l ih =>
-    by_cases he : b.Exposed
-    · have hf : b.cases.filter (fun x => decide (b.Exposed ∨ ¬Evidence.Covers automated b x)) =
-          b.cases := List.filter_eq_self.mpr fun x _ => by simp [he]
-      simp only [List.map_cons, List.sum_cons, hf]
-      simp only [List.filter_cons, he, decide_true, ite_true, List.map_cons, List.sum_cons]
-      omega
-    · simp only [List.filter_cons, he, decide_false, List.map_cons, List.sum_cons]
-      simp only [Bool.false_eq_true, ite_false]
-      omega
+/-- 検算。加えた外から見える振る舞いで外を巻き込む作業でも、自動の証拠がどの組み合わせも含めば、PR で人が確かめる費用は 0 である。 -/
+example (c : Developer) {automated : List Evidence} {a : Artifact} {t : Task} {b : Behavior}
+    (hb : b ∈ t.addedBehaviors a) (he : b.Exposed)
+    (hc : ∀ b' ∈ t.addedBehaviors a, ∀ x, Evidence.Covers automated b' x) :
+    0 < t.outerReach a ∧ t.checkCost c automated a = 0 :=
+  ⟨Task.outerReach_pos_of_exposed hb he, Task.checkCost_eq_zero_of_covers c hc⟩
 
 /-- 環境。変化が届く先と、そこで巻き込む人の数。 -/
 structure Environment where
