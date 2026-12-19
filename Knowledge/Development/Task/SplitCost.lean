@@ -26,19 +26,12 @@ noncomputable def Task.addedBehaviors (t : Task) (a : Artifact) : List Behavior 
   (t.changeRequest.applySpec a.spec).behaviors.filter fun b => decide (b ∉ a.spec.behaviors)
 
 open Classical in
-/-- 人が確かめる費用（見込み）。仕様に加える振る舞いの組み合わせのうち、外から見える振る舞いのものと、自動の証拠が含まないものを、
-人が確かめる費用の和。自動の証拠が含む組み合わせは、何度確かめても人の負荷にならないので、外から見えなければ数えない。
-外から見える振る舞いは、自動の証拠が含んでいても、人が実動作で確かめる（`Verification.trusted`）ので数える。
-外から見える振る舞いの変化は本番に出ると戻せないので、人の費用より確かめを優先する。 -/
+/-- 人が確かめる費用（見込み）。仕様に加える振る舞いの組み合わせのうち、自動の証拠が含まないものを、
+人が確かめる費用の和。自動の証拠が含む組み合わせは、何度確かめても人の負荷にならないので数えない。
+加えた外から見える振る舞いの人による確かめは品質保証へ移したため、PR ごとの確かめる費用には外から見えることによる上乗せを置かない。 -/
 noncomputable def Task.checkCost (c : Developer) (automated : List Evidence) (a : Artifact) (t : Task) : Nat :=
   ((t.addedBehaviors a).map fun b =>
-    ((b.cases.filter fun x => decide (b.Exposed ∨ ¬Evidence.Covers automated b x)).map (c.check b)).sum).sum
-
-open Classical in
-/-- 外から見える振る舞いを人が確かめる費用（見込み）。仕様に加える外から見える振る舞いの、どの組み合わせも人が確かめる費用の和。
-自動の証拠によらない。 -/
-noncomputable def Task.exposedCheckCost (c : Developer) (a : Artifact) (t : Task) : Nat :=
-  (((t.addedBehaviors a).filter fun b => decide b.Exposed).map fun b => (b.cases.map (c.check b)).sum).sum
+    ((b.cases.filter fun x => decide (¬Evidence.Covers automated b x)).map (c.check b)).sum).sum
 
 /-! ## 逸脱の費用
 
