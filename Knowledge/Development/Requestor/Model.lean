@@ -515,7 +515,8 @@ theorem Repository.healthy_remedy_replace {s : Repository} {P : Issue} {q q' : T
       have hkc' : (⟨x⟩ : Issue).children ≠ [] := by
         simpa [Issue.children, hcq] using hkc
       have hkd' : ¬(⟨x⟩ : Issue).DoneAt s.artifact s.RefactoringMerged := fun hd =>
-        hkd ⟨hreq ▸ hd.1, fun hr => absurd (by obtain ⟨j, hj⟩ := hr; exact ⟨j, hk ▸ hj⟩) hqr⟩
+        hkd ⟨hreq ▸ hd.1, fun hr => absurd (by obtain ⟨j, hj⟩ := hr; exact ⟨j, hk ▸ hj⟩) hqr,
+          fun ⟨j, hj⟩ => hd.2.2 ⟨j, hk ▸ hj⟩⟩
       exact Task.Plan.healthyAt_of_kind hk hcq (hc _ hxP hkc' hkd')
     · simp only [hxq, ite_false] at hkc hkd ⊢
       exact hc _ hxP hkc hkd
@@ -569,7 +570,8 @@ theorem Repository.healthy_remedy_rewrite {s : Repository} {R R' : Issue} (hs : 
       simp [Task.requirements, Task.changeRequest, hk]
     have hkc' : k0.children ≠ [] := by simpa [Issue.children, hc] using hkc
     have hkd' : ¬k0.DoneAt s.artifact s.RefactoringMerged := fun hd =>
-      hkd ⟨hreq ▸ hd.1, fun h => absurd (by obtain ⟨j, hj⟩ := h; exact ⟨j, hk ▸ hj⟩) hr⟩
+      hkd ⟨hreq ▸ hd.1, fun h => absurd (by obtain ⟨j, hj⟩ := h; exact ⟨j, hk ▸ hj⟩) hr,
+        fun ⟨j, hj⟩ => hd.2.2 ⟨j, hk ▸ hj⟩⟩
     exact Task.Plan.healthyAt_of_kind hk hc (hs k0 hk0 hkc' hkd')
   · simp only [he, ite_false]
     exact hs k0 hk0

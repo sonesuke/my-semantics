@@ -1,7 +1,7 @@
 ---
 type: concept
 title: Task
-description: 一つの PR が受け持つ作業の単位。変更要件・前提・作業領域を持ち、計画（Task の木）とその割り方を定める。
+description: 一つの Issue が伝える作業の単位。変更・リファクタリング・品質保証の計画（Task の木）とその割り方を定める。
 tags: [development, task, dependency]
 sources:
   - resource: ./Model.lean
@@ -20,12 +20,14 @@ sources:
   - resource: ../Behavior/Model.lean
   - resource: ../Issue/Model.lean
   - resource: ../Artifact/Diff.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
+generated: { by: "openai/gpt-6.3-astra", at: "2026-12-19T05:20:00Z" }
 ---
 
 # Task
 
-Task は、一つの PR が受け持つ作業の単位である。[構造化 Issue](../Issue/issue.md) は Task の計画を伝え、[PR](../PullRequest/pull-request.md) はその作業を引き受ける。
+[構造化 Issue](../Issue/issue.md) から作業をたどるときは、何をもって済んだとするかに注目する。変更とリファクタリングは一つの [PR](../PullRequest/pull-request.md) が受け持つ。たとえばリリース前に複数の変更を合わせて検査する品質保証では、最後の PR が取り込まれた時点で、ようやく検査する断面がそろう。
+
+このとき、提案する要件が空でも検査はまだ済んでいない。`Task.Plan.DoneAt` に渡す実施の記録は作業と断面で引く。待ち先を変えても同じ作業の記録を参照でき、別の断面を検査した記録と区別できる。記録の保管場所は計画の外にある。
 
 ## タスクをどう割るか
 
@@ -43,8 +45,8 @@ Task は、一つの PR が受け持つ作業の単位である。[構造化 Iss
 
 ## Lean で読むもの
 
-- `Model.lean`：`Task`・`Task.Kind`・`Task.changeRequest`・`Task.Refactoring`・`Task.Bundled`・`Task.GoodForm`・`Task.Precedes`・`Task.BlockedAt`・`Task.DoneAt`・`Task.exposedChanges`・`Task.outerReach`
-- `Plan.lean`：`Task.Plan`・`Task.Plan.Precedes`・`Task.Plan.InternallyBlockedAt`・`Task.Plan.ExternalDone`・`Task.Plan.BlockedAt`・`Task.Plan.Covered`・`Task.Plan.StartableAt`・`Task.Plan.Acyclic`・`Task.Plan.PrerequisitesClosed`・`Task.Plan.ProgressingAt`・`Task.Plan.HealthyAt`
+- `Model.lean`：`Task`・`Task.Kind`・`Task.changeRequest`・`Task.Refactoring`・`Task.QualityAssurance`・`Task.ByPullRequest`・`Task.workArea`・`Task.Bundled`・`Task.GoodForm`・`Task.Precedes`・`Task.BlockedAt`・`Task.DoneAt`・`Task.exposedChanges`・`Task.outerReach`
+- `Plan.lean`：`Task.Plan`・`Task.Plan.Precedes`・`Task.Plan.DoneAt`・`Task.Plan.InternallyBlockedAt`・`Task.Plan.ExternalDone`・`Task.Plan.BlockedAt`・`Task.Plan.Covered`・`Task.Plan.StartableAt`・`Task.Plan.Acyclic`・`Task.Plan.PrerequisitesClosed`・`Task.Plan.ProgressingAt`・`Task.Plan.HealthyAt`
 - `ChangeRequest.lean`：`Task.ChangeRequest`・`Task.ChangeRequest.atoms`・`Task.ChangeRequest.Refined`・`Task.ChangeRequest.RequestWorded`・`Task.ChangeRequest.apply`・`Task.ChangeRequest.applySpec`・`Task.ChangeRequest.ChangesRules`・`Task.ChangeRequest.keep`
 - `WorkArea.lean`：`Artifact.zonePlaces`・`Artifact.zoneSources`・`Artifact.outsideSources`・`Artifact.SameOutside`
 - `SplitCost.lean`：`Evidence.Covers`・`Task.addedBehaviors`・`Task.checkCost`・`Task.exposedCheckCost`・`Task.ForcedOutOfWorkArea`・`Task.Plan.OverrunExpected`・`Task.OffForm`・`Task.Plan.overrunCost`・`Task.Plan.deviationCost`・`Task.Plan.Ordered`・`Task.Plan.Parallel`・`Task.Plan.Conflicts`・`Task.Plan.conflictCount`・`Task.Plan.conflictCost`・`Task.Plan.refactoringCost`・`Task.Plan.childCost`・`Task.Plan.splitCost`

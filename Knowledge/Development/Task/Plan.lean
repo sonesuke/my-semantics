@@ -35,7 +35,7 @@ theorem Task.Plan.requirements_hold_of_atoms (i : Task.Plan) {a : Artifact} (h :
 
 /-! ## 親子 -/
 
-/-- 末端の計画。子を持たない。葉の要件を束ねたもので、作業の単位になり、PR はこれに応える。 -/
+/-- 末端の計画。子を持たない。変更とリファクタリングの葉には PR が応える。 -/
 def Task.Plan.Leaf (i : Task.Plan) : Prop :=
   i.children = []
 
@@ -61,55 +61,65 @@ theorem Task.Plan.requirements_hold_of_children (i : Task.Plan) (hc : i.Covered)
 def Task.Plan.Precedes (a b : Task.Plan) : Prop :=
   a.task.Precedes b.task ∨ (a.task.Refactoring ∧ a ∈ b.waitsFor)
 
-/-- 計画の根の Task が済んだ。リファクタリングを済みとする記録は、計画ごとに渡す。 -/
-def Task.Plan.DoneAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop) : Prop :=
-  i.task.DoneAt a (refactoringMerged i)
+/-- 計画の根の Task が済んだ。取り込みは計画ごと、品質保証の記録は作業と断面ごとに渡す。記録がなければ未実施とする。 -/
+def Task.Plan.DoneAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  i.task.DoneAt a (refactoringMerged i) (recorded i.task a)
+
+/-- 検算。ある断面でのみ実施を記録した品質保証は、その断面でのみ済んでいる。 -/
+example {i : Task.Plan} (h : i.task.QualityAssurance) (a b : Artifact) :
+    i.DoneAt a (fun _ => False) (fun t x => t = i.task ∧ x = b) ↔ a = b := by
+  simp [Task.Plan.DoneAt, Task.doneAt_iff_of_qualityAssurance h]
 
 /-- 内部の行き詰まり。前提とする要件のどれかが成果物にまだ取り込まれていないか、待つリファクタリングのどれかがまだ取り込まれていない。 -/
 def Task.Plan.InternallyBlockedAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop) : Prop :=
   i.task.BlockedAt a ∨ ∃ w ∈ i.waitsFor, w.task.Refactoring ∧ ¬refactoringMerged w
 
 /-- 木の外で待つ根がすべて済んだ。 -/
-def Task.Plan.ExternalDone (i : Task.Plan) (a : Artifact) (merged : Task.Plan → Prop) : Prop :=
-  ∀ w ∈ i.externalRoots, w.DoneAt a merged
+def Task.Plan.ExternalDone (i : Task.Plan) (a : Artifact) (merged : Task.Plan → Prop)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  ∀ w ∈ i.externalRoots, w.DoneAt a merged recorded
 
 /-- 着手を妨げるのは、内部の前提の不足か、まだ済んでいない外部の根。 -/
-def Task.Plan.BlockedAt (i : Task.Plan) (a : Artifact) (merged : Task.Plan → Prop) : Prop :=
-  i.InternallyBlockedAt a merged ∨ ¬i.ExternalDone a merged
+def Task.Plan.BlockedAt (i : Task.Plan) (a : Artifact) (merged : Task.Plan → Prop)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  i.InternallyBlockedAt a merged ∨ ¬i.ExternalDone a merged recorded
 
 /-- 根を待つ間は着手できない。 -/
-theorem Task.Plan.blockedAt_of_external {i w : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop}
-    (hw : w ∈ i.externalRoots) (hn : ¬w.DoneAt a merged) : i.BlockedAt a merged :=
+theorem Task.Plan.blockedAt_of_external {i w : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop}
+    (hw : w ∈ i.externalRoots) (hn : ¬w.DoneAt a merged recorded) : i.BlockedAt a merged recorded :=
   .inr fun hd => hn (hd w hw)
 
 /-- 前提とする要件を提案する Task の要件が、どれもまだ取り込まれていなければ、Blocked。 -/
-theorem Task.Plan.blockedAt_of_precedes {i j : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop}
-    (h : i.task.Precedes j.task) (hn : ∀ r ∈ i.requirements, r ∉ a.spec.requirements) : j.BlockedAt a merged := by
+theorem Task.Plan.blockedAt_of_precedes {i j : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop}
+    (h : i.task.Precedes j.task) (hn : ∀ r ∈ i.requirements, r ∉ a.spec.requirements) : j.BlockedAt a merged recorded := by
   obtain ⟨r, hrj, hri⟩ := h
   exact .inl (.inl ⟨r, hrj, hn r hri⟩)
 
 /-- 待つリファクタリングがまだ取り込まれていなければ、Blocked。 -/
-theorem Task.Plan.blockedAt_of_waitsFor {i j : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop}
-    (hr : i.task.Refactoring) (hw : i ∈ j.waitsFor) (hn : ¬merged i) : j.BlockedAt a merged :=
+theorem Task.Plan.blockedAt_of_waitsFor {i j : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop}
+    (hr : i.task.Refactoring) (hw : i ∈ j.waitsFor) (hn : ¬merged i) : j.BlockedAt a merged recorded :=
   .inl (.inr ⟨i, hw, hr, hn⟩)
 
 /-- 仕掛り可能。済んでおらず、leaf で、詰め終わっていて、Blocked でない。順番や並行して進められるかは、書かなくてもここから分かる。
 リファクタリングの末端の計画 も、取り込まれるまでは作業の候補になる。 -/
-def Task.Plan.StartableAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop) : Prop :=
-  ¬i.DoneAt a refactoringMerged ∧ i.Leaf ∧ i.task.changeRequest.Refined ∧ ¬i.BlockedAt a refactoringMerged
+def Task.Plan.StartableAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  ¬i.DoneAt a refactoringMerged recorded ∧ i.Leaf ∧ i.task.changeRequest.Refined ∧ ¬i.BlockedAt a refactoringMerged recorded
 
 /-- 外の根が済めば、ほかに妨げのない未完の leaf に着手できる。 -/
-theorem Task.Plan.startableAt_of_externalDone {i : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop}
-    (hd : ¬i.DoneAt a merged) (hl : i.Leaf) (hr : i.task.changeRequest.Refined)
-    (hb : ¬i.InternallyBlockedAt a merged) (he : i.ExternalDone a merged) : i.StartableAt a merged :=
+theorem Task.Plan.startableAt_of_externalDone {i : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop}
+    (hd : ¬i.DoneAt a merged recorded) (hl : i.Leaf) (hr : i.task.changeRequest.Refined)
+    (hb : ¬i.InternallyBlockedAt a merged) (he : i.ExternalDone a merged recorded) : i.StartableAt a merged recorded :=
   ⟨hd, hl, hr, fun h => h.elim hb (fun hn => hn he)⟩
 
 /-! ## 健全な計画 -/
 
 /-- 進められる。済んでいない子があれば、その中に内部の前提がそろった子がある。子の順番に循環がなく、前提が閉じていれば、成り立つ（`Task.Plan.progressingAt_of_acyclic`）。 -/
-def Task.Plan.ProgressingAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop) : Prop :=
-  (∃ c ∈ i.children, ¬c.DoneAt a refactoringMerged) →
-    ∃ c ∈ i.children, ¬c.DoneAt a refactoringMerged ∧ ¬c.InternallyBlockedAt a refactoringMerged
+def Task.Plan.ProgressingAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  (∃ c ∈ i.children, ¬c.DoneAt a refactoringMerged recorded) →
+    ∃ c ∈ i.children, ¬c.DoneAt a refactoringMerged recorded ∧ ¬c.InternallyBlockedAt a refactoringMerged
 
 /-- 子の順番に循環がない。子どうしの「先に済んでいなければならない」をたどっても、同じ子に戻らない。
 子は有限なので、どの子から順番をさかのぼっても、いつか前のない子に行き着く（整礎）。 -/
@@ -154,8 +164,8 @@ def Task.Plan.PrerequisitesClosed (i : Task.Plan) (a : Artifact) (refactoringMer
 
 /-- 子の順番に循環がなく、前提が閉じていれば、進められる。内部の前提が足りない子は、まだ済んでいない前の子を持つので、
 順番をさかのぼると、循環がないかぎり、内部の前提がそろった子に行き着く。 -/
-theorem Task.Plan.progressingAt_of_acyclic {i : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop}
-    (hw : i.Acyclic) (hp : i.PrerequisitesClosed a merged) : i.ProgressingAt a merged := by
+theorem Task.Plan.progressingAt_of_acyclic {i : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop}
+    (hw : i.Acyclic) (hp : i.PrerequisitesClosed a merged) : i.ProgressingAt a merged recorded := by
   rintro ⟨c, hc, hnd⟩
   induction c using hw.induction with
   | _ c ih =>
@@ -171,15 +181,16 @@ theorem Task.Plan.progressingAt_of_acyclic {i : Task.Plan} {a : Artifact} {merge
 
 /-- 健全な計画。子が親の要件を覆い、今の成果物で進められる。子の順番は、子の前提とする要件から導ける（`Task.Plan.Precedes`）。
 子の PR のマージや計画の書き換えで成果物や計画が変わっても、保たれるべき条件である。 -/
-def Task.Plan.HealthyAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop) : Prop :=
-  i.Covered ∧ i.ProgressingAt a refactoringMerged
+def Task.Plan.HealthyAt (i : Task.Plan) (a : Artifact) (refactoringMerged : Task.Plan → Prop)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  i.Covered ∧ i.ProgressingAt a refactoringMerged recorded
 
 /-- 健全な計画で、子がどれも詰め終わった leaf で、外部の根がすべて済んでいれば、済んでいない子があるかぎり、仕掛り可能な子がある。 -/
-theorem Task.Plan.HealthyAt.exists_startable {i : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop}
-    (h : i.HealthyAt a merged)
+theorem Task.Plan.HealthyAt.exists_startable {i : Task.Plan} {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop}
+    (h : i.HealthyAt a merged recorded)
     (hl : ∀ c ∈ i.children, c.Leaf) (hr : ∀ c ∈ i.children, c.task.changeRequest.Refined)
-    (he : ∀ c ∈ i.children, c.ExternalDone a merged)
-    (hu : ∃ c ∈ i.children, ¬c.DoneAt a merged) : ∃ c ∈ i.children, c.StartableAt a merged := by
+    (he : ∀ c ∈ i.children, c.ExternalDone a merged recorded)
+    (hu : ∃ c ∈ i.children, ¬c.DoneAt a merged recorded) : ∃ c ∈ i.children, c.StartableAt a merged recorded := by
   obtain ⟨c, hc, hd, hb⟩ := h.2 hu
   exact ⟨c, hc, startableAt_of_externalDone hd (hl c hc) (hr c hc) hb (he c hc)⟩
 
