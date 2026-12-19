@@ -21,11 +21,11 @@ def Task.Plan.refactorFirst (i r : Task.Plan) (ks os : List Task.Plan) : Task.Pl
 /-- 先にリファクタリングを置いた割り方は、健全である。元の割り方が健全で、`r` がリファクタリングで今は Blocked でなく、
 待たせる子 `ks` が変更の子であれば成り立つ。`r` が済んでいなければ `r` が進められる子になり、済んでいれば、
 `r` を待つ子は元の子と同じく Blocked かどうかが決まるので、元の進められる子がそのまま進められる。 -/
-theorem Task.Plan.refactorFirst_healthyAt {a : Artifact} {merged : Task.Plan → Prop} {i r : Task.Plan}
-    {ks os : List Task.Plan} (hi : i.children = ks ++ os) (h : i.HealthyAt a merged) (hr : r.task.Refactoring)
-    (hrb : ¬r.BlockedAt a merged) (hk : ∀ p ∈ ks, ¬p.task.Refactoring) :
-    (i.refactorFirst r ks os).HealthyAt a merged := by
-  have hdone : ∀ p ∈ ks, (r.waitOn p).DoneAt a merged ↔ p.DoneAt a merged := fun p hp => by
+theorem Task.Plan.refactorFirst_healthyAt {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop} {i r : Task.Plan}
+    {ks os : List Task.Plan} (hi : i.children = ks ++ os) (h : i.HealthyAt a merged recorded) (hr : r.task.Refactoring)
+    (hrb : ¬r.BlockedAt a merged recorded) (hk : ∀ p ∈ ks, ¬p.task.Refactoring) :
+    (i.refactorFirst r ks os).HealthyAt a merged recorded := by
+  have hdone : ∀ p ∈ ks, (r.waitOn p).DoneAt a merged recorded ↔ p.DoneAt a merged recorded := fun p hp => by
     simp [Task.Plan.DoneAt, Task.DoneAt, Task.Plan.waitOn, hk p hp]
   have hmem : ∀ q, q ∈ (i.refactorFirst r ks os).children ↔
       q = r ∨ (∃ p ∈ ks, r.waitOn p = q) ∨ q ∈ os := fun q => by
@@ -39,7 +39,7 @@ theorem Task.Plan.refactorFirst_healthyAt {a : Artifact} {merged : Task.Plan →
     · exact ⟨p, (hmem _).mpr (.inr (.inr hp)), hxp⟩
   · rintro ⟨q, hq, hqd⟩
     by_cases hm : merged r
-    · have hu : ∃ c ∈ i.children, ¬c.DoneAt a merged := by
+    · have hu : ∃ c ∈ i.children, ¬c.DoneAt a merged recorded := by
         rcases (hmem q).mp hq with rfl | ⟨p, hp, rfl⟩ | hq
         · exact absurd ((Task.doneAt_iff_of_refactoring hr).mpr hm) hqd
         · exact ⟨p, by rw [hi]; exact List.mem_append_left _ hp, fun hd => hqd ((hdone p hp).mpr hd)⟩

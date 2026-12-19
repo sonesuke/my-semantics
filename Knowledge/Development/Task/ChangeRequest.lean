@@ -19,6 +19,7 @@ structure Task.ChangeRequest where
   rules : List Rule → List Rule                       -- ルールの変え方
   useCases : List UseCase → List UseCase              -- ユースケースの変え方
   constraints : List Constraint → List Constraint     -- 制約の変え方
+  testDesigns : List TestDesign → List TestDesign     -- 検査設計の変え方
   justification : Justification                       -- なぜこの変更を求めるか
 
 /-- 変更要件が提案する要件の葉。満たされたかは、葉の命題一つずつで判断できる。 -/
@@ -37,7 +38,7 @@ def Task.ChangeRequest.RequestWorded (cr : Task.ChangeRequest)
 /-- 変更要件を、仕様に当てたもの。 -/
 def Task.ChangeRequest.applySpec (cr : Task.ChangeRequest) (s : Artifact.Spec) : Artifact.Spec :=
   ⟨cr.requirements s.requirements, cr.behaviors s.behaviors, cr.rules s.rules, cr.useCases s.useCases,
-    cr.constraints s.constraints⟩
+    cr.constraints s.constraints, cr.testDesigns s.testDesigns⟩
 
 /-- 変更要件を当てた成果物。適用先 `a` に変更要件 `cr` を当て、ファイルを `fs` にしたもの。 -/
 def Task.ChangeRequest.apply (cr : Task.ChangeRequest) (a : Artifact)
@@ -60,6 +61,7 @@ def Task.ChangeRequest.keep (j : Justification) : Task.ChangeRequest where
   rules := id
   useCases := id
   constraints := id
+  testDesigns := id
   justification := j
 
 /-- 何も変えない変更要件は、仕様をそのままにする。 -/

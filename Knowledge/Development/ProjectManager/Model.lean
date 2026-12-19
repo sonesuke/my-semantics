@@ -11,11 +11,13 @@ import Knowledge.Development.Task.Reconsider
 承認者が一つの PR をその時点で受け入れるかを判断するのに対し、プロジェクトマネージャーは、リポジトリが変わる一歩ごとに、
 リポジトリについての決まりが保たれているかを確かめる。破れていれば自分では直さず、その決まりを受け持つ役割に手当てを求める。
 取り込みもデプロイも、事前に止めるのは承認者の仕事で、プロジェクトマネージャーは事後に見つけて手当てを求める。
+リリースの前には、デプロイを求める断面について品質保証の Issue が解決されておらず開いてもいないとき、
+品質保証を始めるきっかけとして品質保証の Issue を立てる。品質保証の実施もマージもしない。
 必要なルール（プロセスの決まりと設計ルール）を導入するのも、プロジェクトマネージャーである。 -/
 
 namespace Knowledge.Development
 
-open Knowledge.Discipline (Admits Justification)
+open Knowledge.Discipline (Accepts Admits Justification)
 open Knowledge.Documentation (Content)
 
 /-! ## 確かめる時点
@@ -142,7 +144,7 @@ def Issue.WaitsForRoot (i R : Issue) : Prop :=
 
 /-- 待っている根が済まないうちは leaf に着手できない。 -/
 theorem Issue.WaitsForRoot.not_startable {i R : Issue} {a : Artifact} {m : Issue → Prop}
-    (h : i.WaitsForRoot R) (hn : ¬R.DoneAt a m) : ¬i.StartableAt a m := by
+    {recorded : Task → Artifact → Prop} (h : i.WaitsForRoot R) (hn : ¬R.DoneAt a m recorded) : ¬i.StartableAt a m recorded := by
   obtain ⟨w, hw, he, hr⟩ := h
   intro hs
   apply hs.2.2.2
@@ -155,7 +157,7 @@ theorem Issue.WaitsForRoot.not_startable {i R : Issue} {a : Artifact} {m : Issue
   · have ht := congrArg Task.Plan.task he
     rw [Task.Plan.waitKey, Task.Plan.waitKey] at ht
     change w.task = R.taskPlan.task at ht
-    exact ⟨by rw [← ht]; exact hd.1, fun h => absurd h hf⟩
+    exact ⟨by rw [← ht]; exact hd.1, fun h => absurd h hf, by rw [← ht]; exact hd.2.2⟩
 
 /-- 同じ木では共通の親の中で順番をたどる。別の木では leaf 自身が相手の根の完了を待つ。 -/
 def Repository.WaitsFor (s : Repository) (i j : Issue) : Prop :=
@@ -280,16 +282,74 @@ def ProjectManager.Norm.base (c : Developer) (automated : List Evidence) (upper 
     .staged,
   ]
 
+/-! ## リポジトリへの操作
+
+プロジェクトマネージャーがリポジトリに対して行う操作は、Issue を立てて本文を添えることだけに限る。
+品質保証の実施（`Repository.record`）も PR のマージ（`Repository.execute`）もデプロイ（`Repository.deploy`）も、
+操作の型に置かないことで、そもそも行えないようにする（型の段）。 -/
+
+/-- プロジェクトマネージャーがリポジトリに対して行う操作（型の段）。
+設計ルールの導入と、リリースの前の品質保証のために、Issue を立てて本文を添えることだけができる。 -/
+inductive ProjectManager.Action where
+  | openRuleIssue (i : Issue) (c : Content)                                      -- 設計ルールを導入する Issue を立てる
+  | openQualityAssurance (i : Issue) (qa : i.task.QualityAssurance) (c : Content)  -- 品質保証の Issue を立てる
+
+/-- プロジェクトマネージャーの操作を当てたリポジトリ。Issue を足し、その本文を添えるだけで、
+幹・ブランチ・PR・承認・デプロイ・品質保証の実施の記録は変えない。 -/
+noncomputable def Repository.perform (s : Repository) : ProjectManager.Action → Repository
+  | .openRuleIssue i c => (s.addIssue i).describe i c
+  | .openQualityAssurance i _ c => (s.addIssue i).describe i c
+
+/-- プロジェクトマネージャーの操作は、幹・ブランチ・PR・承認・親のブランチの対応・デプロイ・品質保証の実施の記録を変えない。 -/
+theorem Repository.perform_preserves (s : Repository) (act : ProjectManager.Action) :
+    (s.perform act).main = s.main ∧ (s.perform act).branches = s.branches ∧
+    (s.perform act).pullRequests = s.pullRequests ∧ (s.perform act).approvals = s.approvals ∧
+    (s.perform act).parentBranches = s.parentBranches ∧ (s.perform act).deployments = s.deployments ∧
+    (s.perform act).runs = s.runs := by
+  cases act <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- プロジェクトマネージャーは、品質保証を実施しない。どの操作を行っても、実施の記録は変わらない。 -/
+theorem Repository.recorded_perform_iff (s : Repository) (act : ProjectManager.Action) (i : Issue) (a : Artifact) :
+    (s.perform act).Recorded i a ↔ s.Recorded i a := by
+  obtain ⟨hm, _, _, _, _, _, hr⟩ := s.perform_preserves act
+  simp [Repository.Recorded, hm, hr]
+
+/-- プロジェクトマネージャーは、PR をマージしない。どの操作を行っても、マージされた PR は変わらない。 -/
+theorem Repository.merged_perform_iff (s : Repository) (act : ProjectManager.Action) (p : PullRequest) :
+    (s.perform act).Merged p ↔ s.Merged p := by
+  obtain ⟨_, _, _, ha, _, _, _⟩ := s.perform_preserves act
+  simp [Repository.Merged, Repository.Integrated, Repository.Approved, ha]
+
+/-- プロジェクトマネージャーは、PR を取り込まない。どの操作を行っても、取り込まれた PR は変わらない。 -/
+theorem Repository.integrated_perform_iff (s : Repository) (act : ProjectManager.Action) (p : AnyPullRequest) :
+    (s.perform act).Integrated p ↔ s.Integrated p := by
+  obtain ⟨_, _, _, ha, _, _, _⟩ := s.perform_preserves act
+  simp [Repository.Integrated, Repository.Approved, ha]
+
+/-- プロジェクトマネージャーの操作は、どの Issue も解決しない。解決は幹・ブランチ・親のブランチの対応・実施の記録から決まるため。 -/
+theorem Repository.resolved_perform_iff (s : Repository) (act : ProjectManager.Action) (i : Issue) :
+    (s.perform act).Resolved i ↔ s.Resolved i := by
+  obtain ⟨hm, hb, _, _, hp, _, hr⟩ := s.perform_preserves act
+  exact Repository.resolved_congr hm hb hp i hr
+
+/-- プロジェクトマネージャーの操作は、デプロイも行わない。 -/
+theorem Repository.deployed_perform (s : Repository) (act : ProjectManager.Action) :
+    (s.perform act).deployed = s.deployed := by
+  obtain ⟨_, _, _, _, _, hd, _⟩ := s.perform_preserves act
+  simp [Repository.deployed, hd]
+
 /-! ## プロジェクトマネージャー -/
 
-/-- プロジェクトマネージャー。見張る決まりの集まりを持ち、破れた決まりの受け持ちに手当てを求める。 -/
+/-- プロジェクトマネージャー。見張る決まりの集まりを持ち、破れた決まりの受け持ちに手当てを求め、
+デプロイの求めに対して品質保証を始めるきっかけを作る。 -/
 structure ProjectManager where
   developer : Developer                                         -- 費用・逸脱・エントロピーを測る、開発者たちの物差し
   automated : List Evidence                                     -- 割り方の費用で、人が確かめなくてよい自動の証拠
   upper : DomainModeling.Context                                -- 割り方の費用で、既定の形を測る、使う人から見た言葉
   norms : List ProjectManager.Norm                              -- 見張る決まり
   base : ∀ n ∈ ProjectManager.Norm.base developer automated upper, n ∈ norms  -- 少なくとも見張る決まりを、すべて含む
-  asked : Repository → ProjectManager.Owner → Prop    -- その状態で、その役割に手当てを求めている
+  asked : Repository → ProjectManager.Owner → Prop              -- その状態で、その役割に手当てを求めている
+  triggered : Repository → Repository.Deployment → ProjectManager.Action → Prop  -- その状態でそのデプロイの求めに対し、行っている操作
 
 /-- 見張っている。その状態で破れている決まりがあれば、その受け持ちに手当てを求めている。 -/
 def ProjectManager.Watches (pm : ProjectManager) (s : Repository) : Prop :=
@@ -412,6 +472,202 @@ theorem ProjectManager.Watches.asks_developer_of_unstaged {pm : ProjectManager} 
   h ProjectManager.Norm.staged (pm.base _ (by simp [ProjectManager.Norm.base]))
     fun hall => hn (hall pre d post heq hk b hb hc)
 
+/-! ## リリースの前の品質保証
+
+リリースの前の品質保証が、誰かが思い出したときだけ起きるのを避ける。
+デプロイを求める幹の断面について、品質保証の Issue が解決されておらず開いてもいないとき、
+プロジェクトマネージャーが品質保証の Issue を立ててきっかけを作る。
+プロジェクトマネージャーは品質保証の実施もマージもせず、担い手の役割の定義はここには置かない。 -/
+
+/-- 本文の内容が、断面 `a` を品質保証の対象として示している。
+`Issue` 自体は対象の断面を持たないため、開いている品質保証の Issue がどの断面を対象としているかは、
+本文の内容（`Repository.issueContent`）から読み取る。 -/
+opaque ProjectManager.TargetsArtifact : Content → Artifact → Prop
+
+/-- 断面 `a` について、品質保証の Issue が解決されている。
+その断面に対する品質保証の実施が記録された Issue がある。`Repository.Recorded` から、
+その Issue が品質保証であり解決されていることも従う。 -/
+def Repository.QualityAssuranceResolved (s : Repository) (a : Artifact) : Prop :=
+  ∃ i, i.task.QualityAssurance ∧ s.Recorded i a
+
+/-- 断面 `a` について品質保証が解決されていれば、その断面で実施が記録され解決された品質保証の Issue がある。 -/
+theorem Repository.QualityAssuranceResolved.exists_resolved {s : Repository} {a : Artifact}
+    (h : s.QualityAssuranceResolved a) : ∃ i, i.task.QualityAssurance ∧ s.Resolved i ∧ s.Recorded i a := by
+  obtain ⟨i, hq, hr⟩ := h
+  exact ⟨i, hq, .qa hq hr, hr⟩
+
+/-- 品質保証の実施を記録すれば、その断面について品質保証の Issue が解決される。 -/
+theorem Repository.qualityAssuranceResolved_record (s : Repository) (r : Repository.Run) (h : s.Recordable r) :
+    (s.record r h).QualityAssuranceResolved r.artifact :=
+  ⟨r.issue, r.qa, s.runs, r, [], rfl, h.2.2, rfl, rfl, h.1, h.2.1⟩
+
+/-- プロジェクトマネージャーの操作は、品質保証の解決状態を変えない。 -/
+theorem Repository.qualityAssuranceResolved_perform_iff (s : Repository) (act : ProjectManager.Action) (a : Artifact) :
+    (s.perform act).QualityAssuranceResolved a ↔ s.QualityAssuranceResolved a := by
+  simp [Repository.QualityAssuranceResolved, Repository.recorded_perform_iff]
+
+/-- デプロイしても、品質保証の解決状態は変わらない。狭い輪に出したあと、同じ断面を広い輪へ広げるときも引き継がれる。 -/
+theorem Repository.qualityAssuranceResolved_deploy_iff (s : Repository) (n k : Nat)
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) (art : Artifact) :
+    (s.deploy n k a).QualityAssuranceResolved art ↔ s.QualityAssuranceResolved art := by
+  simp [Repository.QualityAssuranceResolved, Repository.Recorded, Repository.deploy]
+
+/-- 断面 `a` について、品質保証の Issue が開いている。
+リポジトリにありまだ解決されていない品質保証の Issue で、本文が断面 `a` を対象として示しているものがある。 -/
+def Repository.QualityAssuranceOpen (s : Repository) (a : Artifact) : Prop :=
+  ∃ i, s.OpenIssue i ∧ i.task.QualityAssurance ∧ ProjectManager.TargetsArtifact (s.issueContent i) a
+
+/-- 断面 `a` について、品質保証の Issue を立てる必要がある。
+品質保証の Issue が解決されておらず、開いてもいない。 -/
+def Repository.NeedsQualityAssurance (s : Repository) (a : Artifact) : Prop :=
+  ¬s.QualityAssuranceResolved a ∧ ¬s.QualityAssuranceOpen a
+
+/-- 操作 `act` は、状態 `s` で断面 `a` についての品質保証の Issue を新しく立てる操作である。
+まだリポジトリになく解決もされていない品質保証の Issue を足し、本文で断面 `a` を対象として示す。 -/
+def ProjectManager.Action.OpensQualityAssurance (act : ProjectManager.Action) (s : Repository) (a : Artifact) : Prop :=
+  ∃ i hq c, act = .openQualityAssurance i hq c ∧ i ∉ s.issues ∧ ¬s.Resolved i ∧
+    ProjectManager.TargetsArtifact c a
+
+/-- 断面 `a` についての品質保証の Issue を立てる操作を行うと、その断面について品質保証の Issue が開いた状態になる。 -/
+theorem ProjectManager.Action.OpensQualityAssurance.opens {act : ProjectManager.Action} {s : Repository}
+    {a : Artifact} (h : act.OpensQualityAssurance s a) :
+    (s.perform act).QualityAssuranceOpen a := by
+  obtain ⟨i, hq, c, rfl, _, hnr, hc⟩ := h
+  refine ⟨i, ⟨?_, ?_⟩, hq, ?_⟩
+  · simp [Repository.perform, Repository.describe, Repository.addIssue]
+  · exact mt (Repository.resolved_perform_iff s (.openQualityAssurance i hq c) i).mp hnr
+  · simpa [Repository.perform, Repository.describe] using hc
+
+/-- 品質保証の Issue を新しく立てても、すでに開いている他の断面の品質保証の Issue は開いたまま残る。 -/
+theorem ProjectManager.Action.OpensQualityAssurance.preserves_open {act : ProjectManager.Action} {s : Repository}
+    {a a' : Artifact} (h : act.OpensQualityAssurance s a)
+    (ho : s.QualityAssuranceOpen a') : (s.perform act).QualityAssuranceOpen a' := by
+  obtain ⟨i, hq, c, rfl, hni, _, _⟩ := h
+  obtain ⟨j, ⟨hjm, hnr⟩, hjq, hjc⟩ := ho
+  have hne : j ≠ i := fun he => hni (he ▸ hjm)
+  refine ⟨j, ⟨?_, ?_⟩, hjq, ?_⟩
+  · simp [Repository.perform, Repository.describe, Repository.addIssue, hjm]
+  · exact mt (Repository.resolved_perform_iff s (.openQualityAssurance i hq c) j).mp hnr
+  · simpa [Repository.perform, Repository.describe, Repository.addIssue, hne] using hjc
+
+/-- リリースの前に品質保証の Issue を立てる（条件の段）。
+デプロイを求める幹の断面について、品質保証の Issue が解決されておらず開いてもいないとき、
+その断面の品質保証の Issue を立てる操作を行う。すでに解決されているか開いている断面については、新たに立てない。 -/
+def ProjectManager.TriggersQualityAssurance : ProjectManager → Prop :=
+  Accepts fun pm =>
+    ∀ s (d : Repository.Deployment),
+      d.point ≤ s.main.history.length → d.artifact = s.main.artifactAt d.point →
+        (s.NeedsQualityAssurance d.artifact →
+          ∃ act, pm.triggered s d act ∧ act.OpensQualityAssurance s d.artifact) ∧
+        (¬s.NeedsQualityAssurance d.artifact → ∀ act, ¬pm.triggered s d act)
+
+/-- デプロイを求める幹の断面について、品質保証の Issue が解決されておらず開いてもいないとき、
+プロジェクトマネージャーは品質保証の Issue を立てる。その操作のあと品質保証の Issue は開いた状態になり、
+品質保証の実施も PR のマージも行われない。 -/
+theorem ProjectManager.TriggersQualityAssurance.opens_for_deployRequest {pm : ProjectManager}
+    (h : pm.TriggersQualityAssurance) {s : Repository} {n : Nat} (k : Nat)
+    (hn : n ≤ s.main.history.length) (hneed : s.NeedsQualityAssurance (s.main.artifactAt n)) :
+    ∃ act, pm.triggered s (s.deployRequest n k) act ∧
+      (s.perform act).QualityAssuranceOpen (s.main.artifactAt n) ∧
+      ¬(s.perform act).QualityAssuranceResolved (s.main.artifactAt n) ∧
+      (∀ i a, (s.perform act).Recorded i a ↔ s.Recorded i a) ∧
+      (∀ p, (s.perform act).Merged p ↔ s.Merged p) := by
+  obtain ⟨act, htr, hop⟩ := (h s (s.deployRequest n k) hn rfl).1 hneed
+  refine ⟨act, htr, hop.opens, ?_, s.recorded_perform_iff act, s.merged_perform_iff act⟩
+  exact mt (s.qualityAssuranceResolved_perform_iff act _).mp hneed.1
+
+/-- 求める断面について品質保証の Issue がすでに解決されていれば、新たに立てない。 -/
+theorem ProjectManager.TriggersQualityAssurance.not_triggered_of_resolved {pm : ProjectManager}
+    (h : pm.TriggersQualityAssurance) {s : Repository} {d : Repository.Deployment}
+    (hp : d.point ≤ s.main.history.length) (ha : d.artifact = s.main.artifactAt d.point)
+    (hr : s.QualityAssuranceResolved d.artifact) : ∀ act, ¬pm.triggered s d act :=
+  (h s d hp ha).2 fun hneed => hneed.1 hr
+
+/-- 求める断面について品質保証の Issue がすでに開いていれば、重複して立てない。 -/
+theorem ProjectManager.TriggersQualityAssurance.not_triggered_of_open {pm : ProjectManager}
+    (h : pm.TriggersQualityAssurance) {s : Repository} {d : Repository.Deployment}
+    (hp : d.point ≤ s.main.history.length) (ha : d.artifact = s.main.artifactAt d.point)
+    (ho : s.QualityAssuranceOpen d.artifact) : ∀ act, ¬pm.triggered s d act :=
+  (h s d hp ha).2 fun hneed => hneed.2 ho
+
+/-- 品質保証の Issue を一度立てたあとは、同じ断面のデプロイを求めても重複して立てない。 -/
+theorem ProjectManager.TriggersQualityAssurance.not_triggered_after_open {pm : ProjectManager}
+    (h : pm.TriggersQualityAssurance) {s : Repository} {n : Nat} (k : Nat)
+    (hn : n ≤ s.main.history.length) {act : ProjectManager.Action}
+    (hop : act.OpensQualityAssurance s (s.main.artifactAt n)) :
+    ∀ act', ¬pm.triggered (s.perform act) ((s.perform act).deployRequest n k) act' := by
+  obtain ⟨hm, _, _, _, _, _, _⟩ := s.perform_preserves act
+  refine h.not_triggered_of_open (by simpa [Repository.deployRequest, hm] using hn) rfl ?_
+  simpa [Repository.deployRequest, hm] using hop.opens
+
+/-- 実施を記録して品質保証の Issue が解決されたあとは、その断面のデプロイを求めても新たに立てない。 -/
+theorem ProjectManager.TriggersQualityAssurance.not_triggered_after_record {pm : ProjectManager}
+    (h : pm.TriggersQualityAssurance) {s : Repository} (r : Repository.Run) (hr : s.Recordable r) (k : Nat) :
+    ∀ act, ¬pm.triggered (s.record r hr) ((s.record r hr).deployRequest r.point k) act := by
+  refine h.not_triggered_of_resolved (by simpa [Repository.deployRequest, Repository.record] using hr.1) rfl ?_
+  simpa [Repository.deployRequest, Repository.record, ← hr.2.1] using s.qualityAssuranceResolved_record r hr
+
+/-- 品質保証が解決された断面を狭い輪に出したあと、同じ断面を広い輪へ広げるときも新たに立てない。 -/
+theorem ProjectManager.TriggersQualityAssurance.not_triggered_on_widen {pm : ProjectManager}
+    (h : pm.TriggersQualityAssurance) {s : Repository} {n k : Nat} (k' : Nat)
+    (hn : n ≤ s.main.history.length) (hr : s.QualityAssuranceResolved (s.main.artifactAt n))
+    (a : Repository.Deployment.Approval (s.deployRequest n k)) :
+    ∀ act, ¬pm.triggered (s.deploy n k a) ((s.deploy n k a).deployRequest n k') act := by
+  refine h.not_triggered_of_resolved (by simpa [Repository.deployRequest] using hn) rfl ?_
+  simpa [Repository.deployRequest, Repository.qualityAssuranceResolved_deploy_iff] using hr
+
+/-- 検算。別の断面に対する品質保証の Issue が解決されていても、求める新しい断面について開いていなければ、
+プロジェクトマネージャーはその新しい断面について品質保証の Issue を立てる。 -/
+example {pm : ProjectManager} (h : pm.TriggersQualityAssurance) {s : Repository} (hempty : s.runs = [])
+    (r : Repository.Run) (hr : s.Recordable r) {n : Nat} (k : Nat)
+    (hn : n ≤ s.main.history.length) (hne : s.main.artifactAt n ≠ r.artifact)
+    (hno : ¬(s.record r hr).QualityAssuranceOpen (s.main.artifactAt n)) :
+    (s.record r hr).Resolved r.issue ∧
+      ∃ act, pm.triggered (s.record r hr) ((s.record r hr).deployRequest n k) act ∧
+        act.OpensQualityAssurance (s.record r hr) (s.main.artifactAt n) := by
+  refine ⟨s.resolved_record r hr, ?_⟩
+  have hnres : ¬(s.record r hr).QualityAssuranceResolved (s.main.artifactAt n) := by
+    rintro ⟨i, _, past, p, rest, hruns, _, _, hp, _, _⟩
+    simp only [Repository.record, hempty, List.nil_append] at hruns
+    cases past with
+    | nil =>
+      simp only [List.nil_append, List.cons.injEq] at hruns
+      exact hne (hp ▸ congrArg Repository.Run.artifact hruns.1.symm)
+    | cons x xs =>
+      simp only [List.cons_append, List.cons.injEq] at hruns
+      cases xs <;> simp at hruns
+  exact (h (s.record r hr) ((s.record r hr).deployRequest n k)
+    (by simpa [Repository.deployRequest, Repository.record] using hn) rfl).1 ⟨hnres, hno⟩
+
+/-- 検算。別の断面について品質保証の Issue が開いていても、求める断面を指していなければ、
+求める断面について品質保証の Issue を立てる。 -/
+example {pm : ProjectManager} (h : pm.TriggersQualityAssurance) {s : Repository} (hempty : s.runs = [])
+    {i : Issue} (hissues : s.issues = [i]) {n : Nat} (k : Nat) (hn : n ≤ s.main.history.length)
+    (hnt : ¬ProjectManager.TargetsArtifact (s.issueContent i) (s.main.artifactAt n)) :
+    ∃ act, pm.triggered s (s.deployRequest n k) act ∧
+      act.OpensQualityAssurance s (s.main.artifactAt n) := by
+  have hnres : ¬s.QualityAssuranceResolved (s.main.artifactAt n) := by
+    rintro ⟨_, _, past, p, rest, hruns, _⟩
+    rw [hempty] at hruns
+    cases past <;> simp at hruns
+  have hno : ¬s.QualityAssuranceOpen (s.main.artifactAt n) := by
+    rintro ⟨j, ⟨hjm, _⟩, _, hjt⟩
+    rw [hissues, List.mem_singleton] at hjm
+    exact hnt (hjm ▸ hjt)
+  exact (h s (s.deployRequest n k) hn rfl).1 ⟨hnres, hno⟩
+
+/-- 検算。品質保証の Issue を立てる操作を行っても、その Issue は開いたままで解決されず、
+品質保証の実施も PR のマージも行われない。 -/
+example {s : Repository} {i : Issue} (hq : i.task.QualityAssurance) (c : Content)
+    (hnr : ¬s.Resolved i) (p : PullRequest) :
+    let act := ProjectManager.Action.openQualityAssurance i hq c
+    (s.perform act).OpenIssue i ∧ ¬(s.perform act).Resolved i ∧
+      (s.perform act).runs = s.runs ∧ ((s.perform act).Merged p ↔ s.Merged p) := by
+  refine ⟨⟨by simp [Repository.perform, Repository.describe, Repository.addIssue], ?_⟩, ?_, rfl,
+    s.merged_perform_iff _ p⟩
+  · exact mt (s.resolved_perform_iff _ i).mp hnr
+  · exact mt (s.resolved_perform_iff _ i).mp hnr
+
 /-! ## ルールの導入
 
 見張る決まりが足りないと分かれば（同じ破れがくり返されるなど）、プロジェクトマネージャーが決まりを足す。
@@ -426,11 +682,17 @@ def ProjectManager.introduce (pm : ProjectManager) (n : ProjectManager.Norm) : P
   norms := pm.norms ++ [n]
   base := fun m hm => List.mem_append_left _ (pm.base m hm)
   asked := pm.asked
+  triggered := pm.triggered
 
 /-- 決まりを導入しても、それまでの決まりは見張り続ける。 -/
 theorem ProjectManager.introduce_norms (pm : ProjectManager) (n : ProjectManager.Norm) :
     ∀ m ∈ pm.norms, m ∈ (pm.introduce n).norms :=
   fun _ hm => List.mem_append_left _ hm
+
+/-- 決まりを導入しても、リリースの前の品質保証のきっかけを作り続ける。 -/
+theorem ProjectManager.introduce_triggersQualityAssurance {pm : ProjectManager} (n : ProjectManager.Norm)
+    (h : pm.TriggersQualityAssurance) : (pm.introduce n).TriggersQualityAssurance :=
+  h
 
 /-- 設計ルールを導入する Issue。状態 `s` の断面の仕様で、設計ルールの変更を変更要件として明示的に求め、
 当てたあとのどのルールも、出どころを指すなら、当てたあとの仕様の要件を指す。 -/

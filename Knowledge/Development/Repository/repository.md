@@ -10,7 +10,7 @@ sources:
   - resource: ./DeployApprover.lean
   - resource: ../Deviation/Model.lean
   - resource: ../PullRequest/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
+generated: { by: "google/gemini-4-neon", at: "2026-12-19T05:51:48Z" }
 ---
 
 # リポジトリ
@@ -50,6 +50,10 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 | 取り込み | 中身をマージする | 上への取り込みを積む。短命のブランチなら閉じる |
 | 破棄 | 変わらない | 閉じる |
 
+## 実施と修正を別々にたどる
+
+[品質保証](../QualityAssurance/quality-assurance.md)のあとで修正が main に届いたら、修正前の版を調べた事実は残る。修正後の版を出すときに読むのは、その版を調べた記録である。修正の PR から分かるのは、どの変更が届いたかまでである。
+
 ## 親のブランチに入った子が解決されるまで
 
 | 出来事 | 子の Issue C | 親 Issue P |
@@ -80,8 +84,13 @@ P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ
 | 出す範囲 | 輪 0 |
 | その範囲で加わる、外から見える振る舞い | 送る |
 | その範囲で出なくなる、外から見える振る舞い | なし |
+| 品質保証を実施した断面が出す断面と同じか | 同じ |
+| 前の断面の結果を使った項目とその理由 | 「送る」の目視確認（直前の断面の結果を使用。修正が触れていないため） |
+| 前の断面の結果を使った項目が覆う、その範囲で加わる・出なくなる外から見える振る舞い | 送る |
 
 振る舞いを変えると、古い振る舞いが出なくなり、新しい振る舞いが加わる。除くことも、利用者から見えていたものを取り上げるので、加えることと同じく読む。比べる相手は、その範囲に今出ているもので、範囲を絞って出す決まりと同じ読みである。そのため、決まりが問う振る舞いは、どれも承認者が読む部分にある（`Repository.Deployment.mem_added_or_removed`）。
+
+[品質保証](../QualityAssurance/quality-assurance.md)のあとに修正が幹に届いたまま修正後の断面を出そうとすると、実施した断面が出す断面と同じでないことが表に出る。このとき、出す断面の実施がないため、前の断面の結果を使った項目も、その項目が覆う加わる・出なくなる外から見える振る舞いも「なし」と読まれる。出す断面で実施した記録に前の断面の結果を使った項目があり、その項目がデプロイで加わる・出なくなる外から見える振る舞いを覆うなら、その振る舞いが表に出る。たとえば振る舞いを変えたとき、手順にその名前を持つ[ユースケース](../UseCase/use-case.md)の項目で前の断面の結果を使っていれば、古い振る舞いと新しい振る舞いの両方がここに入る。前の断面の結果を使ってよいかは、狭い輪に出すか広い輪に出すかも含め、取り返しのつかなさで承認者が判断する。同じ項目でも、輪 0 なら認め、輪 1 に広げるときは確かめ直す判断があり得る。
 
 ## 範囲を絞って出す
 
@@ -122,6 +131,6 @@ P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ
 ## Lean で読むもの
 
 - `Branch.lean`：`Branch.Role`・`Branch.Origin`・`Branch.Incoming`・`Branch.Event`・`Branch`・`Branch.artifact`・`Branch.artifactAt`・`Branch.merged`・`Branch.incomings`・`Branch.Closed`・`Branch.Consistent`・`Branch.record`・`Branch.resolutions`・`Branch.ResolutionsSound`・`Branch.Rooted`・`Branch.ClosedLast`・`Branch.Protected`・`Branch.WellFormed`
-- `Model.lean`：`Repository.Deployment`・`Repository.Deployment.Approval`・`Repository.Deployment.Approved`・`Repository.deployed`・`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`・`Repository.Carries`・`Repository.Justified`・`Repository.BranchJustified`・`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`・`Repository.artifact`・`Repository.Consistent`・`Repository.Reaches`・`Repository.Resolved`・`Repository.OpenIssue`・`Repository.RefactoringMerged`
+- `Model.lean`：`Repository.Repair`・`Repository.Defect`・`Repository.Result`・`Artifact.Suite`・`Repository.Run`・`Repository.Run.Sourced`・`Repository.Recordable`・`Repository.record`・`Repository.Recorded`・`Repository.Deployment`・`Repository.Deployment.Approval`・`Repository.Deployment.Approved`・`Repository.deployed`・`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`・`Repository.Carries`・`Repository.Justified`・`Repository.BranchJustified`・`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`・`Repository.artifact`・`Repository.Consistent`・`Repository.Reaches`・`Repository.Resolved`・`Repository.OpenIssue`・`Repository.RefactoringMerged`
 - `Deploy.lean`：`Repository.deployRequest`・`Repository.deploy`・`Repository.Live`・`Repository.Exposed`・`Repository.Deployment.LiveAt`・`Repository.LiveAt`・`Repository.ExposedAt`・`Repository.Deployment.TriedNarrower`・`Repository.Deployment.Staged`・`Repository.Staged`
-- `DeployApprover.lean`：`Repository.Deployment.liveBehaviors`・`Repository.Deployment.added`・`Repository.Deployment.removed`・`Repository.Deployment.Approver.Question.*`・`Repository.Deployment.Approver.Part`・`Repository.Deployment.Approver.Part.topic`・`Repository.Deployment.Approver.parts`・`Repository.Deployment.Approver.purpose`・`Repository.Deployment.approver`
+- `DeployApprover.lean`：`Repository.Deployment.liveBehaviors`・`Repository.Deployment.added`・`Repository.Deployment.removed`・`Repository.Deployment.SameSection`・`Repository.Run.Reused`・`Repository.Run.reused`・`TestDesign.Target.CoversBehavior`・`Repository.Deployment.reusedExposed`・`Repository.Deployment.qaRun`・`Repository.Deployment.qaSameSection`・`Repository.Deployment.qaReused`・`Repository.Deployment.qaReusedExposed`・`Repository.Deployment.Approver.Question.*`・`Repository.Deployment.Approver.Part`・`Repository.Deployment.Approver.Part.topic`・`Repository.Deployment.Approver.parts`・`Repository.Deployment.Approver.purpose`・`Repository.Deployment.approver`

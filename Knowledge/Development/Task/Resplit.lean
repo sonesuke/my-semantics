@@ -13,52 +13,53 @@ open Knowledge.Discipline (NoWorse)
 /-- 割り直し。割り方 `i` を `j` に書き換えることが、親の作業を変えず（同じ親の健全な割り方、`Task.Plan.SplitRival`）、
 済んだ子を残し、割り方を辞書式に悪くしない。すでに取り込まれた子は取り消せないので、書き換えられるのは済んでいない子だけである。 -/
 def Task.Plan.Resplit (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context) (a : Artifact)
-    (merged : Task.Plan → Prop) (i j : Task.Plan) : Prop :=
-  i.SplitRival a merged j ∧ (∀ p ∈ i.children, p.DoneAt a merged → p ∈ j.children) ∧
+    (merged : Task.Plan → Prop) (i j : Task.Plan)
+    (recorded : Task → Artifact → Prop := fun _ _ => False) : Prop :=
+  i.SplitRival a merged j recorded ∧ (∀ p ∈ i.children, p.DoneAt a merged recorded → p ∈ j.children) ∧
     j.SplitNoWorse c automated upper a i
 
 /-- 割り直しは、外の巻き込みを増やさない。 -/
 theorem Task.Plan.Resplit.outerReach_le {c : Developer} {automated : List Evidence}
-    {upper : DomainModeling.Context} {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
-    (h : i.Resplit c automated upper a merged j) : j.outerReach a ≤ i.outerReach a :=
+    {upper : DomainModeling.Context} {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop} {i j : Task.Plan}
+    (h : i.Resplit c automated upper a merged j recorded) : j.outerReach a ≤ i.outerReach a :=
   h.2.2.1
 
 /-- 外の巻き込みが同じなら、割り直しは、中の巻き込みを増やさない。 -/
 theorem Task.Plan.Resplit.innerReach_le {c : Developer} {automated : List Evidence}
-    {upper : DomainModeling.Context} {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
-    (h : i.Resplit c automated upper a merged j) (ho : j.outerReach a = i.outerReach a) :
+    {upper : DomainModeling.Context} {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop} {i j : Task.Plan}
+    (h : i.Resplit c automated upper a merged j recorded) (ho : j.outerReach a = i.outerReach a) :
     j.innerReach ≤ i.innerReach :=
   (h.2.2.2 ho.symm).1
 
 /-- 外と中の巻き込みが同じなら、割り直しは、人が払う費用を大きくしない。 -/
 theorem Task.Plan.Resplit.splitCost_le {c : Developer} {automated : List Evidence}
-    {upper : DomainModeling.Context} {a : Artifact} {merged : Task.Plan → Prop} {i j : Task.Plan}
-    (h : i.Resplit c automated upper a merged j) (ho : j.outerReach a = i.outerReach a)
+    {upper : DomainModeling.Context} {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop} {i j : Task.Plan}
+    (h : i.Resplit c automated upper a merged j recorded) (ho : j.outerReach a = i.outerReach a)
     (hn : j.innerReach = i.innerReach) : j.splitCost c automated upper a ≤ i.splitCost c automated upper a :=
   ((h.2.2.2 ho.symm).2 hn.symm)
 
 /-- 割り直しを重ねても、割り直しである。 -/
 theorem Task.Plan.Resplit.trans {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
-    {a : Artifact} {merged : Task.Plan → Prop} {i j k : Task.Plan} (hij : i.Resplit c automated upper a merged j)
-    (hjk : j.Resplit c automated upper a merged k) : i.Resplit c automated upper a merged k :=
+    {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop} {i j k : Task.Plan} (hij : i.Resplit c automated upper a merged j recorded)
+    (hjk : j.Resplit c automated upper a merged k recorded) : i.Resplit c automated upper a merged k recorded :=
   ⟨⟨hjk.1.1.trans hij.1.1, hjk.1.2⟩, fun p hp hd => hjk.2.1 p (hij.2.1 p hp hd) hd, hjk.2.2.trans hij.2.2⟩
 
 /-- 健全な割り方には、どの割り直しより辞書式に悪くない割り直しがある。外の巻き込み、中の巻き込み、割り方の費用の順に、
 最小のものを選べばよい。見込みが外れたときに求める割り直し（`ProjectManager.Norm.reconsidered`）が、
 いつも手当てで満たせることの裏づけになる。 -/
 theorem Task.Plan.exists_resplit_best (c : Developer) (automated : List Evidence) (upper : DomainModeling.Context)
-    {a : Artifact} {merged : Task.Plan → Prop} {i : Task.Plan} (h : i.HealthyAt a merged) :
-    ∃ j, i.Resplit c automated upper a merged j ∧
-      ∀ k, j.Resplit c automated upper a merged k → j.SplitNoWorse c automated upper a k := by
-  have hi : i.Resplit c automated upper a merged i :=
+    {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop} {i : Task.Plan} (h : i.HealthyAt a merged recorded) :
+    ∃ j, i.Resplit c automated upper a merged j recorded ∧
+      ∀ k, j.Resplit c automated upper a merged k recorded → j.SplitNoWorse c automated upper a k := by
+  have hi : i.Resplit c automated upper a merged i recorded :=
     ⟨Task.Plan.splitRival_self h, fun _ hp _ => hp, Task.Plan.SplitNoWorse.refl c automated upper a i⟩
   obtain ⟨_, ⟨j1, hj1, rfl⟩, ho⟩ := exists_least
-    (P := fun n => ∃ j, i.Resplit c automated upper a merged j ∧ j.outerReach a = n) ⟨_, i, hi, rfl⟩
+    (P := fun n => ∃ j, i.Resplit c automated upper a merged j recorded ∧ j.outerReach a = n) ⟨_, i, hi, rfl⟩
   obtain ⟨_, ⟨j2, ⟨hj2, hj2o⟩, rfl⟩, hn⟩ := exists_least
-    (P := fun n => ∃ j, (i.Resplit c automated upper a merged j ∧ j.outerReach a = j1.outerReach a) ∧
+    (P := fun n => ∃ j, (i.Resplit c automated upper a merged j recorded ∧ j.outerReach a = j1.outerReach a) ∧
       j.innerReach = n) ⟨_, j1, ⟨hj1, rfl⟩, rfl⟩
   obtain ⟨_, ⟨j, ⟨⟨hj, hjo⟩, hjn⟩, rfl⟩, hm⟩ := exists_least
-    (P := fun m => ∃ j, ((i.Resplit c automated upper a merged j ∧ j.outerReach a = j1.outerReach a) ∧
+    (P := fun m => ∃ j, ((i.Resplit c automated upper a merged j recorded ∧ j.outerReach a = j1.outerReach a) ∧
       j.innerReach = j2.innerReach) ∧ j.splitCost c automated upper a = m) ⟨_, j2, ⟨⟨hj2, hj2o⟩, rfl⟩, rfl⟩
   refine ⟨j, hj, fun k hk => ?_⟩
   have hik := hj.trans hk
@@ -149,8 +150,8 @@ noncomputable def Task.Plan.replace (i q q' : Task.Plan) : Task.Plan :=
   { i with children := i.children.map fun x => if x = q then q' else x }
 
 /-- 子を置き換えても、済んだ子は残る。置き換えた子 `q` が済んでいなければ成り立つ。 -/
-theorem Task.Plan.replace_done_mem {a : Artifact} {merged : Task.Plan → Prop} {i q q' : Task.Plan}
-    (hd : ¬q.DoneAt a merged) : ∀ x ∈ i.children, x.DoneAt a merged → x ∈ (i.replace q q').children := by
+theorem Task.Plan.replace_done_mem {a : Artifact} {merged : Task.Plan → Prop} {recorded : Task → Artifact → Prop} {i q q' : Task.Plan}
+    (hd : ¬q.DoneAt a merged recorded) : ∀ x ∈ i.children, x.DoneAt a merged recorded → x ∈ (i.replace q q').children := by
   classical
   intro x hx hxd
   have hne : x ≠ q := fun h => hd (h ▸ hxd)

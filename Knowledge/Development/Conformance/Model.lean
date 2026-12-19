@@ -32,10 +32,16 @@ theorem ConformanceCheck.conforms_of_uncovered_nil {d : Artifact.Diff} {automate
     have hd : r ∈ d.after.designRules := List.mem_filter.mpr ⟨hr, by simp [hk]⟩
     (k.rules r hd).holds_of_justification_none hs (Coverage.justification_none_of_justifications_nil h hd) i hi
 
-/-- 検証と適合の検査の両方で確かめない部分がなければ、変更後の成果物は正しく、設計ルールに適合する。 -/
+/-- 変更前の振る舞いが実現され、検査設計の網羅と品質保証の項目がそろい、検証と適合の検査の両方で確かめない部分がなければ、
+変更後の成果物は正しく、設計ルールに適合する。 -/
 theorem Verification.correct_conforms {d : Artifact.Diff} {automated : List Evidence}
     (v : Verification d automated) (k : ConformanceCheck d automated) (hs : ∀ e ∈ automated, e.Observed)
-    (hv : v.uncovered = []) (hk : k.uncovered = []) : d.after.Correct ∧ d.after.Conforms :=
-  ⟨v.realizes_of_uncovered_nil hs hv, k.conforms_of_uncovered_nil hs hk⟩
+    (hv : v.uncovered = []) (hk : k.uncovered = [])
+    (hbase : ∀ b ∈ d.before.spec.behaviors, b.RealizedBy d.before.code)
+    (hcov : d.after.spec.Covered)
+    (homit : ∀ td ∈ d.after.spec.testDesigns, ∀ x, td.omission x = none)
+    (hqa : ∀ td ∈ d.after.spec.testDesigns, ∀ item ∈ td.items, item.QualityAssuranceOnly → item.Matches d.after) :
+    d.after.Correct ∧ d.after.Conforms :=
+  ⟨v.realizes_of_uncovered_nil hs hv hbase hcov homit hqa, k.conforms_of_uncovered_nil hs hk⟩
 
 end Knowledge.Development
