@@ -8,12 +8,12 @@ sources:
   - resource: ./Reader.lean
   - resource: ./Genre.lean
   - resource: ./Writer.lean
-generated: { by: "openai/codex", at: "2026-12-19T05:27:32Z" }
+generated: { by: "google/gemini-4-neon", at: "2026-12-19T09:58:25Z" }
 ---
 
 # Issue
 
-Issue は、[Task](../Task/task.md) の計画を伝える文書である。要求の理由と変更要件は、その Task の目的として伝える。書き手は [Requestor](../Requestor/requestor.md)、読者は実装する人（[開発者](../Developer/developer.md)）と PR の承認者である。ファイルの変更は [PR](../PullRequest/pull-request.md) が持つ。
+Issue は、[Task](../Task/task.md) の計画を伝える文書である。要求の理由と変更要件は、その Task の目的として伝える。書き手は [Requestor](../Requestor/requestor.md)、読者は実装する人（[開発者](../Developer/developer.md)）と [PR の承認者](../PullRequestApprover/pull-request-approver.md)である。ファイルの変更は [PR](../PullRequest/pull-request.md) が持つ。
 
 ここでは、Task の内容を実装する人と承認者にどう伝えるかを扱う。作業をどう分け、どんな単位で束ねるかは Task のページで扱う。本文とコメントの使い分けは、GitHub の機能の使い方なので、[このモデルと GitHub](../GitHub/github.md) で述べる。
 
@@ -35,7 +35,7 @@ Issue は、[Task](../Task/task.md) の計画を伝える文書である。要�
 - 要件は、一つずつ、満たされたかを判断できる形で、箇条書きで書く。振る舞いから来る要件は、その振る舞いの言葉で書く。
 - 前提と範囲の外は、変更要件の節の中の段落でなく、節として持つ。前提は、実装する人が始められるかを先に知れるよう、変更要件より前に置く。前提の節には、前提とする要件と、待つリファクタリングの Issue の両方を書く（`Issue.Leaf.parts`）。
 - 作業領域の節は省けない。Task はいつも作業領域を持ち、実装する人はどこまで整えてよいかを、承認者は PR が作業領域の外に触れたか（`PullRequest.OutOfWorkArea`）を、[プロジェクトマネージャー](../ProjectManager/project-manager.md)は先にリファクタリングを置くべきか（`Issue.RefactoringFirst`）を、作業領域から知るためである。
-- 承認者の「Issueは何を求めているのか」は、PR の承認者の問いと同じ問い（`PullRequest.Approver.Question.requested`）を使う。答えの要件一つずつは、PR の範囲の表の行になる（[PR](../PullRequest/pull-request.md)）。
+- 承認者の「Issueは何を求めているのか」は、[PR の承認者](../PullRequestApprover/pull-request-approver.md)の問いと同じ問い（`PullRequest.Approver.Question.requested`）を使う。答えの要件一つずつは、PR の範囲の表の行になる（[PR](../PullRequest/pull-request.md)）。
 - Issue と PR で同じ語を使い、言い直さない。
 
 ## 詰め方

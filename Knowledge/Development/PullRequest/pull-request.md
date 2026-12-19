@@ -5,19 +5,19 @@ description: Issue に応えて、作った時点の成果物に対するファ�
 tags: [development, pull-request]
 sources:
   - resource: ./Model.lean
-  - resource: ./Approver.lean
+  - resource: ../PullRequestApprover/Model.lean
   - resource: ./Genre.lean
   - resource: ./Writer.lean
   - resource: ../Deviation/Model.lean
   - resource: ./Parent.lean
   - resource: ./Discard.lean
   - resource: ../Repository/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
+generated: { by: "google/gemini-4-neon", at: "2026-12-19T09:58:25Z" }
 ---
 
 # PR
 
-PR（`PullRequest`）は、[Issue](../Issue/issue.md) が伝える [Task](../Task/task.md) を引き受け、作った時点の成果物に対するファイルの変更と範囲を持ち、入れ先への取り込みか破棄を提案して、承認を求める。PR の書き手は[開発者](../Developer/developer.md)、読者は承認者である。PR は、承認者が読む文書として書く（[情報伝達](../../Documentation/documentation.md)の考え方を当てはめる）。
+PR（`PullRequest`）は、[Issue](../Issue/issue.md) が伝える [Task](../Task/task.md) を引き受け、作った時点の成果物に対するファイルの変更と範囲を持ち、入れ先への取り込みか破棄を提案して、承認を求める。PR の書き手は[開発者](../Developer/developer.md)、読者は [PR の承認者](../PullRequestApprover/pull-request-approver.md)である。PR は、承認者が読む文書として書く（[情報伝達](../../Documentation/documentation.md)の考え方を当てはめる）。
 
 ## 既定路線と逸脱
 
@@ -70,7 +70,7 @@ PR は、いつもの PR・親の PR・破棄の PR の選言（`AnyPullRequest`
 
 ## 承認の費用と ROI
 
-承認者は、これからソースを読む[開発者](../Developer/developer.md)たちのゲートキーパーで、承認者自身も開発者の一人として PR の文書を読む。承認の費用（`PullRequest.approvalCost`）は、承認者が PR の文書を読む費用（[読者](../../Documentation/Reader/reader.md)の `Reader.totalCost`）を当てはめたもので、ROI（`PullRequest.roi`）は、承認者が一度払うこの費用と、開発者たちが読むたびに減る費用を比べる。
+[PR の承認者](../PullRequestApprover/pull-request-approver.md)は、これからソースを読む[開発者](../Developer/developer.md)たちのゲートキーパーで、承認者自身も開発者の一人として PR の文書を読む。承認の費用（`PullRequest.approvalCost`）は、承認者が PR の文書を読む費用（[読者](../../Documentation/Reader/reader.md)の `Reader.totalCost`）を当てはめたもので、ROI（`PullRequest.roi`）は、承認者が一度払うこの費用と、開発者たちが読むたびに減る費用を比べる。
 
 ## 設計ルールを変える PR と承認後の取り込み
 
@@ -82,7 +82,7 @@ PR は、いつもの PR・親の PR・破棄の PR の選言（`AnyPullRequest`
 ## Lean で読むもの
 
 - `Model.lean`：`PullRequest.CI`・`PullRequest.CI.Passed`・`PullRequest.Scope`・`PullRequest.BranchDeviation`・`PullRequest.CopyDeviation`・`PullRequest.Body.OutOfWorkArea`・`PullRequest.Body`・`PullRequest.Summary`・`PullRequest`・`PullRequest.task`・`PullRequest.result`・`PullRequest.Rescoped`・`PullRequest.OutOfWorkArea`・`PullRequest.Delivers`・`PullRequest.Resolves`・`PullRequest.Keeps`・`PullRequest.ChangesRules`・`PullRequest.RulesRequested`・`PullRequest.scopeAtoms`・`PullRequest.coveredAtoms`・`PullRequest.uncoveredAtoms`・`PullRequest.addedAtoms`・`PullRequest.Proposal`・`PullRequest.Approval`・`PullRequest.change`・`PullRequest.DefaultMinimalSource`・`PullRequest.EstimateAccurate`・`PullRequest.OverEstimate`・`PullRequest.deviations`・`PullRequest.Approver.Question.requested`・`PullRequest.NumbersShown`・`DiscardPullRequest`・`ParentPullRequest`・`ParentPullRequest.task`・`AnyPullRequest`・`AnyPullRequest.task?`・`AnyPullRequest.ci?`
-- `Approver.lean`：`PullRequest.Approver.Question.*`・`PullRequest.Approver.parts`・`PullRequest.approver`・`PullRequest.ReadsAsApprover`・`PullRequest.approvalCost`・`PullRequest.roi`
+- [PR の承認者](../PullRequestApprover/pull-request-approver.md)の `Model.lean`：`PullRequest.Approver.Question.*`・`PullRequest.Approver.parts`・`PullRequest.approver`・`PullRequest.ReadsAsApprover`・`PullRequest.approvalCost`・`PullRequest.roi`
 - `Genre.lean`：`PullRequest.Move.*`・`PullRequest.genre`
 - `Writer.lean`：`PullRequest.Describes`・`PullRequest.writer`
 - `Parent.lean`：`ParentPullRequest.Approver.Question.*`・`ParentPullRequest.Approver.purpose`・`ParentPullRequest.approver`・`ParentPullRequest.Move.*`・`ParentPullRequest.genre`・`AnyPullRequest.approver`・`AnyPullRequest.genre`

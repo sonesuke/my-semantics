@@ -1,4 +1,4 @@
-import Knowledge.Development.PullRequest.Approver
+import Knowledge.Development.PullRequestApprover.Model
 import Knowledge.Documentation.Model
 
 /-! # PRの文書の種類

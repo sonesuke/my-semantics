@@ -8,17 +8,17 @@ sources:
   - resource: ../Task/Resplit.lean
   - resource: ../Repository/Model.lean
   - resource: ../Repository/Deploy.lean
-  - resource: ../Repository/DeployApprover.lean
-generated: { by: "google/gemini-4-neon", at: "2026-12-19T05:45:00Z" }
+  - resource: ../DeployApprover/Model.lean
+generated: { by: "google/gemini-4-neon", at: "2026-12-19T09:58:25Z" }
 ---
 
 # プロジェクトマネージャー
 
-プロジェクトマネージャー（`ProjectManager`）は、リポジトリに正しい変更が入っているか、仕事が正しいプロセスで行われているかを見張る。[承認者](../PullRequest/pull-request.md)が一つの PR をその時点で受け入れるかを判断するのに対し、プロジェクトマネージャーは、取り込まれ続けた結果を流れ全体で見る。
+プロジェクトマネージャー（`ProjectManager`）は、リポジトリに正しい変更が入っているか、仕事が正しいプロセスで行われているかを見張る。[PR の承認者](../PullRequestApprover/pull-request-approver.md)が一つの PR をその時点で受け入れるかを判断するのに対し、プロジェクトマネージャーは、取り込まれ続けた結果を流れ全体で見る。
 
 ## 見張る決まりと受け持ち
 
-- 受け持ちは、[Requestor](../Requestor/requestor.md)・[開発者](../Developer/developer.md)・承認者（[PR](../PullRequest/pull-request.md)・[デプロイ](../Repository/repository.md)）のどれかである。
+- 受け持ちは、[Requestor](../Requestor/requestor.md)・[開発者](../Developer/developer.md)・承認者（[PR](../PullRequestApprover/pull-request-approver.md)・[デプロイ](../DeployApprover/deploy-approver.md)）のどれかである。
 - 決まりは、設計ルール（ソースが従う決まり）と区別して、リポジトリの決まりと呼ぶ。
 - PR の文書は、承認者が一つずつ読んで確かめる。それでも見積もりのない文書が承認され続けたので、流れ全体でも見張る。見積もりの値が妥当かは問わず、承認者がその場で判断する。親の PR・破棄の PR の文書は、まだ見張らない。
 - 逸脱が理由を持つこと（`Admits`）は承認の前に問う。理由が妥当かは承認者がその場で判定するだけなので、プロジェクトマネージャーが取り込まれたあとにも問う。
@@ -63,7 +63,7 @@ generated: { by: "google/gemini-4-neon", at: "2026-12-19T05:45:00Z" }
 
 ## リリースの前の品質保証
 
-リリースの前の[品質保証](../QualityAssurance/quality-assurance.md)が、誰かが思い出したときだけ起きるのを避けるため、プロジェクトマネージャーがデプロイを求める断面について品質保証の [Issue](../Issue/issue.md) を立てる。出す前に止めるのは[デプロイの承認者](../Repository/repository.md)の役割で、プロジェクトマネージャーは品質保証を始めるきっかけを作る。
+リリースの前の[品質保証](../QualityAssurance/quality-assurance.md)が、誰かが思い出したときだけ起きるのを避けるため、プロジェクトマネージャーがデプロイを求める断面について品質保証の [Issue](../Issue/issue.md) を立てる。出す前に止めるのは[デプロイの承認者](../DeployApprover/deploy-approver.md)の役割で、プロジェクトマネージャーは品質保証を始めるきっかけを作る。
 
 | デプロイを求める断面の状態 | プロジェクトマネージャーの動き | 例 |
 | --- | --- | --- |

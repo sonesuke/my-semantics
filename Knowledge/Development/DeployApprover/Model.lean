@@ -155,7 +155,7 @@ theorem Repository.Deployment.mem_reusedExposed_iff (pre : List Repository.Deplo
         ∃ x ∈ r.reused, x.target.CoversBehavior b := by
   simp only [Repository.Deployment.reusedExposed, List.mem_filter, List.mem_append, decide_eq_true_eq]
 
-/-- 前の断面の結果を使った項目がなければ、重なる加わる・出なくなる外から見える振る舞いも空である。 -/
+/-- 前の断面の結果を使った項目がなければ、前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いも空である。 -/
 theorem Repository.Deployment.reusedExposed_eq_nil_of_no_reuse (pre : List Repository.Deployment)
     (d : Repository.Deployment) {r : Repository.Run} (h : r.reused = []) :
     Repository.Deployment.reusedExposed pre d r = [] := by
@@ -230,7 +230,7 @@ theorem Repository.Deployment.qaReused_record_same {s : Repository} {r : Reposit
     Repository.Deployment.qaReused (s.record r h) d = r.reused := by
   simp [Repository.Deployment.qaReused, Repository.Deployment.qaRun_record_same h hs]
 
-/-- 出す断面と同じ断面の品質保証を記録すると、その実施の前の断面の結果を使った項目と重なる加わる・出なくなる外から見える振る舞いが承認者の読む部分になる。 -/
+/-- 出す断面と同じ断面の品質保証を記録すると、その実施の前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いが承認者の読む部分になる。 -/
 theorem Repository.Deployment.qaReusedExposed_record_same {s : Repository} {r : Repository.Run}
     (h : s.Recordable r) {d : Repository.Deployment} (hs : d.SameSection r) :
     Repository.Deployment.qaReusedExposed (s.record r h) d = Repository.Deployment.reusedExposed s.deployed d r := by
@@ -293,7 +293,7 @@ def Repository.Deployment.Approver.Part.topic : Repository.Deployment.Approver.P
   | .reusedExposed _ => Repository.Deployment.Approver.Question.reusedExposed
 
 /-- 承認者が読まなければならない部分。リポジトリ `s` に、デプロイ `d` を出すとき。加わる振る舞いも出なくなる振る舞いも、
-前の断面の結果を使った項目も、それと重なる外から見える振る舞いも、なくても、ないことを伝える。
+前の断面の結果を使った項目も、前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いも、なくても、ないことを伝える。
 振る舞いの有無は、`s` で外に出したデプロイの並びの、`d` の範囲に今出ているものと比べる。
 品質保証の実施は、出す断面と同じ断面の最新の記録から読み、前の断面の結果を使ってよいかは、承認者が出す範囲も含めて判断する。 -/
 noncomputable def Repository.Deployment.Approver.parts (s : Repository) (d : Repository.Deployment) :
@@ -320,7 +320,7 @@ noncomputable def Repository.Deployment.approver (s : Repository) (d : Repositor
 
 外から見える振る舞いの有無を、ある範囲で変えるデプロイは、どれも、その変化を承認者が読む部分に持つ。
 承認されたデプロイだけが記録に入るので、範囲で変わる外から見える振る舞いは、どれも、出る前に人が読んで承認している。
-出す断面の品質保証を実施したかと、前の断面の結果を使った項目・理由・重なる外から見える振る舞いも、出す範囲とともに承認者が読む。 -/
+品質保証を実施した断面が出す断面と同じかと、前の断面の結果を使った項目とその理由、前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いも、出す範囲とともに承認者が読む。 -/
 
 /-- 外から見える振る舞いを、範囲 `k` に加えるデプロイは、その振る舞いを、承認者が読む加わる振る舞いに持つ。 -/
 theorem Repository.Deployment.Approver.reads_added {s : Repository} {n k : Nat}
@@ -390,7 +390,7 @@ theorem Repository.Deployment.Approver.reads_reused_of_record {s : Repository} {
   simp [Repository.Deployment.Approver.parts, Repository.Deployment.qaReused_record_same hr hsame]
 
 /-- 出す断面の品質保証で前の断面の結果を使った項目が、その範囲で加わる外から見える振る舞いを覆うなら、
-その振る舞いは、承認者が読む重なる振る舞いに入る。 -/
+その振る舞いは、承認者が読む、前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いに入る。 -/
 theorem Repository.Deployment.Approver.reads_reusedExposed_added {s : Repository} {r : Repository.Run}
     (hr : s.Recordable r) {k : Nat}
     (a : Repository.Deployment.Approval ((s.record r hr).deployRequest r.point k))
@@ -414,7 +414,7 @@ theorem Repository.Deployment.Approver.reads_reusedExposed_added {s : Repository
     exact ⟨(s'.liveAt_deploy_of_le a (Nat.le_refl k) b).mp hl, hb, hn⟩
 
 /-- 出す断面の品質保証で前の断面の結果を使った項目が、その範囲で出なくなる外から見える振る舞いを覆うなら、
-その振る舞いは、承認者が読む重なる振る舞いに入る。振る舞いの変更で古い振る舞いが出なくなるときも、手順にその名前を持つユースケースの項目が再利用されていればここに現れる。 -/
+その振る舞いは、承認者が読む、前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いに入る。振る舞いの変更で古い振る舞いが出なくなるときも、手順にその名前を持つユースケースの項目で前の断面の結果を使っていればここに現れる。 -/
 theorem Repository.Deployment.Approver.reads_reusedExposed_removed {s : Repository} {r : Repository.Run}
     (hr : s.Recordable r) {k : Nat}
     (a : Repository.Deployment.Approval ((s.record r hr).deployRequest r.point k))
@@ -437,7 +437,7 @@ theorem Repository.Deployment.Approver.reads_reusedExposed_removed {s : Reposito
     rw [Repository.Deployment.mem_removed_iff]
     exact ⟨hl, hb, fun hm => hn ((s'.liveAt_deploy_of_le a (Nat.le_refl k) b).mpr hm)⟩
 
-/-- 承認者の目的は、出す範囲とあわせて、品質保証の断面一致・前の断面の結果を使った項目と理由・重なる外から見える振る舞いの問いへの答えを求める。 -/
+/-- 承認者の目的は、出す範囲とあわせて、実施した断面が出す断面と同じか・前の断面の結果を使った項目とその理由・前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いの問いへの答えを求める。 -/
 theorem Repository.Deployment.Approver.purpose_needs_qa (s : Repository) (d : Repository.Deployment) :
     (Repository.Deployment.Approver.purpose s d).needs Repository.Deployment.Approver.Question.scope ∧
     (Repository.Deployment.Approver.purpose s d).needs Repository.Deployment.Approver.Question.qaSameSection ∧
@@ -448,7 +448,7 @@ theorem Repository.Deployment.Approver.purpose_needs_qa (s : Repository) (d : Re
     ⟨.reused (Repository.Deployment.qaReused s d), by simp [Repository.Deployment.Approver.parts], rfl⟩,
     ⟨.reusedExposed (Repository.Deployment.qaReusedExposed s d), by simp [Repository.Deployment.Approver.parts], rfl⟩⟩
 
-/-- 検算。品質保証の実施が一度もなければ、断面一致は偽で、再利用項目も重なる振る舞いも空になる。 -/
+/-- 検算。品質保証の実施が一度もなければ、実施した断面が出す断面と同じかは偽で、前の断面の結果を使った項目も、前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いも空になる。 -/
 example {s : Repository} (h : s.runs = []) (d : Repository.Deployment) :
     Repository.Deployment.qaSameSection s d = false ∧
     Repository.Deployment.qaReused s d = [] ∧
@@ -456,7 +456,7 @@ example {s : Repository} (h : s.runs = []) (d : Repository.Deployment) :
   simp [Repository.Deployment.qaSameSection, Repository.Deployment.qaReused,
     Repository.Deployment.qaReusedExposed, Repository.Deployment.qaRun, h]
 
-/-- 検算。初回の品質保証の実施には前の断面の結果を使った項目を置けないので、再利用項目も重なる振る舞いも空になる。 -/
+/-- 検算。初回の品質保証の実施には前の断面の結果を使った項目を置けないので、前の断面の結果を使った項目も、前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いも空になる。 -/
 example {r : Repository.Run} (h : r.Sourced []) (pre : List Repository.Deployment) (d : Repository.Deployment) :
     r.reused = [] ∧ Repository.Deployment.reusedExposed pre d r = [] := by
   have hnone : ∀ t item hs, (r.result t item hs).reuse = none := by
@@ -470,7 +470,7 @@ example {r : Repository.Run} (h : r.Sourced []) (pre : List Repository.Deploymen
   exact ⟨hr, Repository.Deployment.reusedExposed_eq_nil_of_no_reuse pre d hr⟩
 
 /-- 検算。ユースケースの項目で前の断面の結果を使い、その手順がデプロイで出なくなる外から見える振る舞いの名前を含むなら、
-その振る舞いは重なる外から見える振る舞いに入る。 -/
+その振る舞いは、前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いに入る。 -/
 example {pre : List Repository.Deployment} {d : Repository.Deployment} {r : Repository.Run}
     {u : UseCase} {item : TestDesign.Item (.useCase u)} (hs : r.artifact.Suite (.useCase u) item)
     {n : Nat} {j : Knowledge.Discipline.Justification} (hreuse : (r.result (.useCase u) item hs).reuse = some (n, j))
