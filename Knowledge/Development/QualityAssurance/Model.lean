@@ -188,7 +188,8 @@ theorem TestDesign.Covers.checked {d : TestDesign} (h : d.Covers) (x : d.target.
 
 /-! ## 手段の選び方
 
-組み合わせごとに、届く一番上の手段で一度だけ確かめる。下りた所と重ねた所には理由が残り、取り返しのつかない組み合わせは e2e より下に下ろさない。 -/
+組み合わせごとに、届く一番上の手段で一度だけ確かめる。下りた所と重ねた所には理由が残り、取り返しのつかない組み合わせを e2e より下に下ろすなら、
+下りた理由に、観測せずに出してよいことの論証を持つ。 -/
 
 /-- 届く。手段 `m` で、対象 `t` の組み合わせ `x` を確かめられる。外から届かない組み合わせには e2e が届かず、
 CI で再現できない観測には CI が届かない。どの手段が届くかは、人が判定する。 -/
@@ -201,6 +202,11 @@ opaque TestDesign.Target.PartsArgument (t : TestDesign.Target) : t.Case → Just
 /-- 取り返しがつかない。対象 `t` の組み合わせ `x` を間違えたまま出すと、戻せない。外から見える振る舞い（`Behavior.Exposed`）では、
 利用者の操作やデータが残る。どの組み合わせが取り返しのつかないかは、人が判定する。 -/
 opaque TestDesign.Target.Irreversible (t : TestDesign.Target) : t.Case → Prop
+
+/-- 観測せずに出してよいことの論証。理由 `j` が、対象 `t` の取り返しのつかない組み合わせ `x` を、振る舞いを観測しないまま
+部品からの論証だけで出してよいと論じる。部品からの論証（`TestDesign.Target.PartsArgument`）が、部品から振る舞いが成り立つと論じるのに対し、
+こちらはその論証を誤ったまま出しても戻せないことを引き受ける根拠を論じる。論証が成り立つかは、人が判定する。 -/
+opaque TestDesign.Target.IrreversibleArgument (t : TestDesign.Target) : t.Case → Justification → Prop
 
 /-- 一番上。手段 `m` は対象 `t` の組み合わせ `x` に届き、届くどの手段よりも下でない。届かない手段は、順位が上でも使えない。 -/
 def TestDesign.Target.Highest (t : TestDesign.Target) (x : t.Case) (m : TestDesign.Method) : Prop :=
@@ -270,16 +276,44 @@ theorem TestDesign.CheckedOnce.of_overlap {d : TestDesign}
     exact .inr (h i hi x m hc)
   · exact .inl ⟨fun h' => ho (.inl h'), fun h' => ho (.inr h')⟩
 
-/-- 取り返しのつかない組み合わせは e2e で確かめる（条件の段）。unit に下ろすと、振る舞いを観測しないまま論証の誤りを出しうるが、
-出したあとでは戻せない。理由を書いても下ろせない。 -/
-def TestDesign.IrreversibleAtE2e : TestDesign → Prop :=
-  Accepts fun d => ∀ i ∈ d.items, ∀ x m, i.Checks x m → d.target.Irreversible x → m.scope = .e2e
+/-- 取り返しのつかない組み合わせは e2e で確かめる（逸脱＋理由の段）。unit に下ろすと、振る舞いを観測しないまま論証の誤りを出しうるが、
+出したあとでは戻せない。下ろすなら、下りた理由（`descent`）に、観測せずに出してよいことの論証（`TestDesign.Target.IrreversibleArgument`）を持つ。
+下りた理由は組み合わせごとに一つなので、一番上の手段で確かめる規則（`TestDesign.Ranked`）が unit に求める部品からの論証と、同じ理由で論じる。 -/
+def TestDesign.IrreversibleAtE2e (d : TestDesign) : Prop :=
+  ∀ i ∈ d.items, ∀ x m, i.Checks x m → d.target.Irreversible x →
+    Admits (m.scope = .e2e) (fun j => d.descent x = some j ∧ d.target.IrreversibleArgument x j)
 
-/-- 取り返しのつかない組み合わせを、unit の項目で照らすことはない。 -/
-theorem TestDesign.IrreversibleAtE2e.not_unit {d : TestDesign} (h : d.IrreversibleAtE2e)
-    {i : TestDesign.Item d.target} (hi : i ∈ d.items) {x : d.target.Case} (hc : i.Checks x .unit) :
-    ¬d.target.Irreversible x :=
-  fun hx => nomatch h i hi x _ hc hx
+/-- 下りた理由のない取り返しのつかない組み合わせは、e2e で確かめている。 -/
+theorem TestDesign.IrreversibleAtE2e.e2e {d : TestDesign} (h : d.IrreversibleAtE2e)
+    {i : TestDesign.Item d.target} (hi : i ∈ d.items) {x : d.target.Case} {m : TestDesign.Method} (hc : i.Checks x m)
+    (hx : d.target.Irreversible x) (hd : d.descent x = none) : m.scope = .e2e := by
+  rcases h i hi x m hc hx with he | ⟨_, reason, _⟩
+  · exact he
+  · simp [hd] at reason
+
+/-- unit の項目が照らす取り返しのつかない組み合わせは、観測せずに出してよいことの論証を、下りた理由に持つ。 -/
+theorem TestDesign.IrreversibleAtE2e.unit_argued {d : TestDesign} (h : d.IrreversibleAtE2e)
+    {i : TestDesign.Item d.target} (hi : i ∈ d.items) {x : d.target.Case} (hc : i.Checks x .unit)
+    (hx : d.target.Irreversible x) : ∃ j, d.descent x = some j ∧ d.target.IrreversibleArgument x j := by
+  rcases h i hi x _ hc hx with he | reason
+  · cases he
+  · exact reason
+
+/-- 一番上の手段で確かめ、取り返しのつかない組み合わせを e2e で確かめる設計で、取り返しのつかない組み合わせを unit で照らすなら、
+下りた理由は一つで、部品からの論証と、観測せずに出してよいことの論証の両方を論じる。 -/
+theorem TestDesign.IrreversibleAtE2e.unit_argued_both {d : TestDesign} (hr : d.Ranked) (h : d.IrreversibleAtE2e)
+    {i : TestDesign.Item d.target} (hi : i ∈ d.items) {x : d.target.Case} (hc : i.Checks x .unit)
+    (hx : d.target.Irreversible x) :
+    ∃ j, d.descent x = some j ∧ d.target.PartsArgument x j ∧ d.target.IrreversibleArgument x j := by
+  obtain ⟨j, hj, hp⟩ := hr.unit_argued hi hc
+  obtain ⟨j', hj', hi'⟩ := h.unit_argued hi hc hx
+  obtain rfl : j = j' := Option.some.inj (hj.symm.trans hj')
+  exact ⟨j, hj, hp, hi'⟩
+
+/-- e2e の項目だけの設計は、下りた理由によらず、取り返しのつかない組み合わせを e2e で確かめる規則を通る。 -/
+theorem TestDesign.IrreversibleAtE2e.of_e2e {d : TestDesign}
+    (h : ∀ i ∈ d.items, ∀ x m, i.Checks x m → m.scope = .e2e) : d.IrreversibleAtE2e :=
+  fun i hi x m hc _ => .inl (h i hi x m hc)
 
 /-! ## 検算 -/
 
@@ -360,14 +394,48 @@ example (t : TestDesign.Target) (x : t.Case) (o d : t.Case → Option Justificat
     let td := TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす", .check [x] (.e2e .human) "人が操作して照らす"] o d
       (fun _ => some j) (fun _ => none)
     td.CheckedOnce ∧ td.IrreversibleAtE2e := by
-  refine ⟨TestDesign.CheckedOnce.of_overlap fun _ _ _ _ _ => ⟨j, rfl⟩, fun i hi x' m hc _ => ?_⟩
+  refine ⟨TestDesign.CheckedOnce.of_overlap fun _ _ _ _ _ => ⟨j, rfl⟩, TestDesign.IrreversibleAtE2e.of_e2e fun i hi x' m hc => ?_⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
   rcases hi with rfl | rfl <;> (obtain ⟨_, rfl⟩ := hc; rfl)
 
-/-- 検算。取り返しのつかない組み合わせは、部品からの論証を理由に添えても、unit には下ろせない。 -/
-example (t : TestDesign.Target) (x : t.Case) (hx : t.Irreversible x) (o : t.Case → Option Justification) (j : Justification) :
-    ¬(TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => some j) (fun _ => none) (fun _ => none)).IrreversibleAtE2e := by
-  intro h
-  exact h.not_unit (.head _) ⟨.head _, rfl⟩ hx
+/-- 検算。取り返しのつかない組み合わせを unit に下ろすと、下りた理由がなければ通らない。 -/
+example (t : TestDesign.Target) (x : t.Case) (hx : t.Irreversible x) (o : t.Case → Option Justification) :
+    ¬(TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => none) (fun _ => none) (fun _ => none)).IrreversibleAtE2e :=
+  fun h => nomatch h.e2e (.head _) ⟨.head _, rfl⟩ hx rfl
+
+/-- 検算。取り返しのつかない組み合わせは、下りた理由が部品からの論証だけで、観測せずに出してよいことを論じていなければ、
+一番上の手段で確かめる規則は通っても、unit に下ろせない。 -/
+example (t : TestDesign.Target) (x : t.Case) (hx : t.Irreversible x)
+    (o : t.Case → Option Justification) (j : Justification)
+    (hp : t.PartsArgument x j) (hn : ¬t.IrreversibleArgument x j) :
+    let td := TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => some j) (fun _ => none) (fun _ => none)
+    td.Ranked ∧ ¬td.IrreversibleAtE2e := by
+  refine ⟨fun i hi x' m hc => ?_, fun h => ?_⟩
+  · simp only [List.mem_singleton] at hi
+    subst hi
+    obtain ⟨hx', rfl⟩ := hc
+    rw [List.mem_singleton.mp hx']
+    exact .inr ⟨j, rfl, fun _ => hp⟩
+  · obtain ⟨_, hj, hi⟩ := h.unit_argued (.head _) ⟨.head _, rfl⟩ hx
+    cases hj
+    exact hn hi
+
+/-- 検算。取り返しのつかない組み合わせも、下りた理由が部品からの論証と、観測せずに出してよいことの論証の両方を論じれば、
+unit に下ろしてよい。 -/
+example (t : TestDesign.Target) (x : t.Case) (o : t.Case → Option Justification) (j : Justification)
+    (hp : t.PartsArgument x j) (hi : t.IrreversibleArgument x j) :
+    let td := TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => some j) (fun _ => none) (fun _ => none)
+    td.Ranked ∧ td.IrreversibleAtE2e := by
+  refine ⟨fun i hi' x' m hc => ?_, fun i hi' x' m hc _ => ?_⟩
+  · simp only [List.mem_singleton] at hi'
+    subst hi'
+    obtain ⟨hx', rfl⟩ := hc
+    rw [List.mem_singleton.mp hx']
+    exact .inr ⟨j, rfl, fun _ => hp⟩
+  · simp only [List.mem_singleton] at hi'
+    subst hi'
+    obtain ⟨hx', rfl⟩ := hc
+    rw [List.mem_singleton.mp hx']
+    exact .inr ⟨j, rfl, hi⟩
 
 end Knowledge.Development
