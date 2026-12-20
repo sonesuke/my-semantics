@@ -194,11 +194,16 @@ opaque TestDesign.Target.PartsArgument (t : TestDesign.Target) : t.Case → Just
 利用者の操作やデータが残る。どの組み合わせが取り返しのつかないかは、人が判定する。 -/
 opaque TestDesign.Target.Irreversible (t : TestDesign.Target) : t.Case → Prop
 
-/-- 一番上。手段 `m` は、対象 `t` の組み合わせ `x` に届くどの手段よりも下でない。 -/
+/-- 一番上。手段 `m` は対象 `t` の組み合わせ `x` に届き、届くどの手段よりも下でない。届かない手段は、順位が上でも使えない。 -/
 def TestDesign.Target.Highest (t : TestDesign.Target) (x : t.Case) (m : TestDesign.Method) : Prop :=
-  ∀ m', t.Reaches x m' → m.NoLower m'
+  t.Reaches x m ∧ ∀ m', t.Reaches x m' → m.NoLower m'
 
-/-- 一番上の手段で確かめる（逸脱＋理由の段）。項目が照らす組み合わせごとに、届く一番上の手段の e2e で確かめるか、下りた理由を持つ。
+/-- CI の e2e が届くなら、それが一番上の手段である。 -/
+theorem TestDesign.Target.highest_e2e_ci {t : TestDesign.Target} {x : t.Case} (h : t.Reaches x (.e2e .ci)) :
+    t.Highest x (.e2e .ci) :=
+  ⟨h, fun m' _ => TestDesign.Method.top m'⟩
+
+/-- 一番上の手段で確かめる（逸脱＋理由の段）。項目が照らす組み合わせごとに、使う手段が e2e で、かつ届く一番上の手段（`TestDesign.Target.Highest`）であるか、下りた理由を持つ。
 unit は振る舞いを観測しないので、unit の項目はいつも理由を持ち、その理由は部品から振る舞いへの論証である。 -/
 def TestDesign.Ranked (d : TestDesign) : Prop :=
   ∀ i ∈ d.items, ∀ x m, i.Checks x m →
@@ -286,14 +291,23 @@ example (u : UseCase) :
       (fun _ => none) (fun _ => none)).Covers :=
   fun _ => .inl ⟨_, .head _, trivial⟩
 
-/-- 検算。CI の e2e で確かめる項目は、下りた理由がなくても一番上の手段で確かめている。 -/
-example (t : TestDesign.Target) (xs : List t.Case) (o : t.Case → Option Justification) :
+/-- 検算。CI の e2e が届く組み合わせを CI の e2e で確かめる項目は、下りた理由がなくても一番上の手段で確かめている。 -/
+example (t : TestDesign.Target) (xs : List t.Case) (o : t.Case → Option Justification)
+    (hr : ∀ x ∈ xs, t.Reaches x (.e2e .ci)) :
     (TestDesign.mk t [.check xs (.e2e .ci) "CLI を起動して照らす"] o (fun _ => none)).Ranked := by
   intro i hi x m hc
   simp only [List.mem_singleton] at hi
   subst hi
-  obtain ⟨_, rfl⟩ := hc
-  exact .inl ⟨rfl, fun m' _ => TestDesign.Method.top m'⟩
+  obtain ⟨hx, rfl⟩ := hc
+  exact .inl ⟨rfl, TestDesign.Target.highest_e2e_ci (hr x hx)⟩
+
+/-- 検算。CI の e2e が届かない組み合わせは、CI の e2e の項目に書いても、下りた理由がなければ通らない。 -/
+example (t : TestDesign.Target) (x : t.Case) (hx : ¬t.Reaches x (.e2e .ci)) (o : t.Case → Option Justification) :
+    ¬(TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす"] o (fun _ => none)).Ranked := by
+  intro h
+  rcases h _ (.head _) x (.e2e .ci) ⟨.head _, rfl⟩ with ⟨_, hr, _⟩ | ⟨_, reason, _⟩
+  · exact hx hr
+  · cases reason
 
 /-- 検算。unit の項目は、下りた理由がなければ通らない。 -/
 example (t : TestDesign.Target) (x : t.Case) (o : t.Case → Option Justification) :

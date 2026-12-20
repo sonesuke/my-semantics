@@ -440,8 +440,8 @@ theorem Verification.items_match {d : Artifact.Diff} {automated : List Evidence}
   (v.items td htd item hi hf).holds_of_justification_none hs
     (v.item_justification_none h htd hi hf)
 
-/-- AI の実動作の検査項目（CI 以外が実行する項目）は、CI の証拠が観測されたことを前提にせず、
-確かめない検査項目がなければ成果物で満たされる。 -/
+/-- CI 以外が実行する検査項目は、CI の証拠が観測されたことを前提にせず、確かめない検査項目がなければ成果物で満たされる。
+PR の検証の項目からは人が実行する項目が外れる（`TestDesign.Item.ForPullRequest`）ので、ここで当たるのは AI の実動作の項目である。 -/
 theorem Verification.items_match_not_ci {d : Artifact.Diff} {automated : List Evidence}
     (v : Verification d automated) (h : v.itemJustifications = [])
     {td : TestDesign} (htd : td ∈ d.after.spec.testDesigns)

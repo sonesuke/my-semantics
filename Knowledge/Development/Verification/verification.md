@@ -12,7 +12,7 @@ sources:
   - resource: ../QualityAssurance/Model.lean
 generated:
   by: anthropic/claude-opus-5-5
-  at: "2026-12-20T08:15:20Z"
+  at: "2026-12-20T08:26:03Z"
 ---
 
 # 検証
@@ -45,7 +45,7 @@ PR が扱うのは振る舞い一つか二つであり、プロダクト全体�
 | 人     | 人の実動作（`Evidence.human`）                | なし（unit の実行者は CI に限る） | 条件はない。人が払う費用の量は[開発者](../Developer/developer.md)の `Developer.check` で測る                                                |
 
 - AI の実動作の項目は、CI の証拠に頼らず、条件を満たした AI の実動作の証拠だけで確かめる（`Coverage.CheckedFor`）。記録が一つでも欠けたり、実装した者と同じ主体が確かめたりした結果は、理由を書いても証拠として使えない。
-- unit の証拠は部品を確かめるだけなので、振る舞いの照合までは、部品から振る舞いへの論証でつなぐ。
+- unit の証拠から振る舞いまでのつなぎは、[検査設計](../QualityAssurance/quality-assurance.md)の `TestDesign.Ranked` を読む。
 
 ## 意図や目的と照らすのは妥当性確認
 
