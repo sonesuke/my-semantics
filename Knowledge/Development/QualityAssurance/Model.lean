@@ -218,7 +218,8 @@ theorem TestDesign.Target.highest_e2e_ci {t : TestDesign.Target} {x : t.Case} (h
   ⟨h, fun m' _ => TestDesign.Method.top m'⟩
 
 /-- 一番上の手段で確かめる（逸脱＋理由の段）。項目が照らす組み合わせごとに、使う手段が e2e で、かつ届く一番上の手段（`TestDesign.Target.Highest`）であるか、下りた理由を持つ。
-unit は振る舞いを観測しないので、unit の項目はいつも理由を持ち、その理由は部品から振る舞いへの論証である。 -/
+unit は振る舞いを観測しないので、unit の項目はいつも理由を持ち、その理由は部品から振る舞いへの論証である。
+項目ごとに判定するので、一番上の手段で確かめたうえで下の手段で重ねる項目も、重ねた理由（`TestDesign.overlap`）とは別に、下りた理由を持つ。 -/
 def TestDesign.Ranked (d : TestDesign) : Prop :=
   ∀ i ∈ d.items, ∀ x m, i.Checks x m →
     Admits (m.scope = .e2e ∧ d.target.Highest x m)
@@ -246,7 +247,8 @@ def TestDesign.Item.Overlaps {t : TestDesign.Target} (i i' : TestDesign.Item t) 
 
 /-- 一度だけ確かめる（逸脱＋理由の段）。項目のどの二つも、組み合わせごとに、どちらの向きにも重ならないか、重ねた理由を持つ。
 余分に確かめることは繰り返しの費用の問題で、確かめないこととちがい品質保証の不備にはならないので、理由があれば重ねてよい。
-重ねた手段が独立かどうかは問わない。 -/
+重ねた手段が独立かどうかは問わない。重ねた理由が許すのは重ねることだけで、重ねる項目の手段が一番上より下なら、
+一番上の手段で確かめる規則（`TestDesign.Ranked`）が、別に下りた理由（`TestDesign.descent`）を求める。 -/
 def TestDesign.CheckedOnce (d : TestDesign) : Prop :=
   d.items.Pairwise fun i i' => ∀ x, Admits (¬i.Overlaps i' x ∧ ¬i'.Overlaps i x) (d.overlap x = some ·)
 
@@ -388,8 +390,9 @@ example (t : TestDesign.Target) (x : t.Case) (o d : t.Case → Option Justificat
       (fun _ => some j) (fun _ => none)).CheckedOnce :=
   TestDesign.CheckedOnce.of_overlap fun _ _ _ _ _ => ⟨j, rfl⟩
 
-/-- 検算。取り返しのつかない組み合わせを CI の e2e と人の e2e で重ねて照らしても、重ねた理由があれば、一度だけ確かめる規則も、
-取り返しのつかない組み合わせを e2e で確かめる規則も通る。 -/
+/-- 検算。同じ組み合わせを CI の e2e と人の e2e で重ねて照らしても、重ねた理由があれば、一度だけ確かめる規則も、
+取り返しのつかない組み合わせを e2e で確かめる規則も通る。後者が通るのは両方の項目が e2e だからで、組み合わせが取り返しのつかないかによらない
+（取り返しのつかない組み合わせでも通る）。人の e2e は CI の e2e より下なので、一番上の手段で確かめる規則には別に下りた理由が要る。 -/
 example (t : TestDesign.Target) (x : t.Case) (o d : t.Case → Option Justification) (j : Justification) :
     let td := TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす", .check [x] (.e2e .human) "人が操作して照らす"] o d
       (fun _ => some j) (fun _ => none)
