@@ -1,7 +1,7 @@
 ---
 type: concept
 title: 検査設計
-description: 仕様を変えたときに、どの検査を見直せばよいかを対の文書からたどる。組み合わせごとに、範囲と実行者の順位で一番上の手段を選び、一度だけ確かめる。要件は検査の対象にせず、出どころの組と制約を覆って論証で確かめ、確かめられないまま残るのは理由を添えた観測できない要件だけにする。
+description: 仕様を変えたときに、どの検査を見直せばよいかを対の文書からたどる。組み合わせごとに、範囲と実行者の順位で一番上の手段を選び、一度だけ確かめる。下りるときと重ねるときは理由を残す。要件は検査の対象にせず、出どころの組と制約を覆って論証で確かめ、確かめられないまま残るのは理由を添えた観測できない要件だけにする。
 tags:
   - development
   - quality-assurance
@@ -15,7 +15,7 @@ sources:
   - resource: ../Issue/Genre.lean
 generated:
   by: anthropic/claude-opus-5-5
-  at: "2026-12-20T08:37:53Z"
+  at: "2026-12-20T09:11:18Z"
 ---
 
 # 検査設計
@@ -27,12 +27,12 @@ generated:
 手段は範囲（e2e・unit）と実行者（CI・AI・人）の組で、その並びは `TestDesign.Method.ranking` にある。
 
 - 文書の中身で決まる診断も、`--format json` を渡したときの終了コードも、CLI を起動して出力を照らす CI の e2e が届くので、それで確かめる。一番上の手段なので、下りた理由はいらない。
-- 同じ診断を core の単体テストでも確かめると、同じ組み合わせを下の手段で重ねることになり、重複になる（`TestDesign.NoDuplicate`）。core の単体テストは開発者の道具として残してよいが、検査設計には数えない。
+- 同じ診断を core の単体テストでも確かめると、同じ組み合わせを下の手段で重ねることになる（`TestDesign.CheckedOnce`）。重ねた理由を書けば、検査設計に数えてよい。ただし core の単体テストは一番上より下の手段なので、重ねた理由とは別に、下りた理由と部品からの論証も要る（`TestDesign.Ranked`）。理由を書けないなら、core の単体テストは開発者の道具として残し、検査設計には数えない。
 - 端末に出したときの色や折り返しのように CI で観測を再現できない組み合わせは、AI の e2e に下りて、下りた理由を残す（`TestDesign.Ranked`）。AI にも動かせない操作だけを人の e2e で確かめる。
-- 読み込みの途中で文書が消えたときのように外から届かない組み合わせだけを、CI の unit で確かめる。そのときは、部品の結果からなぜ振る舞いが成り立つと言えるかの論証を理由に持つ。
-- 読み込みの途中で失敗したときに、文書の中の秘密の値を診断にそのまま書き出す組み合わせのように取り返しのつかないものは、外から届かなくても unit に下ろさない（`TestDesign.IrreversibleAtE2e`）。e2e で確かめられなければ、「覆わない部分」に理由を書く。
+- 読み込みの途中で文書が消えたときのように外から届かない組み合わせは、e2e が届かないので CI の unit に下りて確かめる。そのときは、部品の結果からなぜ振る舞いが成り立つと言えるかの論証を理由に持つ。
+- 読み込みの途中で失敗したときに、文書の中の秘密の値を診断にそのまま書き出す組み合わせのように取り返しのつかないものは、外から届かなくても、まず e2e で確かめる手を探す（`TestDesign.IrreversibleAtE2e`）。unit に下ろすなら、同じ下りた理由に、部品からの論証に加えて、振る舞いを観測しないまま出してよい根拠を書く。論証を誤ったまま出せば戻せないので、部品からの論証だけでは下ろせない。e2e で確かめられず、その根拠も書けなければ、「覆わない部分」に理由を書く。CI の e2e で確かめたうえで、出したあとでは戻せないことを理由に人の e2e でも重ねて確かめてよい。人の e2e は CI の e2e より下の手段なので、重ねた理由とは別に下りた理由も要る（`TestDesign.Ranked`）。
 
-どの項目にも現れない行があれば、「覆わない部分」で理由を探す。CI の e2e より下の手段で確かめている行があれば、下りた理由が十分かを「判断」で読んで人が決める。
+どの項目にも現れない行があれば、「覆わない部分」で理由を探す。CI の e2e より下の手段で確かめている行や、いくつもの項目で重ねて確かめている行があれば、下りた理由や重ねた理由が十分かを「判断」で読んで人が決める。取り返しのつかない行を unit で確かめていれば、下りた理由が、観測せずに出してよい根拠まで論じているかも読む。
 
 ## 人が実行する項目は何と照らすか
 
@@ -61,13 +61,12 @@ generated:
 
 ## まだ決めていないこと
 
-- 取り返しのつかない組み合わせを、独立した手段で重ねて確かめてよいか（範囲の外）。重ねないとするか、独立の根拠（見落としの原因が共通でないこと）を置き直すかは決めていない。今のモデルでは、重ねれば重複として退ける。
 - どの要件が観測できるかを機械的に決めること（範囲の外）。人が判定し、観測できない理由の妥当さはデプロイの承認者が判断する。
 - 観測できない要件を制約に移すか、範囲を閉じて観測できる要件に言い直すかの選び方（範囲の外）。
 
 ## Lean で読むもの
 
-- `Model.lean`：`Requirement.Observable`・`TestDesign.Target`・`TestDesign.Target.Case`・`TestDesign.Scope`・`TestDesign.Scope.gap`・`TestDesign.Runner`・`TestDesign.Runner.cost`・`TestDesign.Method`・`TestDesign.Method.scope`・`TestDesign.Method.runner`・`TestDesign.Method.e2e`・`TestDesign.Method.unit`・`TestDesign.Method.NoLower`・`TestDesign.Item`・`TestDesign.Item.Covers`・`TestDesign.Item.Checks`・`TestDesign`・`TestDesign.Covers`・`TestDesign.Target.Reaches`・`TestDesign.Target.PartsArgument`・`TestDesign.Target.Irreversible`・`TestDesign.Target.Highest`・`TestDesign.Ranked`・`TestDesign.Item.Overlaps`・`TestDesign.NoDuplicate`・`TestDesign.IrreversibleAtE2e`
+- `Model.lean`：`Requirement.Observable`・`TestDesign.Target`・`TestDesign.Target.Case`・`TestDesign.Scope`・`TestDesign.Scope.gap`・`TestDesign.Runner`・`TestDesign.Runner.cost`・`TestDesign.Method`・`TestDesign.Method.scope`・`TestDesign.Method.runner`・`TestDesign.Method.e2e`・`TestDesign.Method.unit`・`TestDesign.Method.NoLower`・`TestDesign.Item`・`TestDesign.Item.Covers`・`TestDesign.Item.Checks`・`TestDesign`・`TestDesign.Covers`・`TestDesign.Target.Reaches`・`TestDesign.Target.PartsArgument`・`TestDesign.Target.Irreversible`・`TestDesign.Target.IrreversibleArgument`・`TestDesign.Target.Highest`・`TestDesign.Ranked`・`TestDesign.Item.Overlaps`・`TestDesign.CheckedOnce`・`TestDesign.IrreversibleAtE2e`
 - `Genre.lean`：`TestDesign.Move.target`・`TestDesign.Move.items`・`TestDesign.Move.omissions`・`TestDesign.Move.judgment`・`TestDesign.genre`・`TestDesign.Target.item`・`TestDesign.RefersTo`・`TestDesign.StatedIn`・`TestDesign.Mentions`・`Artifact.DesignPair`・`TestDesign.Subject`・`Artifact.DesignsPaired`
 - `Requirement.lean`：`Requirement.Basis.target`・`Requirement.GroundsCovered`・`Requirement.Assured`・`Artifact.ObservableAssured`・`Artifact.UnobservableJustified`
 - [検証](../Verification/verification.md)の `Model.lean`：`Requirement.Basis.HoldsIn`・`Requirement.ArguedFrom`
