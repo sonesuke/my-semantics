@@ -467,7 +467,7 @@ theorem Verification.changedBehaviors_realized {d : Artifact.Diff} {automated : 
   intro b hb hch x
   obtain ⟨td, htd, htarget, htdcov⟩ := hcov.behavior hb
   cases td with
-  | mk target items omission descent unobservable =>
+  | mk target items omission descent overlap unobservable =>
     simp only at htarget
     subst htarget
     obtain ⟨item, hi, hix⟩ := htdcov.checked x (homit _ htd x)
@@ -510,7 +510,7 @@ theorem Artifact.Spec.Covered.constraintsFulfilled {a : Artifact} (hcov : a.spec
   obtain ⟨td, htd, he⟩ := List.mem_map.mp (hcov.2.1.mem_iff.mpr hm)
   have htdcov := hcov.2.2 td htd
   cases td with
-  | mk target items omission descent unobservable =>
+  | mk target items omission descent overlap unobservable =>
     simp only at he
     subst he
     obtain ⟨item, hi, hix⟩ := htdcov.checked () (homit _ htd ())
@@ -556,7 +556,7 @@ theorem Verification.realizes_of_uncovered_nil {d : Artifact.Diff} {automated : 
 example (d : Artifact.Diff) (automated : List Evidence) (u : UseCase)
     (_hu : u ∈ d.after.spec.useCases) (_hfail : ¬u.Matches d.after)
     (htd : d.after.spec.testDesigns =
-      [TestDesign.mk (.useCase u) [.check [()] (.e2e .ci) "畳み込みの照合"] (fun _ => none) (fun _ => none) (fun _ => none)])
+      [TestDesign.mk (.useCase u) [.check [()] (.e2e .ci) "畳み込みの照合"] (fun _ => none) (fun _ => none) (fun _ => none) (fun _ => none)])
     (hreq : ∀ r ∈ d.after.spec.requirements, r.ArguedFrom d.after) :
     ∃ v : Verification d automated, v.uncovered = [] := by
   refine ⟨⟨fun r hr => ⟨none, .inl (hreq r hr)⟩, fun td htdm item hi hf => ?_⟩, ?_⟩
@@ -585,7 +585,7 @@ example (d : Artifact.Diff) (automated : List Evidence) (b : Behavior)
     (htd : d.after.spec.testDesigns =
       [TestDesign.mk (.behavior b)
         [.check xs (.e2e .ci) "CLI を起動して水準を網羅", .check ys (.e2e .human) "人が出力を受け取って仕様と照らす"]
-        (fun _ => none) (fun _ => none) (fun _ => none)])
+        (fun _ => none) (fun _ => none) (fun _ => none) (fun _ => none)])
     (hreq : ∀ r ∈ d.after.spec.requirements, r.ArguedFrom d.after) :
     ∃ v : Verification d automated, v.uncovered = [] := by
   refine ⟨⟨fun r hr => ⟨none, .inl (hreq r hr)⟩, fun td htdm item hi hf => ⟨none, .inl ?_⟩⟩, ?_⟩

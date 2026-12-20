@@ -165,13 +165,14 @@ def TestDesign.Item.Checks {t : TestDesign.Target} (i : TestDesign.Item t) (x : 
 範囲の開いた条件などは、有限の観測では確かめきれないので、観測できない。どの要件が観測できるかは、人が判定する。 -/
 opaque Requirement.Observable : Requirement → Prop
 
-/-- 対象一つの検査設計。省略の理由と、一番上の手段から下りた理由を、対象の組ごとに残す。
+/-- 対象一つの検査設計。省略の理由と、一番上の手段から下りた理由と、重ねて確かめた理由を、対象の組ごとに残す。
 観測できない要件の理由も、その要件の出どころを対象にする設計に残す。要件は検査の対象ではないので、設計に要件が現れるのはこの理由だけである。 -/
 structure TestDesign where
   target : TestDesign.Target                  -- 対の仕様の項目
   items : List (TestDesign.Item target)        -- 検査項目
   omission : target.Case → Option Justification -- 覆わない部分の理由
   descent : target.Case → Option Justification  -- 一番上の手段から下りた理由
+  overlap : target.Case → Option Justification  -- 重ねて確かめた理由
   unobservable : Requirement → Option Justification -- 観測できない要件の、観測できない理由
 
 /-- 項目を合わせて覆う。覆わない組にはその組の理由を要する（逸脱＋理由の段）。 -/
@@ -187,7 +188,7 @@ theorem TestDesign.Covers.checked {d : TestDesign} (h : d.Covers) (x : d.target.
 
 /-! ## 手段の選び方
 
-組み合わせごとに、届く一番上の手段で一度だけ確かめる。下りた所には理由が残り、取り返しのつかない組み合わせは e2e より下に下ろさない。 -/
+組み合わせごとに、届く一番上の手段で一度だけ確かめる。下りた所と重ねた所には理由が残り、取り返しのつかない組み合わせは e2e より下に下ろさない。 -/
 
 /-- 届く。手段 `m` で、対象 `t` の組み合わせ `x` を確かめられる。外から届かない組み合わせには e2e が届かず、
 CI で再現できない観測には CI が届かない。どの手段が届くかは、人が判定する。 -/
@@ -233,28 +234,41 @@ theorem TestDesign.Ranked.unit_argued {d : TestDesign} (h : d.Ranked) {i : TestD
   · cases he
   · exact ⟨j, reason, hp rfl⟩
 
-/-- 重ねる。項目 `i'` が、項目 `i` の照らす組み合わせを、`i` の手段と同じか下の手段で重ねて照らす。 -/
-def TestDesign.Item.Overlaps {t : TestDesign.Target} (i i' : TestDesign.Item t) : Prop :=
-  ∃ x m m', i.Checks x m ∧ i'.Checks x m' ∧ m.NoLower m'
+/-- 重ねる。項目 `i'` が、項目 `i` の照らす組み合わせ `x` を、`i` の手段と同じか下の手段で重ねて照らす。 -/
+def TestDesign.Item.Overlaps {t : TestDesign.Target} (i i' : TestDesign.Item t) (x : t.Case) : Prop :=
+  ∃ m m', i.Checks x m ∧ i'.Checks x m' ∧ m.NoLower m'
 
-/-- 重複を持たない（条件の段）。項目のどの二つも、どちらの向きにも重ならない。 -/
-def TestDesign.NoDuplicate : TestDesign → Prop :=
-  Accepts fun d => d.items.Pairwise fun i i' => ¬i.Overlaps i' ∧ ¬i'.Overlaps i
+/-- 一度だけ確かめる（逸脱＋理由の段）。項目のどの二つも、組み合わせごとに、どちらの向きにも重ならないか、重ねた理由を持つ。
+余分に確かめることは繰り返しの費用の問題で、確かめないこととちがい品質保証の不備にはならないので、理由があれば重ねてよい。
+重ねた手段が独立かどうかは問わない。 -/
+def TestDesign.CheckedOnce (d : TestDesign) : Prop :=
+  d.items.Pairwise fun i i' => ∀ x, Admits (¬i.Overlaps i' x ∧ ¬i'.Overlaps i x) (d.overlap x = some ·)
 
-/-- 重複を持たないことは、どの二つの項目も同じ組み合わせを照らさないことと同じ。どの二つの手段も順位で比べられるので、
-同じ組み合わせを照らす二つの項目は、どちらかがもう一方に重なるため。 -/
-theorem TestDesign.noDuplicate_iff (d : TestDesign) :
-    d.NoDuplicate ↔ d.items.Pairwise fun i i' => ∀ x m m', i.Checks x m → i'.Checks x m' → False := by
-  constructor
-  · intro h
-    refine List.Pairwise.imp (fun {i i'} hn x m m' hc hc' => ?_) h
-    rcases TestDesign.Method.NoLower.total m m' with hm | hm
-    · exact hn.1 ⟨x, m, m', hc, hc', hm⟩
-    · exact hn.2 ⟨x, m', m, hc', hc, hm⟩
-  · intro h
-    refine List.Pairwise.imp (fun {i i'} hn => ⟨?_, ?_⟩) h
-    · exact fun ⟨x, m, m', hc, hc', _⟩ => hn x m m' hc hc'
-    · exact fun ⟨x, m, m', hc', hc, _⟩ => hn x m' m hc hc'
+/-- 同じ組み合わせを照らす二つの項目は、どちらかがもう一方に重なる。どの二つの手段も、順位で比べられるため。 -/
+theorem TestDesign.Item.overlaps_of_checks {t : TestDesign.Target} {i i' : TestDesign.Item t} {x : t.Case}
+    {m m' : TestDesign.Method} (hc : i.Checks x m) (hc' : i'.Checks x m') : i.Overlaps i' x ∨ i'.Overlaps i x := by
+  rcases TestDesign.Method.NoLower.total m m' with hm | hm
+  · exact .inl ⟨m, m', hc, hc', hm⟩
+  · exact .inr ⟨m', m, hc', hc, hm⟩
+
+/-- 重ねた理由のない組み合わせは、どの二つの項目も重ねて照らさない。 -/
+theorem TestDesign.CheckedOnce.single {d : TestDesign} (h : d.CheckedOnce) {x : d.target.Case}
+    (hx : d.overlap x = none) :
+    d.items.Pairwise fun i i' => ∀ m m', i.Checks x m → i'.Checks x m' → False := by
+  refine List.Pairwise.imp (fun {i i'} hp m m' hc hc' => ?_) h
+  rcases hp x with ⟨hn, hn'⟩ | ⟨_, reason⟩
+  · exact (TestDesign.Item.overlaps_of_checks hc hc').elim hn hn'
+  · simp [hx] at reason
+
+/-- 重ねた理由があれば、手段や組み合わせの性質によらず、重ねてよい。照らす組み合わせのどれにも重ねた理由を持つ設計は、一度だけ確かめる規則を通る。 -/
+theorem TestDesign.CheckedOnce.of_overlap {d : TestDesign}
+    (h : ∀ i ∈ d.items, ∀ x m, i.Checks x m → ∃ j, d.overlap x = some j) : d.CheckedOnce := by
+  refine List.Pairwise.imp_of_mem (fun {i i'} hi _ _ x => ?_) (List.pairwise_of_forall (R := fun _ _ => True) fun _ _ => trivial)
+  by_cases ho : i.Overlaps i' x ∨ i'.Overlaps i x
+  · obtain ⟨m, hc⟩ : ∃ m, i.Checks x m := by
+      rcases ho with ⟨m, _, hc, _⟩ | ⟨_, m, _, hc, _⟩ <;> exact ⟨m, hc⟩
+    exact .inr (h i hi x m hc)
+  · exact .inl ⟨fun h' => ho (.inl h'), fun h' => ho (.inr h')⟩
 
 /-- 取り返しのつかない組み合わせは e2e で確かめる（条件の段）。unit に下ろすと、振る舞いを観測しないまま論証の誤りを出しうるが、
 出したあとでは戻せない。理由を書いても下ろせない。 -/
@@ -271,12 +285,12 @@ theorem TestDesign.IrreversibleAtE2e.not_unit {d : TestDesign} (h : d.Irreversib
 
 /-- 検算。検査項目がなくても、すべての組を省く理由があれば通る。 -/
 example (t : TestDesign.Target) (j : Justification) :
-    (TestDesign.mk t [] (fun _ => some j) (fun _ => none) (fun _ => none)).Covers :=
+    (TestDesign.mk t [] (fun _ => some j) (fun _ => none) (fun _ => none) (fun _ => none)).Covers :=
   fun _ => .inr ⟨j, rfl⟩
 
 /-- 検算。組が一つでもあれば、項目も理由もない設計は通らない。 -/
 example (b : Behavior) (x : b.guard.Case) :
-    ¬(TestDesign.mk (.behavior b) [] (fun _ => none) (fun _ => none) (fun _ => none)).Covers := by
+    ¬(TestDesign.mk (.behavior b) [] (fun _ => none) (fun _ => none) (fun _ => none) (fun _ => none)).Covers := by
   intro h
   obtain ⟨i, hi, _⟩ := h.checked x rfl
   exact List.not_mem_nil hi
@@ -285,7 +299,7 @@ example (b : Behavior) (x : b.guard.Case) :
 example (b : Behavior) (xs ys : List b.guard.Case) (h : ∀ x, x ∈ xs ∨ x ∈ ys) :
     (TestDesign.mk (.behavior b)
       [.check xs (.e2e .ci) "CLI を起動して入力の水準を網羅する", .check ys (.e2e .ai) "端末の表示を AI が読む"]
-      (fun _ => none) (fun _ => none) (fun _ => none)).Covers := by
+      (fun _ => none) (fun _ => none) (fun _ => none) (fun _ => none)).Covers := by
   intro x
   apply Or.inl
   rcases h x with hx | hy
@@ -295,13 +309,13 @@ example (b : Behavior) (xs ys : List b.guard.Case) (h : ∀ x, x ∈ xs ∨ x �
 /-- 検算。主体に目的だけを伝えて試す項目で、対のユースケースを覆える。 -/
 example (u : UseCase) :
     (TestDesign.mk (.useCase u) [.trial u.subject u.goal rfl rfl "手順を自分で選べるかを見る"]
-      (fun _ => none) (fun _ => none) (fun _ => none)).Covers :=
+      (fun _ => none) (fun _ => none) (fun _ => none) (fun _ => none)).Covers :=
   fun _ => .inl ⟨_, .head _, trivial⟩
 
 /-- 検算。CI の e2e が届く組み合わせを CI の e2e で確かめる項目は、下りた理由がなくても一番上の手段で確かめている。 -/
 example (t : TestDesign.Target) (xs : List t.Case) (o : t.Case → Option Justification)
     (hr : ∀ x ∈ xs, t.Reaches x (.e2e .ci)) :
-    (TestDesign.mk t [.check xs (.e2e .ci) "CLI を起動して照らす"] o (fun _ => none) (fun _ => none)).Ranked := by
+    (TestDesign.mk t [.check xs (.e2e .ci) "CLI を起動して照らす"] o (fun _ => none) (fun _ => none) (fun _ => none)).Ranked := by
   intro i hi x m hc
   simp only [List.mem_singleton] at hi
   subst hi
@@ -310,7 +324,7 @@ example (t : TestDesign.Target) (xs : List t.Case) (o : t.Case → Option Justif
 
 /-- 検算。CI の e2e が届かない組み合わせは、CI の e2e の項目に書いても、下りた理由がなければ通らない。 -/
 example (t : TestDesign.Target) (x : t.Case) (hx : ¬t.Reaches x (.e2e .ci)) (o : t.Case → Option Justification) :
-    ¬(TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす"] o (fun _ => none) (fun _ => none)).Ranked := by
+    ¬(TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす"] o (fun _ => none) (fun _ => none) (fun _ => none)).Ranked := by
   intro h
   rcases h _ (.head _) x (.e2e .ci) ⟨.head _, rfl⟩ with ⟨_, hr, _⟩ | ⟨_, reason, _⟩
   · exact hx hr
@@ -318,22 +332,41 @@ example (t : TestDesign.Target) (x : t.Case) (hx : ¬t.Reaches x (.e2e .ci)) (o 
 
 /-- 検算。unit の項目は、下りた理由がなければ通らない。 -/
 example (t : TestDesign.Target) (x : t.Case) (o : t.Case → Option Justification) :
-    ¬(TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => none) (fun _ => none)).Ranked := by
+    ¬(TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => none) (fun _ => none) (fun _ => none)).Ranked := by
   intro h
   rcases h _ (.head _) x .unit ⟨.head _, rfl⟩ with ⟨he, _⟩ | ⟨_, reason, _⟩
   · cases he
   · cases reason
 
-/-- 検算。同じ組み合わせを CI の e2e と CI の unit で重ねて照らすと、重複になる。 -/
+/-- 検算。同じ組み合わせを CI の e2e と CI の unit で重ねて照らすと、重ねた理由がなければ通らない。 -/
 example (t : TestDesign.Target) (x : t.Case) (o d : t.Case → Option Justification) :
-    ¬(TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす", .check [x] .unit "部品を確かめる"] o d (fun _ => none)).NoDuplicate := by
+    ¬(TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす", .check [x] .unit "部品を確かめる"] o d (fun _ => none)
+      (fun _ => none)).CheckedOnce := by
   intro h
   have hp := List.pairwise_cons.mp h
-  exact (hp.1 _ (.head _)).1 ⟨x, _, _, ⟨.head _, rfl⟩, ⟨.head _, rfl⟩, (TestDesign.Method.e2e_above_unit .ci).1⟩
+  rcases hp.1 _ (.head _) x with ⟨hn, _⟩ | ⟨_, reason⟩
+  · exact hn ⟨_, _, ⟨.head _, rfl⟩, ⟨.head _, rfl⟩, (TestDesign.Method.e2e_above_unit .ci).1⟩
+  · cases reason
+
+/-- 検算。同じ組み合わせを CI の e2e と CI の unit で重ねて照らしても、重ねた理由があれば通る。 -/
+example (t : TestDesign.Target) (x : t.Case) (o d : t.Case → Option Justification) (j : Justification) :
+    (TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす", .check [x] .unit "部品を確かめる"] o d
+      (fun _ => some j) (fun _ => none)).CheckedOnce :=
+  TestDesign.CheckedOnce.of_overlap fun _ _ _ _ _ => ⟨j, rfl⟩
+
+/-- 検算。取り返しのつかない組み合わせを CI の e2e と人の e2e で重ねて照らしても、重ねた理由があれば、一度だけ確かめる規則も、
+取り返しのつかない組み合わせを e2e で確かめる規則も通る。 -/
+example (t : TestDesign.Target) (x : t.Case) (o d : t.Case → Option Justification) (j : Justification) :
+    let td := TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす", .check [x] (.e2e .human) "人が操作して照らす"] o d
+      (fun _ => some j) (fun _ => none)
+    td.CheckedOnce ∧ td.IrreversibleAtE2e := by
+  refine ⟨TestDesign.CheckedOnce.of_overlap fun _ _ _ _ _ => ⟨j, rfl⟩, fun i hi x' m hc _ => ?_⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+  rcases hi with rfl | rfl <;> (obtain ⟨_, rfl⟩ := hc; rfl)
 
 /-- 検算。取り返しのつかない組み合わせは、部品からの論証を理由に添えても、unit には下ろせない。 -/
 example (t : TestDesign.Target) (x : t.Case) (hx : t.Irreversible x) (o : t.Case → Option Justification) (j : Justification) :
-    ¬(TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => some j) (fun _ => none)).IrreversibleAtE2e := by
+    ¬(TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => some j) (fun _ => none) (fun _ => none)).IrreversibleAtE2e := by
   intro h
   exact h.not_unit (.head _) ⟨.head _, rfl⟩ hx
 

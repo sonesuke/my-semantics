@@ -36,7 +36,7 @@ theorem Requirement.Assured.holds {r : Requirement} {a : Artifact} (h : r.Assure
   cases β with
   | behavior b =>
     cases d with
-    | mk target items omission descent unobservable =>
+    | mk target items omission descent overlap unobservable =>
       simp only [Requirement.Basis.target] at ht
       subst ht
       intro x
@@ -45,7 +45,7 @@ theorem Requirement.Assured.holds {r : Requirement} {a : Artifact} (h : r.Assure
       | check cases m j => exact hm _ hd _ hi x hix
   | constraint c =>
     cases d with
-    | mk target items omission descent unobservable =>
+    | mk target items omission descent overlap unobservable =>
       simp only [Requirement.Basis.target] at ht
       subst ht
       obtain ⟨i, hi, hix⟩ := hc ()
@@ -101,8 +101,8 @@ theorem Artifact.holds_of_no_reason {a : Artifact} (ho : a.ObservableAssured) (h
 example (a : Artifact) (r : Requirement) (b : Behavior) (x : b.guard.Case) (j j' : Justification)
     (hreq : a.spec.requirements = [r]) (hbasis : r.basis = [.behavior b]) (hb : b ∈ a.spec.behaviors)
     (ho : r.Observable)
-    (htd : a.spec.testDesigns = [TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => some j')]) :
-    (TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => some j')).Covers ∧
+    (htd : a.spec.testDesigns = [TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => none) (fun _ => some j')]) :
+    (TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => none) (fun _ => some j')).Covers ∧
       ¬a.ObservableAssured := by
   refine ⟨fun _ => .inr ⟨j, rfl⟩, fun h => ?_⟩
   obtain ⟨d, hd, _, hc⟩ := h.grounds_covered (by simp [hreq]) ho (β := .behavior b) (by simp [hbasis]) hb
@@ -114,12 +114,12 @@ example (a : Artifact) (r : Requirement) (b : Behavior) (x : b.guard.Case) (j j'
 /-- 検算。観測できない要件は、出どころの振る舞いの検査設計に観測できない理由を添えれば、覆う項目がなくても通る。 -/
 example (a : Artifact) (r : Requirement) (b : Behavior) (j j' : Justification)
     (hreq : a.spec.requirements = [r]) (hbasis : r.basis = [.behavior b])
-    (htd : a.spec.testDesigns = [TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => some j')]) :
+    (htd : a.spec.testDesigns = [TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => none) (fun _ => some j')]) :
     a.UnobservableJustified := by
   intro r' hr' _
   rw [hreq, List.mem_singleton] at hr'
   subst hr'
-  exact .inr ⟨j', TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => some j'),
+  exact .inr ⟨j', TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => none) (fun _ => some j'),
     by simp [htd], ⟨.behavior b, by simp [hbasis], rfl⟩, rfl⟩
 
 end Knowledge.Development
