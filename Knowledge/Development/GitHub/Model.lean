@@ -50,6 +50,10 @@ structure Merge where
 def Repo.Closed (g : Repo) (n : Nat) : Prop :=
   ∃ i ∈ g.issues, i.number = n ∧ i.closed = true
 
+/-- 番号 `n` の Issue が、番号 `p` の Issue の sub-issue である。 -/
+def Repo.SubIssue (g : Repo) (p n : Nat) : Prop :=
+  ∃ i ∈ g.issues, i.number = p ∧ n ∈ i.subIssues
+
 /-- マージで閉じる Issue の番号。`Closes` は、既定のブランチへのマージでだけ効く。 -/
 def Repo.closedBy (g : Repo) (m : Merge) : List Nat :=
   if m.base = g.defaultBranch then m.closes else []
@@ -64,13 +68,45 @@ def Repo.RepresentsChildren (g : Repo) (number : Development.Issue → Nat) (i :
   ∃ parent ∈ g.issues, parent.number = number i ∧
     ∀ n, n ∈ parent.subIssues ↔ ∃ child ∈ i.children, number child = n
 
-/-- 解決された（`Repository.Resolved`）。GitHub では、Issue が閉じている。 -/
-def Resolved (g : Repo) (n : Nat) : Prop :=
-  g.Closed n
-
 /-- 子が済んだ（`Issue.DoneAt`）。GitHub では、親の Issue の sub-issue が閉じている。 -/
 def ChildDone (g : Repo) (parent child : Nat) : Prop :=
-  (∃ i ∈ g.issues, i.number = parent ∧ child ∈ i.subIssues) ∧ g.Closed child
+  g.SubIssue parent child ∧ g.Closed child
+
+/-- 解決された（`Repository.Resolved`）。GitHub では、Issue が閉じていて、sub-issue なら親の Issue も解決されている。
+子の Issue は親のブランチに入った時点で閉じる（`ChildDone`）ので、閉じていても main に届いたとは限らない。
+GitHub はどの Issue が main に届いたかを持たないので、根まで親をたどって決める。
+根の Issue は、親の PR を main へ入れたときに `Closes` で閉じる（`Repo.closedBy`）ので、閉じていれば main に届いている。 -/
+inductive Resolved (g : Repo) : Nat → Prop
+  | root {n : Nat} : g.Closed n → (∀ p, ¬g.SubIssue p n) → Resolved g n
+  | child {p n : Nat} : g.Closed n → g.SubIssue p n → Resolved g p → Resolved g n
+
+/-- 解決された Issue は、閉じている。 -/
+theorem Resolved.closed {g : Repo} {n : Nat} (h : Resolved g n) : g.Closed n := by
+  cases h with
+  | root hc _ => exact hc
+  | child hc _ _ => exact hc
+
+/-- 閉じた子でも、親の Issue がどれも閉じていなければ、解決されていない。閉じたこと（作業が済んだこと）と、
+解決されたこと（main に届いたこと）は別である。 -/
+theorem not_resolved_of_open_parents {g : Repo} {n : Nat} (hs : ∃ p, g.SubIssue p n)
+    (ho : ∀ p, g.SubIssue p n → ¬g.Closed p) : ¬Resolved g n := by
+  intro h
+  cases h with
+  | root _ hr =>
+    obtain ⟨p, hp⟩ := hs
+    exact hr p hp
+  | child _ hp hr => exact ho _ hp hr.closed
+
+/-- 検算。親のブランチに入って閉じた子 2 は、子が済んだが、親 1 が開いているので、まだ解決されていない。 -/
+example :
+    let g : Repo := ⟨"main", ["main", "issue/1"], [⟨1, false, [2], []⟩, ⟨2, true, [], []⟩]⟩
+    ChildDone g 1 2 ∧ ¬Resolved g 2 := by
+  intro g
+  have hs : g.SubIssue 1 2 := ⟨⟨1, false, [2], []⟩, by simp [g]⟩
+  refine ⟨⟨hs, ⟨2, true, [], []⟩, by simp [g]⟩, not_resolved_of_open_parents ⟨1, hs⟩ ?_⟩
+  rintro p ⟨i, hi, rfl, hn⟩ ⟨j, hj, hji, hc⟩
+  simp [g] at hi hj
+  rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;> simp_all
 
 /-- Blocked（`Issue.BlockedAt`）。GitHub では、blocked by の相手に、閉じていない Issue がある。 -/
 def Blocked (g : Repo) (n : Nat) : Prop :=
@@ -83,7 +119,7 @@ def Branch (g : Repo) (name : String) : Prop :=
 /-! ## 実現しきれていないところ -/
 
 /-- 子の PR を親のブランチへ入れても、`Closes` では Issue が閉じない。親のブランチは既定のブランチではないので、
-`Closes` が効かない。このモデルでは子は済んだ（`Issue.DoneAt`）ので、GitHub では手で閉じて、子が済んだ（`ChildDone`）を実現する。 -/
+`Closes` が効かない。このモデルでは子は済んだ（`Issue.DoneAt`）ので、GitHub では取り込んだ時点で手で閉じて、子が済んだ（`ChildDone`）を実現する。 -/
 theorem Repo.closedBy_eq_nil {g : Repo} {m : Merge} (h : m.base ≠ g.defaultBranch) : g.closedBy m = [] := by
   simp [Repo.closedBy, h]
 
