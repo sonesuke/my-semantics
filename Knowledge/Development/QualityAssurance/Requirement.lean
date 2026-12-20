@@ -3,7 +3,7 @@ import Knowledge.Development.Verification.Model
 /-! # 品質保証で確かめる要件
 
 要件は検査の対象ではなく、出どころの振る舞いと制約から論証で導く（`Requirement.ArguedFrom`）。品質保証で要件が確かめられるのは、
-論証が立ち、論証の根拠である出どころの振る舞いの組と制約を、検査項目がどれも覆うときである。
+論証が立ち、論証の根拠である断面にある出どころの振る舞いの組と制約を、検査項目がどれも覆うときである。
 
 確かめられない要件は二つに分かれる。観測できるのに確かめられないのは、仕様の欠けか検査設計の欠けで、品質保証の不備である。
 理由では許さず、仕様か検査設計を直す（条件の段）。本当に観測できない要件は、観測以外の根拠を理由に添える（逸脱＋理由の段）。 -/
@@ -17,10 +17,12 @@ def Requirement.Basis.target : Requirement.Basis → TestDesign.Target
   | .behavior b => .behavior b
   | .constraint c => .constraint c
 
-/-- 根拠を覆う。要件 `r` の出どころごとに、それを対象にする検査設計が仕様 `s` にあり、その組をどれも検査項目が覆う。
+/-- 根拠を覆う。要件 `r` の出どころのうち仕様 `s` の断面にあるもの（`Requirement.Basis.Within`）ごとに、それを対象にする検査設計が
+`s` にあり、その組をどれも検査項目が覆う。論証の根拠（`Requirement.ArguedFrom`）と同じく、断面にない出どころは求めない。
 省略の理由（`TestDesign.omission`）を持つ組は、覆ったことにならない。 -/
 def Requirement.GroundsCovered (r : Requirement) (s : Artifact.Spec) : Prop :=
-  ∀ β ∈ r.basis, ∃ d ∈ s.testDesigns, d.target = β.target ∧ ∀ x, ∃ i ∈ d.items, i.Covers x
+  ∀ β ∈ r.basis, β.Within s.behaviors s.constraints →
+    ∃ d ∈ s.testDesigns, d.target = β.target ∧ ∀ x, ∃ i ∈ d.items, i.Covers x
 
 /-- 品質保証で確かめられる。成果物 `a` で、要件 `r` の論証が立ち、根拠の振る舞いの組と制約がどれも検査項目で覆われる。 -/
 def Requirement.Assured (r : Requirement) (a : Artifact) : Prop :=
@@ -29,8 +31,8 @@ def Requirement.Assured (r : Requirement) (a : Artifact) : Prop :=
 /-- 品質保証で確かめられる要件は、検査項目がどれも成果物で満たされれば成り立つ。要件を直接確かめる項目は要らない。 -/
 theorem Requirement.Assured.holds {r : Requirement} {a : Artifact} (h : r.Assured a)
     (hm : ∀ d ∈ a.spec.testDesigns, ∀ i ∈ d.items, i.Matches a) : r.Holds a := by
-  refine h.1 fun β hβ _ => ?_
-  obtain ⟨d, hd, ht, hc⟩ := h.2 β hβ
+  refine h.1 fun β hβ hw => ?_
+  obtain ⟨d, hd, ht, hc⟩ := h.2 β hβ hw
   cases β with
   | behavior b =>
     cases d with
@@ -65,11 +67,12 @@ def Artifact.UnobservableJustified (a : Artifact) : Prop :=
     Admits (r.Assured a) fun j =>
       ∃ d ∈ a.spec.testDesigns, (∃ β ∈ r.basis, d.target = β.target) ∧ d.unobservable r = some j
 
-/-- 観測できる要件の根拠の組は、検査設計で省けない。省略の理由（`TestDesign.omission`）があっても、どれかの検査項目が覆う。 -/
+/-- 観測できる要件の、断面にある出どころの組は、検査設計で省けない。省略の理由（`TestDesign.omission`）があっても、どれかの検査項目が覆う。 -/
 theorem Artifact.ObservableAssured.grounds_covered {a : Artifact} (h : a.ObservableAssured)
-    {r : Requirement} (hr : r ∈ a.spec.requirements) (ho : r.Observable) {β : Requirement.Basis} (hβ : β ∈ r.basis) :
+    {r : Requirement} (hr : r ∈ a.spec.requirements) (ho : r.Observable) {β : Requirement.Basis} (hβ : β ∈ r.basis)
+    (hw : β.Within a.spec.behaviors a.spec.constraints) :
     ∃ d ∈ a.spec.testDesigns, d.target = β.target ∧ ∀ x, ∃ i ∈ d.items, i.Covers x :=
-  (h r hr ho).2 β hβ
+  (h r hr ho).2 β hβ hw
 
 /-- 品質保証で確かめられないまま残る要件は、観測できず、出どころを対象にする検査設計に理由を添えた要件だけである。 -/
 theorem Artifact.unassured_unobservable {a : Artifact} (ho : a.ObservableAssured) (hu : a.UnobservableJustified)
@@ -93,15 +96,16 @@ theorem Artifact.holds_of_no_reason {a : Artifact} (ho : a.ObservableAssured) (h
 
 /-! ## 検算 -/
 
-/-- 検算。観測できる要件の出どころの振る舞いを、検査設計が理由を添えてすべて省くと、設計は仕様を覆っても（`TestDesign.Covers`）、
+/-- 検算。観測できる要件の、断面にある出どころの振る舞いを、検査設計が理由を添えてすべて省くと、設計は仕様を覆っても（`TestDesign.Covers`）、
 観測できない理由を添えても、観測できる要件は確かめられず、通らない。 -/
 example (a : Artifact) (r : Requirement) (b : Behavior) (x : b.guard.Case) (j j' : Justification)
-    (hreq : a.spec.requirements = [r]) (hbasis : r.basis = [.behavior b]) (ho : r.Observable)
+    (hreq : a.spec.requirements = [r]) (hbasis : r.basis = [.behavior b]) (hb : b ∈ a.spec.behaviors)
+    (ho : r.Observable)
     (htd : a.spec.testDesigns = [TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => some j')]) :
     (TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => some j')).Covers ∧
       ¬a.ObservableAssured := by
   refine ⟨fun _ => .inr ⟨j, rfl⟩, fun h => ?_⟩
-  obtain ⟨d, hd, _, hc⟩ := h.grounds_covered (by simp [hreq]) ho (β := .behavior b) (by simp [hbasis])
+  obtain ⟨d, hd, _, hc⟩ := h.grounds_covered (by simp [hreq]) ho (β := .behavior b) (by simp [hbasis]) hb
   rw [htd, List.mem_singleton] at hd
   subst hd
   obtain ⟨_, hi, _⟩ := hc x

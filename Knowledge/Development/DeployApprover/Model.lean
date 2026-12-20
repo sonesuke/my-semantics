@@ -243,25 +243,34 @@ theorem Repository.Deployment.qaReusedExposed_record_same {s : Repository} {r : 
 
 /-! ## 観測できない要件の読み -/
 
-/-- 出す断面の、観測できない理由を添えた要件とその理由。断面の要件ごとに、断面の検査設計が添えた理由を並べる。
+open Classical in
+/-- 出す断面の、観測できない理由を添えた要件とその理由。断面の要件ごとに、その出どころを対象にする断面の検査設計が添えた理由を並べる。
+理由の拾い方は `Artifact.UnobservableJustified` と同じで、出どころを対象にしない設計が添えた理由は並べない。
 観測できるかはモデルが決めないので、理由を添えた要件はどれも並べ、本当に観測できないかは承認者が判断する。 -/
-def Repository.Deployment.unobservable (d : Repository.Deployment) :
+noncomputable def Repository.Deployment.unobservable (d : Repository.Deployment) :
     List (Requirement × Knowledge.Discipline.Justification) :=
   d.artifact.spec.requirements.flatMap fun r =>
-    d.artifact.spec.testDesigns.filterMap fun td => (td.unobservable r).map (r, ·)
+    d.artifact.spec.testDesigns.filterMap fun td =>
+      if ∃ β ∈ r.basis, td.target = β.target then (td.unobservable r).map (r, ·) else none
 
-/-- 観測できない理由を添えた要件の並びにあることは、出す断面の要件で、断面のどれかの検査設計がその理由を添えたことである。 -/
+/-- 観測できない理由を添えた要件の並びにあることは、出す断面の要件で、その出どころを対象にする断面のどれかの検査設計が
+その理由を添えたことである。 -/
 theorem Repository.Deployment.mem_unobservable_iff (d : Repository.Deployment) (r : Requirement)
     (j : Knowledge.Discipline.Justification) :
     (r, j) ∈ d.unobservable ↔
-      r ∈ d.artifact.spec.requirements ∧ ∃ td ∈ d.artifact.spec.testDesigns, td.unobservable r = some j := by
-  simp only [Repository.Deployment.unobservable, List.mem_flatMap, List.mem_filterMap, Option.map_eq_some_iff,
-    Prod.mk.injEq]
+      r ∈ d.artifact.spec.requirements ∧ ∃ td ∈ d.artifact.spec.testDesigns,
+        (∃ β ∈ r.basis, td.target = β.target) ∧ td.unobservable r = some j := by
+  simp only [Repository.Deployment.unobservable, List.mem_flatMap, List.mem_filterMap]
   constructor
-  · rintro ⟨r', hr', td, htd, j', hj', rfl, rfl⟩
-    exact ⟨hr', td, htd, hj'⟩
-  · rintro ⟨hr, td, htd, hj⟩
-    exact ⟨r, hr, td, htd, j, hj, rfl, rfl⟩
+  · rintro ⟨r', hr', td, htd, h⟩
+    split at h
+    · next hb =>
+      obtain ⟨j', hj', he⟩ := Option.map_eq_some_iff.mp h
+      cases he
+      exact ⟨hr', td, htd, hb, hj'⟩
+    · cases h
+  · rintro ⟨hr, td, htd, hb, hj⟩
+    exact ⟨r, hr, td, htd, by simp [hb, hj]⟩
 
 /-! ## 承認者の問い
 
@@ -481,22 +490,23 @@ theorem Repository.Deployment.Approver.purpose_needs_qa (s : Repository) (d : Re
     ⟨.reused (Repository.Deployment.qaReused s d), by simp [Repository.Deployment.Approver.parts], rfl⟩,
     ⟨.reusedExposed (Repository.Deployment.qaReusedExposed s d), by simp [Repository.Deployment.Approver.parts], rfl⟩⟩
 
-/-- 出す断面の検査設計が要件に観測できない理由を添えていれば、その要件と理由は、承認者が読む部分に入る。
+/-- 出す断面の、要件の出どころを対象にする検査設計が、その要件に観測できない理由を添えていれば、その要件と理由は、承認者が読む部分に入る。
 品質保証で確かめられないまま残る要件は、どれも出る前に承認者が読み、理由を認めるかを判断する。 -/
 theorem Repository.Deployment.Approver.reads_unobservable (s : Repository) (d : Repository.Deployment)
     {r : Requirement} (hr : r ∈ d.artifact.spec.requirements) {td : TestDesign} (htd : td ∈ d.artifact.spec.testDesigns)
+    (hb : ∃ β ∈ r.basis, td.target = β.target)
     {j : Knowledge.Discipline.Justification} (hj : td.unobservable r = some j) :
     ∃ rs, .unobservable rs ∈ Repository.Deployment.Approver.parts s d ∧ (r, j) ∈ rs :=
   ⟨d.unobservable, by simp [Repository.Deployment.Approver.parts],
-    (d.mem_unobservable_iff r j).mpr ⟨hr, td, htd, hj⟩⟩
+    (d.mem_unobservable_iff r j).mpr ⟨hr, td, htd, hb, hj⟩⟩
 
 /-- 出す断面で品質保証が確かめられないまま残る要件は、観測できないとして理由を添えたもので、承認者が読む部分に入る。 -/
 theorem Repository.Deployment.Approver.reads_unassured (s : Repository) (d : Repository.Deployment)
     (ho : d.artifact.ObservableAssured) (hu : d.artifact.UnobservableJustified)
     {r : Requirement} (hr : r ∈ d.artifact.spec.requirements) (hn : ¬r.Assured d.artifact) :
     ∃ rs, .unobservable rs ∈ Repository.Deployment.Approver.parts s d ∧ ∃ j, (r, j) ∈ rs := by
-  obtain ⟨_, td, htd, _, j, hj⟩ := Artifact.unassured_unobservable ho hu hr hn
-  obtain ⟨rs, hp, hm⟩ := Repository.Deployment.Approver.reads_unobservable s d hr htd hj
+  obtain ⟨_, td, htd, hb, j, hj⟩ := Artifact.unassured_unobservable ho hu hr hn
+  obtain ⟨rs, hp, hm⟩ := Repository.Deployment.Approver.reads_unobservable s d hr htd hb hj
   exact ⟨rs, hp, j, hm⟩
 
 /-- 検算。品質保証の実施が一度もなければ、実施した断面が出す断面と同じかは偽で、前の断面の結果を使った項目も、前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いも空になる。 -/
