@@ -50,7 +50,7 @@ GitHub の Issue には、コメント欄がある。Issue を詰めていくや
 
 ## まだ決めていないこと
 
-- Issue が閉じた理由。モデルの Issue（`GitHub.Issue`）は閉じた理由を持たないので、`Closes` 以外で閉じた根の Issue も、解決された（`GitHub.Resolved`）に数える。
+- Issue が閉じた理由。ここで置く GitHub の Issue（`GitHub.Issue`）は閉じた理由を持たないので、`Closes` 以外で閉じた根の Issue も、解決された（`GitHub.Resolved`）に数える。
 
 ## Lean で読むもの
 
