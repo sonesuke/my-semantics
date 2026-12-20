@@ -48,6 +48,10 @@ GitHub の Issue には、コメント欄がある。Issue を詰めていくや
 - 決まったことは、本文に書き戻す。コメントは、やり取りの記録で、結論の置き場所ではない。
 - 本文だけで、読者の問いに答えられるようにする。コメントを全部読まないと、何が求められているかが分からない Issue は、結論が本文に戻っていない。
 
+## まだ決めていないこと
+
+- Issue が閉じた理由。モデルの Issue（`GitHub.Issue`）は閉じた理由を持たないので、`Closes` 以外で閉じた根の Issue も、解決された（`GitHub.Resolved`）に数える。
+
 ## Lean で読むもの
 
 - `Model.lean`：`Context.model`・`Context.gitHub`・`Source.Block.Realizes`・`GitHub.Issue`・`GitHub.Repo`・`GitHub.Merge`・`GitHub.Repo.Closed`・`GitHub.Repo.SubIssue`・`GitHub.Repo.closedBy`・`GitHub.Repo.RepresentsChildren`・`GitHub.Resolved`・`GitHub.ChildDone`・`GitHub.Blocked`・`GitHub.Branch`

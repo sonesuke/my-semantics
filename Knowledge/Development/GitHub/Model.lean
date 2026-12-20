@@ -75,7 +75,8 @@ def ChildDone (g : Repo) (parent child : Nat) : Prop :=
 /-- 解決された（`Repository.Resolved`）。GitHub では、Issue が閉じていて、sub-issue なら親の Issue も解決されている。
 子の Issue は親のブランチに入った時点で閉じる（`ChildDone`）ので、閉じていても main に届いたとは限らない。
 GitHub はどの Issue が main に届いたかを持たないので、根まで親をたどって決める。
-根の Issue は、親の PR を main へ入れたときに `Closes` で閉じる（`Repo.closedBy`）ので、閉じていれば main に届いている。 -/
+根の Issue が親の PR を main へ入れたときに `Closes` で閉じた（`Repo.closedBy`）ときに限り、閉じていれば main に届いている。
+このモデルの Issue は閉じた理由を持たないので、`Closes` 以外で閉じた根も、解決されたに数える。 -/
 inductive Resolved (g : Repo) : Nat → Prop
   | root {n : Nat} : g.Closed n → (∀ p, ¬g.SubIssue p n) → Resolved g n
   | child {p n : Nat} : g.Closed n → g.SubIssue p n → Resolved g p → Resolved g n
