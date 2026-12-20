@@ -2,10 +2,14 @@
 type: concept
 title: 読者
 description: ある役割で文書を読み、頭の中にモデルを作る人。読み終えたモデルと、読む費用にかかわる性質（知っている種類、知らない語一つあたりの費用）を持つ。
-tags: [documentation, reader]
+tags:
+  - documentation
+  - reader
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-11-23T00:00:00Z"
 ---
 
 # 読者

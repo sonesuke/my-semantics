@@ -2,10 +2,16 @@
 type: concept
 title: 役割
 description: 読み手に期待される、何のために読み、何に答えが要るか。承認者など。文書の種類と同じく期待の側にあり、実際に読む人とは別のもの。
-tags: [documentation, role, purpose, topic]
+tags:
+  - documentation
+  - role
+  - purpose
+  - topic
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-11-29T00:00:00Z"
 ---
 
 # 役割

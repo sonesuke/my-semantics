@@ -2,7 +2,10 @@
 type: concept
 title: Task
 description: 一つの Issue が伝える作業の単位。変更・リファクタリング・品質保証の計画（Task の木）とその割り方を定める。
-tags: [development, task, dependency]
+tags:
+  - development
+  - task
+  - dependency
 sources:
   - resource: ./Model.lean
   - resource: ./Plan.lean
@@ -20,7 +23,9 @@ sources:
   - resource: ../Behavior/Model.lean
   - resource: ../Issue/Model.lean
   - resource: ../Artifact/Diff.lean
-generated: { by: "openai/gpt-6.3-astra", at: "2026-12-19T05:20:00Z" }
+generated:
+  by: openai/gpt-6.3-astra
+  at: "2026-12-19T05:20:00Z"
 ---
 
 # Task

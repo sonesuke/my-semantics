@@ -2,14 +2,18 @@
 type: concept
 title: 検査設計
 description: 仕様を変えたときに、どの検査を見直せばよいかを対の文書からたどる。
-tags: [development, quality-assurance]
+tags:
+  - development
+  - quality-assurance
 sources:
   - resource: ./Model.lean
   - resource: ./Genre.lean
   - resource: ../Artifact/Spec.lean
   - resource: ../Repository/Model.lean
   - resource: ../Issue/Genre.lean
-generated: { by: "openai/codex", at: "2026-12-19T05:27:32Z" }
+generated:
+  by: openai/codex
+  at: "2026-12-19T05:27:32Z"
 ---
 
 # 検査設計

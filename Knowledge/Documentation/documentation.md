@@ -2,10 +2,16 @@
 type: concept
 title: 情報伝達
 description: 書き手が内容を種類に従って節にし、役割を持つ読者がその節を読み取って頭の中にモデルを作る。満たさなければ reject すべき受け入れの条件と、受け入れた文書どうしを比べるコストの2段で捉える。
-tags: [documentation, communication, faithful, cost]
+tags:
+  - documentation
+  - communication
+  - faithful
+  - cost
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-11-29T00:00:00Z"
 ---
 
 # 情報伝達

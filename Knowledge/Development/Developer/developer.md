@@ -2,10 +2,15 @@
 type: concept
 title: 開発者
 description: これからソースを読む人。ルールとソースを読む費用は、開発者の頭の中のモデルで決まり、読まれるたびにかかる。承認者は開発者たちのゲートキーパーで、既定路線からの逸脱に理由を求める。
-tags: [development, developer, cost]
+tags:
+  - development
+  - developer
+  - cost
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-06T00:00:00Z"
 ---
 
 # 開発者

@@ -2,13 +2,20 @@
 type: concept
 title: 文体
 description: 節の本文がどう書かれているか。本文の形（箇条書き、表など）と、節全体の言葉遣い（どの語を選ぶか）と、文ごとの組み立て（文をどう作るか）からなる。
-tags: [documentation, style, format, diction, construction]
+tags:
+  - documentation
+  - style
+  - format
+  - diction
+  - construction
 sources:
   - resource: ./Model.lean
   - resource: ./Format.lean
   - resource: ./Diction.lean
   - resource: ./Construction.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-06T00:00:00Z"
 ---
 
 # 文体

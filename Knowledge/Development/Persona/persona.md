@@ -2,7 +2,9 @@
 type: concept
 title: ペルソナ
 description: 背景知識と嗜好が操作の選択にどう関わり、試行の結果から目的の達成をどう判定するか。
-tags: [development, persona]
+tags:
+  - development
+  - persona
 sources:
   - resource: ./Model.lean
   - resource: ./Trial.lean
@@ -10,7 +12,9 @@ sources:
   - resource: ../Observation/Model.lean
   - resource: ../Actor/Model.lean
   - resource: ../UseCase/Model.lean
-generated: { by: "openai/gpt-6.3-astra", at: "2026-12-15T12:42:34Z" }
+generated:
+  by: openai/gpt-6.3-astra
+  at: "2026-12-15T12:42:34Z"
 ---
 
 # ペルソナ

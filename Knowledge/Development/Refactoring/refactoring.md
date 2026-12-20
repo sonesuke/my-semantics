@@ -2,11 +2,16 @@
 type: concept
 title: リファクタリング
 description: 仕様（要件・振る舞い・設計ルール）を変えず、作業領域のソースの費用を下げる活動。変更の PR の作業領域の外の費用を下げられるのはリファクタリングだけで、以後の変更の PR の土台になる。
-tags: [development, refactoring, cost]
+tags:
+  - development
+  - refactoring
+  - cost
 sources:
   - resource: ./Model.lean
   - resource: ../Issue/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-06T00:00:00Z"
 ---
 
 # リファクタリング
@@ -15,9 +20,9 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## 段の比べ方
 
-| | 縛り | 終わったか |
-| --- | --- | --- |
-| 段 | 条件（`Accepts`） | 程度（`NoWorse`） |
+|      | 縛り                                  | 終わったか                                                                      |
+| ---- | ------------------------------------- | ------------------------------------------------------------------------------- |
+| 段   | 条件（`Accepts`）                     | 程度（`NoWorse`）                                                               |
 | 中身 | 仕様を変えない（`PullRequest.Keeps`） | 作業領域のソースの費用が、変更前より大きくない（`PullRequest.WorkAreaNoWorse`） |
 
 ## 変更の PR やルールの変更との境界
