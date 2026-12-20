@@ -64,13 +64,30 @@ opaque TestDesign.RefersTo : Document → Document → Prop
 /-- 文書が検査項目と判断を述べ、省いた組があれば理由も述べている。 -/
 opaque TestDesign.StatedIn : TestDesign → Document → Prop
 
-/-- 対の文書。同じ文書に載る操作をまとめて受け持ち、水準を含め二つの文書を通して語を揃える。 -/
+/-- 文書が要件に触れる。 -/
+opaque TestDesign.Mentions : Document → Requirement → Prop
+
+/-- 対の文書。同じ文書に載る操作をまとめて受け持ち、水準を含め二つの文書を通して語を揃える。
+要件は検査の対象ではないので、文書が触れる要件は、文書が述べる設計が理由を添えた観測できない要件に限り、添えた理由はどれも文書で読める。 -/
 def Artifact.DesignPair (a : Artifact) (spec design : Document) : Prop :=
   design.Conforms ∧
   (∀ d ∈ a.spec.testDesigns, d.target.item.PlacedIn spec ↔ d.StatedIn design) ∧
   (∀ d ∈ a.spec.testDesigns, d.StatedIn design → ∀ x, (¬∃ i ∈ d.items, i.Covers x) →
     TestDesign.Move.omissions.name ∈ design.sections.map (·.heading)) ∧
+  (∀ r, TestDesign.Mentions design r ↔
+    ¬r.Observable ∧ ∃ d ∈ a.spec.testDesigns, d.StatedIn design ∧ ∃ j, d.unobservable r = some j) ∧
   Diction.NoRephrasing ((spec.sections ++ design.sections).map (·.style.diction))
+
+/-- 検査設計の文書が触れる要件は、観測できず、文書が述べる設計が観測できない理由を添えた要件だけである。 -/
+theorem Artifact.DesignPair.mentions {a : Artifact} {spec design : Document} (h : a.DesignPair spec design)
+    {r : Requirement} (hm : TestDesign.Mentions design r) :
+    ¬r.Observable ∧ ∃ d ∈ a.spec.testDesigns, d.StatedIn design ∧ ∃ j, d.unobservable r = some j :=
+  (h.2.2.2.1 r).mp hm
+
+/-- 検算。観測できる要件は、検査設計の文書に出てこない。 -/
+example {a : Artifact} {spec design : Document} (h : a.DesignPair spec design) {r : Requirement} (ho : r.Observable) :
+    ¬TestDesign.Mentions design r :=
+  fun hm => (h.mentions hm).1 ho
 
 /-- 対象の文書。検査設計と対にする三種類に限る。 -/
 def TestDesign.Subject (d : Document) : Prop :=

@@ -183,11 +183,18 @@ theorem Behavior.mem_cases (b : Behavior) (x : b.guard.Case) : x ∈ b.cases := 
 
 /-! ## 要件の論証
 
-観測できるのは振る舞いであって、要件ではない。要件の葉は形式的に検証できる命題なので、確かめた振る舞いから論証で導く。 -/
+観測できるのは振る舞いであって、要件ではない。要件の葉は形式的に検証できる命題なので、要件の出どころ（振る舞いと制約）から論証で導く。
+論証の根拠は、出どころの振る舞いの組と、出どころの制約である。 -/
 
-/-- 振る舞いから論証できる。成果物 `a` の振る舞いがどれも実装全体で実現されていれば、要件 `r` が成り立つ。 -/
+/-- 出どころが成り立つ。振る舞いなら実装全体が実現し、制約なら成果物で充足されている。 -/
+def Requirement.Basis.HoldsIn : Requirement.Basis → Artifact → Prop
+  | .behavior b, a => b.RealizedBy a.code
+  | .constraint c, a => c.FulfilledIn a
+
+/-- 出どころから論証できる。成果物 `a` で、要件 `r` の出どころのうち断面にあるもの（`Requirement.Basis.Within`）がどれも成り立てば、`r` が成り立つ。
+出どころにない振る舞いや制約にも、断面にない出どころにも頼らないので、論証の根拠は、断面にある出どころの振る舞いの組と制約に限られる。 -/
 def Requirement.ArguedFrom (r : Requirement) (a : Artifact) : Prop :=
-  (∀ b ∈ a.spec.behaviors, b.RealizedBy a.code) → r.Holds a
+  (∀ β ∈ r.basis, β.Within a.spec.behaviors a.spec.constraints → β.HoldsIn a) → r.Holds a
 
 /-- 論証したか。論証したか、示さない理由を持つ（逸脱の段）。 -/
 structure Argued (P : Prop) where
@@ -353,12 +360,12 @@ theorem TestDesign.Item.cost_lt_of_forPullRequest {d : Artifact.Diff} {b : Behav
 
 /-- PR の検証。差分 `d` が変えた振る舞いに対応する検査設計の項目のうち、PR の検証が受け持つもの（`TestDesign.Item.ForPullRequest`）ごとに、
 成果物で満たされることを確かめたか、確かめない理由を持つ（逸脱の段）。
-要件は、検証が直接確かめる対象ではなく、確かめた振る舞いから論証したか、示さない理由を持つ。
+要件は、検証が直接確かめる対象ではなく、出どころの振る舞いと制約から論証したか、示さない理由を持つ。
 設計ルールへの適合は、期待と観測の照合ではないので、検証とは別の検査（`ConformanceCheck`）が確かめる。
 `automated` は CI で自動に確かめられた証拠で、CI が実行する項目では書き写さずに使える。
 AI の実動作の項目は、CI の証拠とは別の証拠として、記録が残り実装した者から独立した AI の実動作で確かめる。 -/
 structure Verification (d : Artifact.Diff) (automated : List Evidence) where
-  requirements : ∀ r ∈ d.after.spec.requirements, Argued (r.ArguedFrom d.after)  -- 変更後の要件ごと（振る舞いからの論証）
+  requirements : ∀ r ∈ d.after.spec.requirements, Argued (r.ArguedFrom d.after)  -- 変更後の要件ごと（出どころからの論証）
   items : ∀ td ∈ d.after.spec.testDesigns, ∀ item ∈ td.items,
     item.ForPullRequest d →
     CoverageFor automated item.method (item.Matches d.after)                     -- 変えた振る舞いに対応する検査設計の項目のうち PR の検証が受け持つものごと
@@ -460,7 +467,7 @@ theorem Verification.changedBehaviors_realized {d : Artifact.Diff} {automated : 
   intro b hb hch x
   obtain ⟨td, htd, htarget, htdcov⟩ := hcov.behavior hb
   cases td with
-  | mk target items omission descent =>
+  | mk target items omission descent unobservable =>
     simp only at htarget
     subst htarget
     obtain ⟨item, hi, hix⟩ := htdcov.checked x (homit _ htd x)
@@ -492,7 +499,27 @@ theorem Verification.behaviors_realized {d : Artifact.Diff} {automated : List Ev
     rw [← hobs]
     exact hbase b hmem x
 
-/-- 変更後の振る舞いが実現され、示さない要件がなければ、変更後の要件はどれも成り立つ。 -/
+/-- 検査設計が仕様を覆い省略がなく、品質保証で実施する項目が満たされるなら、制約はどれも充足されている。
+制約の項目は品質保証だけで実施するので（`TestDesign.Item.QualityAssuranceOnly`）、PR の検証の結果によらない。 -/
+theorem Artifact.Spec.Covered.constraintsFulfilled {a : Artifact} (hcov : a.spec.Covered)
+    (homit : ∀ td ∈ a.spec.testDesigns, ∀ x, td.omission x = none)
+    (hqa : ∀ td ∈ a.spec.testDesigns, ∀ item ∈ td.items, item.QualityAssuranceOnly → item.Matches a) :
+    ∀ c ∈ a.spec.constraints, c.FulfilledIn a := by
+  intro c hc
+  have hm : TestDesign.Target.constraint c ∈ a.spec.targets := by simp [Artifact.Spec.targets, hc]
+  obtain ⟨td, htd, he⟩ := List.mem_map.mp (hcov.2.1.mem_iff.mpr hm)
+  have htdcov := hcov.2.2 td htd
+  cases td with
+  | mk target items omission descent unobservable =>
+    simp only at he
+    subst he
+    obtain ⟨item, hi, hix⟩ := htdcov.checked () (homit _ htd ())
+    cases item with
+    | check cases m j =>
+      exact hqa _ htd _ hi (by simp [TestDesign.Item.QualityAssuranceOnly]) () hix
+
+/-- 変更後の振る舞いが実現され、品質保証で実施する項目が満たされ、示さない要件がなければ、変更後の要件はどれも成り立つ。
+要件の論証は断面にある出どころの振る舞いと制約に拠るので、振る舞いは検証と品質保証から、制約は品質保証から得る。 -/
 theorem Verification.requirements_hold {d : Artifact.Diff} {automated : List Evidence}
     (v : Verification d automated) (hs : ∀ e ∈ automated, e.Observed) (hb : v.itemJustifications = [])
     (hq : Argued.justifications d.after.spec.requirements v.requirements = [])
@@ -500,10 +527,13 @@ theorem Verification.requirements_hold {d : Artifact.Diff} {automated : List Evi
     (hcov : d.after.spec.Covered)
     (homit : ∀ td ∈ d.after.spec.testDesigns, ∀ x, td.omission x = none)
     (hqa : ∀ td ∈ d.after.spec.testDesigns, ∀ item ∈ td.items, item.QualityAssuranceOnly → item.Matches d.after) :
-    ∀ r ∈ d.after.spec.requirements, r.Holds d.after :=
-  fun r hr => (v.requirements r hr).holds_of_justification_none
-    (Argued.justification_none_of_justifications_nil hq hr)
-    (v.behaviors_realized hs hb hbase hcov homit hqa)
+    ∀ r ∈ d.after.spec.requirements, r.Holds d.after := by
+  intro r hr
+  refine (v.requirements r hr).holds_of_justification_none
+    (Argued.justification_none_of_justifications_nil hq hr) fun β _ hw => ?_
+  cases β with
+  | behavior b => exact v.behaviors_realized hs hb hbase hcov homit hqa b hw
+  | constraint c => exact hcov.constraintsFulfilled homit hqa c hw
 
 /-- 変更前の振る舞いが実現され、検査設計の網羅・品質保証項目がそろい、自動で確かめられた証拠が観測され、
 PR の検証に確かめない部分がなければ、変更後の成果物は正しい。
@@ -526,7 +556,7 @@ theorem Verification.realizes_of_uncovered_nil {d : Artifact.Diff} {automated : 
 example (d : Artifact.Diff) (automated : List Evidence) (u : UseCase)
     (_hu : u ∈ d.after.spec.useCases) (_hfail : ¬u.Matches d.after)
     (htd : d.after.spec.testDesigns =
-      [TestDesign.mk (.useCase u) [.check [()] (.e2e .ci) "畳み込みの照合"] (fun _ => none) (fun _ => none)])
+      [TestDesign.mk (.useCase u) [.check [()] (.e2e .ci) "畳み込みの照合"] (fun _ => none) (fun _ => none) (fun _ => none)])
     (hreq : ∀ r ∈ d.after.spec.requirements, r.ArguedFrom d.after) :
     ∃ v : Verification d automated, v.uncovered = [] := by
   refine ⟨⟨fun r hr => ⟨none, .inl (hreq r hr)⟩, fun td htdm item hi hf => ?_⟩, ?_⟩
@@ -555,7 +585,7 @@ example (d : Artifact.Diff) (automated : List Evidence) (b : Behavior)
     (htd : d.after.spec.testDesigns =
       [TestDesign.mk (.behavior b)
         [.check xs (.e2e .ci) "CLI を起動して水準を網羅", .check ys (.e2e .human) "人が出力を受け取って仕様と照らす"]
-        (fun _ => none) (fun _ => none)])
+        (fun _ => none) (fun _ => none) (fun _ => none)])
     (hreq : ∀ r ∈ d.after.spec.requirements, r.ArguedFrom d.after) :
     ∃ v : Verification d automated, v.uncovered = [] := by
   refine ⟨⟨fun r hr => ⟨none, .inl (hreq r hr)⟩, fun td htdm item hi hf => ⟨none, .inl ?_⟩⟩, ?_⟩

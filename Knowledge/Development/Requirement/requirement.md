@@ -33,7 +33,7 @@ generated:
 
 - Issue の提案された要件は、[PR](../PullRequest/pull-request.md) によって、取り込まれた要件に変わる。一部は、PR が引き受けなかったり、承認されなかったりして、リジェクトされる。
 - [リポジトリ](../Repository/repository.md)は、承認された PR の履歴なので、取り込まれた要件の集積である。ただし、今の要件を知るのに履歴をさかのぼる必要はない。取り込まれた要件は、断面のドキュメントで読める（`Artifact.SpecInGenres`、[成果物](../Artifact/artifact.md)）。
-- どの葉も形式的に検証できる Issue が、詰め終わった Issue（`Issue.Refined`）である。成り立つことは観測できないので、[検証](../Verification/verification.md)で確かめた振る舞いから論証で導く（`Requirement.ArguedFrom`）。
+- どの葉も形式的に検証できる Issue が、詰め終わった Issue（`Issue.Refined`）である。成り立つことは観測できないので、出どころの振る舞いと制約から論証で導く（[検証](../Verification/verification.md)の `Requirement.ArguedFrom`）。
 - 要件は、[振る舞い](../Behavior/behavior.md)か[制約](../Constraint/constraint.md)から来て、その出どころを指す（`Artifact.Spec.Derived`）。
 - 振る舞いから来る要件は、その振る舞いの言葉で書く。
 
