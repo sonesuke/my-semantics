@@ -2,12 +2,17 @@
 type: concept
 title: 妥当性確認
 description: 同じ目的で実装を比べ、背景知識や利用回数で優劣が逆転する理由を追う。
-tags: [development, validation, cost]
+tags:
+  - development
+  - validation
+  - cost
 sources:
   - resource: ./Comparison.lean
   - resource: ./Cost.lean
   - resource: ../Persona/Use.lean
-generated: { by: "openai/gpt-6.3-astra", at: "2026-12-15T12:43:07Z" }
+generated:
+  by: openai/gpt-6.3-astra
+  at: "2026-12-15T12:43:07Z"
 ---
 
 # 妥当性確認

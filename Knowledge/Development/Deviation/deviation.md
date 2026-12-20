@@ -2,10 +2,15 @@
 type: concept
 title: 既定路線と逸脱
 description: 既定路線は、変更要件をそのまま当て、作業領域の中でソースを最小にしたもの。変更の理由は、そこからの差（逸脱）を正当化する。PR に限らない抽象の変更の上で定め、PR はそれを使う。
-tags: [development, deviation, cost]
+tags:
+  - development
+  - deviation
+  - cost
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-06T00:00:00Z"
 ---
 
 # 既定路線と逸脱

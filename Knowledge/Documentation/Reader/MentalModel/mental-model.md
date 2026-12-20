@@ -2,10 +2,15 @@
 type: concept
 title: 頭の中のモデル
 description: 読み手が節を読み取って、頭の中に作るモデル。語を知っているかと、事柄を持つかで捉える。
-tags: [documentation, mental-model, reader]
+tags:
+  - documentation
+  - mental-model
+  - reader
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-11-29T00:00:00Z"
 ---
 
 # 頭の中のモデル

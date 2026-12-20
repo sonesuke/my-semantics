@@ -16,7 +16,7 @@ jobs:
       - name: Get Nix version
         id: nix-version
         run: echo "version=$(nix --version | head -n 1 | sed 's/[^A-Za-z0-9.]\{1,\}/-/g')" >> "$GITHUB_OUTPUT"
-      # okq は nixpkgs にないので、キャッシュがないと毎回ソースからビルドされる（約3分）。
+      # 開発シェルの nixpkgs のツールと elan・okfq のビルド済みバイナリを、毎回取りに行かずに済むよう /nix をキャッシュする。
       # nix: true のときの DB のマージは、ValidPaths を 9 列の形で作るので、Determinate Nix の 10 列の DB で落ちる。
       # マージをやめ、/nix をそのまま戻す。鍵に版があるので、戻す /nix は同じ版のインストールの上に作られたもの。
       - uses: nix-community/cache-nix-action@v7
@@ -36,8 +36,9 @@ jobs:
           nix develop --command deadnix --fail flake.nix
       - name: Validate OKF bundle
         run: |
-          nix develop --command okq --bundle Knowledge validate --check
-          nix develop --command okq --bundle Knowledge deadlinks --check
+          nix develop --command okfq validate --strict --bundle Knowledge
+          nix develop --command okfq deadlinks --bundle Knowledge
+          nix develop --command okfq format --check --bundle Knowledge
       - name: Build Lean and check proofs
         run: nix develop --command lake build
       - name: Check Lean names written in docs

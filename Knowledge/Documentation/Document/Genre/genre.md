@@ -2,10 +2,14 @@
 type: concept
 title: 文書の種類
 description: PR の文書など。書き手と読者が共有する、文書の形の約束事。働き（どの問いにどう答えるか）の並びと、節をまたいだ文体の決まりを持つ。
-tags: [documentation, genre]
+tags:
+  - documentation
+  - genre
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-23T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-11-23T00:00:00Z"
 ---
 
 # 文書の種類

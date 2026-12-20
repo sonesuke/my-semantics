@@ -2,7 +2,9 @@
 type: concept
 title: 成果物
 description: 開発者が作り保守するもの。リポジトリの断面として扱い、仕様とファイルからなる。
-tags: [development, artifact]
+tags:
+  - development
+  - artifact
 sources:
   - resource: ./Model.lean
   - resource: ./Spec.lean
@@ -16,7 +18,9 @@ sources:
   - resource: ../Requirement/Model.lean
   - resource: ../Constraint/Model.lean
   - resource: ../Rule/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-13T00:00:00Z"
 ---
 
 # 成果物

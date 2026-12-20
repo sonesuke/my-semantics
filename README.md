@@ -4,19 +4,20 @@
 
 ## 構成
 
-- `Knowledge/` — 知識の正本。定義・設計の理由・定理を Lean 4 で記述する。各フォルダに、その概念の説明を [Open Knowledge Format (OKF) v0.2](https://github.com/open-knowledge-format/open-knowledge-format) で並べて置く。トピックの一覧は [`Knowledge/index.md`](Knowledge/index.md) にある
+- `Knowledge/` — 知識の正本。定義・設計の理由・定理を Lean 4 で記述する。各フォルダに、その概念の説明を [Open Knowledge Format (OKF) v0.3](https://github.com/open-knowledge-format/open-knowledge-format) で並べて置く。トピックの一覧は [`Knowledge/index.md`](Knowledge/index.md) にある
 - `lakefile.toml`・`lean-toolchain` — Lake のプロジェクト設定。`Knowledge/` の下のすべての `.lean` をビルドする
 - `Tools/` — 検査のツール。`CheckDocNames.lean` は、md に書いた Lean の名前が実在するかを確かめる
 
 ## 開発環境
 
-[Nix](https://nixos.org/) (flakes 有効) が必要。`okq` は nixpkgs に無いため、flake の中で crates.io からビルドしている (`packages.okq`)。
+[Nix](https://nixos.org/) (flakes 有効) が必要。OKF の検査器 [`okfq`](https://github.com/sonesuke/okfq) は nixpkgs に無いため、flake の入力 `github:sonesuke/okfq/nixpkgs` からビルド済みのバイナリを取っている。
 
 ```sh
-nix develop                                   # okq・elan (Lean 4) と Nix 用ツール (nixfmt・statix・deadnix) が入った開発シェルに入る
+nix develop                                   # okfq・elan (Lean 4) と Nix 用ツール (nixfmt・statix・deadnix) が入った開発シェルに入る
 lake build                                    # Lean のビルドと証明の検査 (CI と同じ)
-okq --bundle Knowledge validate --check       # OKF 適合性の検査 (CI と同じ)
-okq --bundle Knowledge deadlinks --check      # バンドル内のリンク切れの検査 (CI と同じ)
+okfq validate --strict --bundle Knowledge     # OKF 適合性の検査 (CI と同じ)
+okfq deadlinks --bundle Knowledge             # バンドル内のリンク切れの検査 (CI と同じ)
+okfq format --check --bundle Knowledge        # バンドルの整形の検査 (CI と同じ。整形は --check を外して走らせる)
 lake exe check-doc-names                      # md の「Lean で読むもの」の名前が実在するかの検査 (CI と同じ)
 nixfmt --check flake.nix                      # Nix ファイルの整形チェック (CI と同じ)
 statix check flake.nix && deadnix --fail flake.nix # Nix ファイルの lint (CI と同じ)

@@ -2,10 +2,14 @@
 type: concept
 title: ソース
 description: 人と機械の両方が読む、宣言のブロックの木。成果物の断面の地図の葉の一つで、宣言の形が中身を読ませるかを決める。ドキュメントでもソースでもないファイルは、それ以外のファイルとして並べる。
-tags: [development, source]
+tags:
+  - development
+  - source
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-13T00:00:00Z"
 ---
 
 # ソース
@@ -14,8 +18,8 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
 
 ## 読ませるかと要約の受け持ち
 
-| | 読ませるかを決めるもの | 要約を受け持つもの |
-| --- | --- | --- |
+|        | 読ませるかを決めるもの                                                                            | 要約を受け持つもの                   |
+| ------ | ------------------------------------------------------------------------------------------------- | ------------------------------------ |
 | ソース | 宣言の形（`Source.Form.intent`）。主張（`theorem`）は主張で、定義（`def`）は docstring で止まれる | 宣言の見出し（名前と型と docstring） |
 
 ドキュメント（md）の受け持ちは、[成果物](../Artifact/artifact.md)の `Artifact.DocumentsGuide` にある。

@@ -2,11 +2,15 @@
 type: concept
 title: 要件
 description: 成果物が満たすべき条件。下の要件に分けられ、分けた要件はすべてのかつ。Issue で提案され、PR で取り込まれると成果物の要件になり、一部はリジェクトされる。リポジトリは、取り込まれた要件の集積である。
-tags: [development, requirement]
+tags:
+  - development
+  - requirement
 sources:
   - resource: ./Model.lean
   - resource: ./Genre.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-11-29T00:00:00Z"
 ---
 
 # 要件
@@ -21,11 +25,11 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
 
 要件の形は、どの状態でも同じ。置き場所が状態によって変わる。
 
-| 状態 | 置き場所 | 意味 |
-| --- | --- | --- |
-| 提案された | [Issue](../Issue/issue.md) の中 | まだ求めている段階 |
-| 取り込まれた | [成果物](../Artifact/artifact.md)の中 | PR が承認されて、成果物の要件になった |
-| リジェクトされた | どこにも残らない | 提案されたが、取り込まれなかった |
+| 状態             | 置き場所                              | 意味                                  |
+| ---------------- | ------------------------------------- | ------------------------------------- |
+| 提案された       | [Issue](../Issue/issue.md) の中       | まだ求めている段階                    |
+| 取り込まれた     | [成果物](../Artifact/artifact.md)の中 | PR が承認されて、成果物の要件になった |
+| リジェクトされた | どこにも残らない                      | 提案されたが、取り込まれなかった      |
 
 - Issue の提案された要件は、[PR](../PullRequest/pull-request.md) によって、取り込まれた要件に変わる。一部は、PR が引き受けなかったり、承認されなかったりして、リジェクトされる。
 - [リポジトリ](../Repository/repository.md)は、承認された PR の履歴なので、取り込まれた要件の集積である。ただし、今の要件を知るのに履歴をさかのぼる必要はない。取り込まれた要件は、断面のドキュメントで読める（`Artifact.SpecInGenres`、[成果物](../Artifact/artifact.md)）。

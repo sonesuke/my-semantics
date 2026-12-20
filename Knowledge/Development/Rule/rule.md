@@ -2,11 +2,15 @@
 type: concept
 title: ルール
 description: ソースコードか運用オペレーションが守るべき決まり。設計ルールと運用ルールがある。
-tags: [development, rule]
+tags:
+  - development
+  - rule
 sources:
   - resource: ./Model.lean
   - resource: ./Genre.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-13T00:00:00Z"
 ---
 
 # ルール

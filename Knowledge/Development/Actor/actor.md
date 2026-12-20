@@ -2,14 +2,18 @@
 type: concept
 title: アクター
 description: 成果物を使う人や外部システムの目的と、シナリオに登場する個々のアクターの読み方。
-tags: [development, actor]
+tags:
+  - development
+  - actor
 sources:
   - resource: ./Model.lean
   - resource: ./Genre.lean
   - resource: ../Persona/Model.lean
   - resource: ../UseCase/Model.lean
   - resource: ../Artifact/Model.lean
-generated: { by: "openai/gpt-6.3-astra", at: "2026-12-15T12:42:34Z" }
+generated:
+  by: openai/gpt-6.3-astra
+  at: "2026-12-15T12:42:34Z"
 ---
 
 # アクター

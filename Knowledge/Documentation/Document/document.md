@@ -2,10 +2,15 @@
 type: concept
 title: 文書
 description: 書き手と読者の間にある、実際に書かれたもの。どの種類の文書かと、節（見出しと本文と下の節）の並びだけを持つ。どの働きの節か・どう書かれているか・何を述べているかは、節から読み取る。
-tags: [documentation, document, section]
+tags:
+  - documentation
+  - document
+  - section
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-06T00:00:00Z"
 ---
 
 # 文書

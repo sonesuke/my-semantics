@@ -34,10 +34,32 @@
         "type": "github"
       }
     },
+    "okfq": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797727920,
+        "narHash": "sha256-X1PFT48XY4oFPB+6qE1fPlDqYcvilccDiMGKTJGQXOI=",
+        "owner": "sonesuke",
+        "repo": "okfq",
+        "rev": "a7e02fb43861cca28a9a838be32616acb6682a14",
+        "type": "github"
+      },
+      "original": {
+        "owner": "sonesuke",
+        "ref": "nixpkgs",
+        "repo": "okfq",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "flake-utils": "flake-utils",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "okfq": "okfq"
       }
     },
     "systems": {

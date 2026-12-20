@@ -2,14 +2,19 @@
 type: concept
 title: 振る舞い
 description: 振る舞いは操作で、状態と引数をとり、操作のあとの状態を返す。照合・ユースケース・割り方への道を案内する。
-tags: [development, behavior, verification]
+tags:
+  - development
+  - behavior
+  - verification
 sources:
   - resource: ./Model.lean
   - resource: ./Genre.lean
   - resource: ./Enrich.lean
   - resource: ../UseCase/Model.lean
   - resource: ../Observation/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-13T00:00:00Z"
 ---
 
 # 振る舞い

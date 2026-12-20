@@ -2,13 +2,18 @@
 type: concept
 title: 制約
 description: 外から来る、システムに対する選べない条件。外の言葉で書かれ、そこから来る要件がこのリポジトリの言葉に落とし、ルール（設計ルールと運用ルール）はその要件から決まる。
-tags: [development, constraint, rule]
+tags:
+  - development
+  - constraint
+  - rule
 sources:
   - resource: ./Model.lean
   - resource: ./Genre.lean
   - resource: ../Requirement/Model.lean
   - resource: ../Artifact/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-13T00:00:00Z"
 ---
 
 # 制約

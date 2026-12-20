@@ -2,10 +2,14 @@
 type: concept
 title: 書き手
 description: 伝えたいことを、種類に従って、節の並びにする人。伝えたいことと従う種類は書き手の胸の内にあり、文書には節だけが現れる。
-tags: [documentation, writer]
+tags:
+  - documentation
+  - writer
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-11-29T00:00:00Z"
 ---
 
 # 書き手

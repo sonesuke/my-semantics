@@ -2,10 +2,15 @@
 type: concept
 title: 規則の強さ
 description: 規則を、型・条件・逸脱＋理由・程度のどの段で持つか。段の選び方と動かし方、段ごとの規則の持ち方（Typed・Accepts・Admits・NoWorse・NoWorseThan）、判定する者を定める。
-tags: [discipline, rule, strength]
+tags:
+  - discipline
+  - rule
+  - strength
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-06T00:00:00Z"
 ---
 
 # 規則の強さ
@@ -14,12 +19,12 @@ generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
 
 ## 段の比べ方
 
-| 段 | 破るとどうなるか |
-| --- | --- |
-| 型（`Typed`） | 起こらない |
-| 条件（`Accepts`） | 受け入れない。理由を書いても通らない |
+| 段                     | 破るとどうなるか                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| 型（`Typed`）          | 起こらない                                                                                      |
+| 条件（`Accepts`）      | 受け入れない。理由を書いても通らない                                                            |
 | 逸脱＋理由（`Admits`） | 理由が妥当か（`Justification.Sound`、[理由](./Justification/justification.md)）を、人が判定する |
-| 程度（`NoWorse`） | 費用が増える |
+| 程度（`NoWorse`）      | 費用が増える                                                                                    |
 
 ## 段を動かした例
 

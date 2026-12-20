@@ -2,10 +2,15 @@
 type: concept
 title: 内容
 description: 何を伝えるか。伝えたい事柄の並び。どう並べるか、どう書くかとは独立に決まる。
-tags: [documentation, content, topic]
+tags:
+  - documentation
+  - content
+  - topic
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-11-29T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-11-29T00:00:00Z"
 ---
 
 # 内容

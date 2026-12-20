@@ -2,12 +2,16 @@
 type: concept
 title: 観測
 description: 実装全体を動かして観測した結果と、仕様の期待値との照合。振る舞いとユースケースが実装で実現されているかを、成果物に頼らずに問う。
-tags: [development, observation]
+tags:
+  - development
+  - observation
 sources:
   - resource: ./Model.lean
   - resource: ../Behavior/Model.lean
   - resource: ../UseCase/Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-13T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-13T00:00:00Z"
 ---
 
 # 観測

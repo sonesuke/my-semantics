@@ -2,11 +2,17 @@
 type: concept
 title: デプロイの承認者
 description: 利用者に代わって戻せない外の巻き込みを判断し、前の断面の結果を使ってよいかも取り返しのつかなさで決める、デプロイの関門の役割。
-tags: [development, deploy, approver, role]
+tags:
+  - development
+  - deploy
+  - approver
+  - role
 sources:
   - resource: ./Model.lean
   - resource: ../Repository/Model.lean
-generated: { by: "google/gemini-4-neon", at: "2026-12-19T10:04:44Z" }
+generated:
+  by: google/gemini-4-neon
+  at: "2026-12-19T10:04:44Z"
 ---
 
 # デプロイの承認者

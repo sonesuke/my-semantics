@@ -2,10 +2,15 @@
 type: concept
 title: 適合の検査
 description: 変更後の設計ルールごとに、どのソースも適合することを確かめたか、確かめない理由を持つ。期待と観測の照合ではないので、検証とは別の検査にする。
-tags: [development, conformance, rule]
+tags:
+  - development
+  - conformance
+  - rule
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-08T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-08T00:00:00Z"
 ---
 
 # 適合の検査

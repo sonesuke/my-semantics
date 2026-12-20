@@ -2,14 +2,19 @@
 type: concept
 title: ユースケース
 description: 主体が目的を達成するための使い方を表す。振る舞いを名前で指して順に当て、終わりの状態に着く。振る舞いは、ユースケースから洗い出す。
-tags: [development, use-case, behavior]
+tags:
+  - development
+  - use-case
+  - behavior
 sources:
   - resource: ./Model.lean
   - resource: ./Genre.lean
   - resource: ../Persona/Model.lean
   - resource: ../Artifact/Model.lean
   - resource: ../Observation/Model.lean
-generated: { by: "openai/gpt-6.3-astra", at: "2026-12-15T12:42:34Z" }
+generated:
+  by: openai/gpt-6.3-astra
+  at: "2026-12-15T12:42:34Z"
 ---
 
 # ユースケース

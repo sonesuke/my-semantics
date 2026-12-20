@@ -2,11 +2,17 @@
 type: concept
 title: PR の承認者
 description: 開発者に代わって、逸脱の理由が妥当か、読む費用が不当に増えないか（中の巻き込み）を判断し、取り込みを事前に止める役割。
-tags: [development, pull-request, approver, role]
+tags:
+  - development
+  - pull-request
+  - approver
+  - role
 sources:
   - resource: ./Model.lean
   - resource: ../PullRequest/Model.lean
-generated: { by: "google/gemini-4-neon", at: "2026-12-19T10:04:44Z" }
+generated:
+  by: google/gemini-4-neon
+  at: "2026-12-19T10:04:44Z"
 ---
 
 # PR の承認者

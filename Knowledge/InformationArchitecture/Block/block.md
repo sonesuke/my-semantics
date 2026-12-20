@@ -2,10 +2,15 @@
 type: concept
 title: ブロックの木
 description: 人が読むもの（ドキュメントもソースも）の共通の形。ブロックは見出しと中身と下のブロックの並びを持ち、中身を読ませるかを、文章の形に表れた設計意図として持つ。
-tags: [information-architecture, block, structure]
+tags:
+  - information-architecture
+  - block
+  - structure
 sources:
   - resource: ./Model.lean
-generated: { by: "claude/claude-opus-5-5", at: "2026-12-06T00:00:00Z" }
+generated:
+  by: claude/claude-opus-5-5
+  at: "2026-12-06T00:00:00Z"
 ---
 
 # ブロックの木
