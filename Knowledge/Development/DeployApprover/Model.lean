@@ -1,5 +1,6 @@
 import Knowledge.Development.Repository.Deploy
 import Knowledge.Documentation.Model
+import Knowledge.Development.QualityAssurance.Requirement
 
 /-! # デプロイの承認者
 
@@ -15,7 +16,10 @@ import Knowledge.Documentation.Model
 品質保証については、実施した断面が出す断面と同じか、前の断面の結果を使った項目とその理由、
 そして前の断面の結果を使った項目が覆う振る舞いのうちそのデプロイで加わる・出なくなる外から見える振る舞いに入るものを読む。
 狭い範囲で出した結果の良し悪しと同じく、前の断面の結果を使ってよいかは、承認者が、出す範囲も含めて取り返しのつかなさで判断する。
-モデルは、前の断面の結果を使ってよいかの基準を持たない。 -/
+モデルは、前の断面の結果を使ってよいかの基準を持たない。
+
+観測できない要件とその理由も読む。観測できない要件は、品質保証で確かめられないまま理由を添えて残る（`Artifact.UnobservableJustified`）。
+本当に観測できないか、観測以外の根拠が十分かは、承認者が出す断面を判断するときに認める。モデルは、観測できるかの基準を持たない。 -/
 
 namespace Knowledge.Development
 
@@ -237,6 +241,37 @@ theorem Repository.Deployment.qaReusedExposed_record_same {s : Repository} {r : 
   simp only [Repository.Deployment.qaReusedExposed, Repository.Deployment.qaRun_record_same h hs]
   rfl
 
+/-! ## 観測できない要件の読み -/
+
+open Classical in
+/-- 出す断面の、観測できない理由を添えた要件とその理由。断面の要件ごとに、その出どころを対象にする断面の検査設計が添えた理由を並べる。
+理由の拾い方は `Artifact.UnobservableJustified` と同じで、出どころを対象にしない設計が添えた理由は並べない。
+観測できるかはモデルが決めないので、理由を添えた要件はどれも並べ、本当に観測できないかは承認者が判断する。 -/
+noncomputable def Repository.Deployment.unobservable (d : Repository.Deployment) :
+    List (Requirement × Knowledge.Discipline.Justification) :=
+  d.artifact.spec.requirements.flatMap fun r =>
+    d.artifact.spec.testDesigns.filterMap fun td =>
+      if ∃ β ∈ r.basis, td.target = β.target then (td.unobservable r).map (r, ·) else none
+
+/-- 観測できない理由を添えた要件の並びにあることは、出す断面の要件で、その出どころを対象にする断面のどれかの検査設計が
+その理由を添えたことである。 -/
+theorem Repository.Deployment.mem_unobservable_iff (d : Repository.Deployment) (r : Requirement)
+    (j : Knowledge.Discipline.Justification) :
+    (r, j) ∈ d.unobservable ↔
+      r ∈ d.artifact.spec.requirements ∧ ∃ td ∈ d.artifact.spec.testDesigns,
+        (∃ β ∈ r.basis, td.target = β.target) ∧ td.unobservable r = some j := by
+  simp only [Repository.Deployment.unobservable, List.mem_flatMap, List.mem_filterMap]
+  constructor
+  · rintro ⟨r', hr', td, htd, h⟩
+    split at h
+    · next hb =>
+      obtain ⟨j', hj', he⟩ := Option.map_eq_some_iff.mp h
+      cases he
+      exact ⟨hr', td, htd, hb, hj'⟩
+    · cases h
+  · rintro ⟨hr, td, htd, hb, hj⟩
+    exact ⟨r, hr, td, htd, by simp [hb, hj]⟩
+
 /-! ## 承認者の問い
 
 デプロイの承認者が答えを知りたい問い（話題）。 -/
@@ -266,6 +301,9 @@ def Repository.Deployment.Approver.Question.reused : Topic := ⟨"前の断面�
 def Repository.Deployment.Approver.Question.reusedExposed : Topic :=
   ⟨"前の断面の結果を使った項目が覆う振る舞いのうち、その範囲で加わる・出なくなる外から見える振る舞いは何か"⟩
 
+/-- 観測できない要件と、その理由は何か（`Repository.Deployment.unobservable`） -/
+def Repository.Deployment.Approver.Question.unobservable : Topic := ⟨"観測できない要件と、その理由は何か"⟩
+
 /-! ## デプロイの部分
 
 承認者が読まなければならない、デプロイの部分。 -/
@@ -280,6 +318,7 @@ inductive Repository.Deployment.Approver.Part where
   | qaSameSection (same : Bool)                -- 品質保証を実施した断面が出す断面と同じか
   | reused (items : List Repository.Run.Reused)  -- 前の断面の結果を使った項目とその理由
   | reusedExposed (bs : List Behavior)         -- 前の断面の結果を使った項目が覆う、その範囲で加わる・出なくなる外から見える振る舞い
+  | unobservable (rs : List (Requirement × Knowledge.Discipline.Justification))  -- 観測できない理由を添えた要件とその理由
 
 /-- 部分の話題。その部分を述べる事柄が答える、承認者の問い。 -/
 def Repository.Deployment.Approver.Part.topic : Repository.Deployment.Approver.Part → Topic
@@ -291,11 +330,13 @@ def Repository.Deployment.Approver.Part.topic : Repository.Deployment.Approver.P
   | .qaSameSection _ => Repository.Deployment.Approver.Question.qaSameSection
   | .reused _ => Repository.Deployment.Approver.Question.reused
   | .reusedExposed _ => Repository.Deployment.Approver.Question.reusedExposed
+  | .unobservable _ => Repository.Deployment.Approver.Question.unobservable
 
 /-- 承認者が読まなければならない部分。リポジトリ `s` に、デプロイ `d` を出すとき。加わる振る舞いも出なくなる振る舞いも、
 前の断面の結果を使った項目も、前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いも、なくても、ないことを伝える。
 振る舞いの有無は、`s` で外に出したデプロイの並びの、`d` の範囲に今出ているものと比べる。
-品質保証の実施は、出す断面と同じ断面の最新の記録から読み、前の断面の結果を使ってよいかは、承認者が出す範囲も含めて判断する。 -/
+品質保証の実施は、出す断面と同じ断面の最新の記録から読み、前の断面の結果を使ってよいかは、承認者が出す範囲も含めて判断する。
+観測できない要件とその理由は出す断面から読み、なくても、ないことを伝える。 -/
 noncomputable def Repository.Deployment.Approver.parts (s : Repository) (d : Repository.Deployment) :
     List Repository.Deployment.Approver.Part :=
   [.point, .scope, .approval,
@@ -303,7 +344,8 @@ noncomputable def Repository.Deployment.Approver.parts (s : Repository) (d : Rep
     .removed (Repository.Deployment.removed s.deployed d),
     .qaSameSection (Repository.Deployment.qaSameSection s d),
     .reused (Repository.Deployment.qaReused s d),
-    .reusedExposed (Repository.Deployment.qaReusedExposed s d)]
+    .reusedExposed (Repository.Deployment.qaReusedExposed s d),
+    .unobservable d.unobservable]
 
 /-! ## 承認者 -/
 
@@ -447,6 +489,25 @@ theorem Repository.Deployment.Approver.purpose_needs_qa (s : Repository) (d : Re
     ⟨.qaSameSection (Repository.Deployment.qaSameSection s d), by simp [Repository.Deployment.Approver.parts], rfl⟩,
     ⟨.reused (Repository.Deployment.qaReused s d), by simp [Repository.Deployment.Approver.parts], rfl⟩,
     ⟨.reusedExposed (Repository.Deployment.qaReusedExposed s d), by simp [Repository.Deployment.Approver.parts], rfl⟩⟩
+
+/-- 出す断面の、要件の出どころを対象にする検査設計が、その要件に観測できない理由を添えていれば、その要件と理由は、承認者が読む部分に入る。
+品質保証で確かめられないまま残る要件は、どれも出る前に承認者が読み、理由を認めるかを判断する。 -/
+theorem Repository.Deployment.Approver.reads_unobservable (s : Repository) (d : Repository.Deployment)
+    {r : Requirement} (hr : r ∈ d.artifact.spec.requirements) {td : TestDesign} (htd : td ∈ d.artifact.spec.testDesigns)
+    (hb : ∃ β ∈ r.basis, td.target = β.target)
+    {j : Knowledge.Discipline.Justification} (hj : td.unobservable r = some j) :
+    ∃ rs, .unobservable rs ∈ Repository.Deployment.Approver.parts s d ∧ (r, j) ∈ rs :=
+  ⟨d.unobservable, by simp [Repository.Deployment.Approver.parts],
+    (d.mem_unobservable_iff r j).mpr ⟨hr, td, htd, hb, hj⟩⟩
+
+/-- 出す断面で品質保証が確かめられないまま残る要件は、観測できないとして理由を添えたもので、承認者が読む部分に入る。 -/
+theorem Repository.Deployment.Approver.reads_unassured (s : Repository) (d : Repository.Deployment)
+    (ho : d.artifact.ObservableAssured) (hu : d.artifact.UnobservableJustified)
+    {r : Requirement} (hr : r ∈ d.artifact.spec.requirements) (hn : ¬r.Assured d.artifact) :
+    ∃ rs, .unobservable rs ∈ Repository.Deployment.Approver.parts s d ∧ ∃ j, (r, j) ∈ rs := by
+  obtain ⟨_, td, htd, hb, j, hj⟩ := Artifact.unassured_unobservable ho hu hr hn
+  obtain ⟨rs, hp, hm⟩ := Repository.Deployment.Approver.reads_unobservable s d hr htd hb hj
+  exact ⟨rs, hp, j, hm⟩
 
 /-- 検算。品質保証の実施が一度もなければ、実施した断面が出す断面と同じかは偽で、前の断面の結果を使った項目も、前の断面の結果を使った項目が覆う加わる・出なくなる外から見える振る舞いも空になる。 -/
 example {s : Repository} (h : s.runs = []) (d : Repository.Deployment) :

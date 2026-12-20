@@ -1,7 +1,7 @@
 ---
 type: concept
 title: 検証
-description: PR の検証は、変えた振る舞いに対応する検査設計の項目のうち従来の自動と AI の実動作を確かめたか、確かめない理由を持つ。ユースケースの畳み込みの照合と人による確かめは品質保証へ移し、人は意図と照らす役割を持つ。AI の実動作は従来の自動の証拠とは別に定め、記録が残ることと実装した者からの独立を条件とする。
+description: 検査の手段は、範囲（e2e・unit）と実行者（CI・AI・人）の組で、どれも実装を動かして仕様と照らす。PR の検証は、変えた振る舞いの項目のうち CI と AI が実行するものを確かめたか、確かめない理由を持つ。人が実行する項目、ユースケースの畳み込みの照合、ペルソナの試行、制約の項目は品質保証で実施する。意図や目的と照らすのは妥当性確認の側で、品質保証ではペルソナの試行として実施する。AI の実動作は CI の自動テストの結果とは別に定め、記録が残ることと実装した者からの独立を条件とする。
 tags:
   - development
   - verification
@@ -11,39 +11,45 @@ sources:
   - resource: ../UseCase/Model.lean
   - resource: ../QualityAssurance/Model.lean
 generated:
-  by: google/gemini-4-neon
-  at: "2026-12-19T14:50:00Z"
+  by: anthropic/claude-opus-5-5
+  at: "2026-12-20T08:37:53Z"
 ---
 
 # 検証
 
-PR ごとの確かめは、その PR が変えた振る舞い（`Artifact.Diff.ChangedBehavior`）に対応する[検査設計](../QualityAssurance/quality-assurance.md)の項目に絞る。操作を試した結果を期待値と照らすときは `Behavior.Matches`、その結果から[要件](../Requirement/requirement.md)が成り立つと言えるかを調べるときは `Requirement.ArguedFrom` を読む。変更したソースが設計ルールを守るかは[適合の検査](../Conformance/conformance.md)に進む。
+PR ごとの確かめは、その PR が変えた振る舞い（`Artifact.Diff.ChangedBehavior`）に対応する[検査設計](../QualityAssurance/quality-assurance.md)の項目に絞る。操作を試した結果を期待値と照らすときは `Behavior.Matches`、その結果から[要件](../Requirement/requirement.md)が成り立つと言えるかを調べるときは `Requirement.ArguedFrom` を読む。要件の論証は、要件の出どころの振る舞いと制約に拠る。制約の項目は品質保証で実施するので、制約から来る要件の論証は品質保証の結果を待つ。品質保証で要件が確かめられるかは、[検査設計](../QualityAssurance/quality-assurance.md)の「要件ごとの表を持たない」に進む。変更したソースが設計ルールを守るかは[適合の検査](../Conformance/conformance.md)に進む。
 
 ## PR の検証と品質保証の分担
 
-PR が扱うのは振る舞い一つか二つであり、プロダクト全体の確かめはリリースの前に[品質保証](../QualityAssurance/quality-assurance.md)でスイート全体を実施する。
+PR が扱うのは振る舞い一つか二つであり、プロダクト全体の確かめはリリースの前に[品質保証](../QualityAssurance/quality-assurance.md)でスイート全体を実施する。どちらで確かめるかは、対象の種類と、手段の実行者で分かれる。
 
-| 対象                                                              | 確かめる場                                         | 役割・扱い                                                             |
-| ----------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------- |
-| 変えた振る舞いの自動・AI 項目（`TestDesign.Item.ForPullRequest`） | PR の検証                                          | 確かめたか、確かめない理由を持つ（逸脱＋理由の段）。理由は承認者が読む |
-| ユースケースの畳み込みの照合（`UseCase.Matches`）                 | 品質保証（`TestDesign.Item.QualityAssuranceOnly`） | PR の検証の条件から外し、対の検査設計の項目として実施する              |
-| 人による確かめ（加えた外から見える振る舞いを含む）                | 品質保証（`TestDesign.Item.QualityAssuranceOnly`） | 人は意図と照らす役割を持ち、PR ごとの強制から品質保証へ移す            |
-| 制約の項目・変えていない振る舞いの項目                            | 品質保証                                           | リリース前のスイート全体の実施で覆う                                   |
+| 項目                                                             | PR の検証                                                                                                      | 品質保証のスイート全体                                         |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 振る舞いの、CI と AI が実行する項目                              | 変えた振る舞いの項目（`TestDesign.Item.ForPullRequest`）を確かめたか、確かめない理由を持つ。理由は承認者が読む | 変えていない振る舞いの項目を含め、すべて実施する               |
+| 振る舞いの、人が実行する項目（加えた外から見える振る舞いを含む） | 扱わない。実行者の繰り返しの費用（`TestDesign.Runner.cost`）で外す                                             | 実施する（`TestDesign.Item.QualityAssuranceOnly`）             |
+| ユースケースの畳み込みの照合（`UseCase.Matches`）                | 扱わない                                                                                                       | 対の検査設計の項目として実施する                               |
+| ペルソナの試行（`TestDesign.Item.trial`）                        | 扱わない                                                                                                       | 仕様ではなく目的と照らす、妥当性確認の側の確かめとして実施する |
+| 制約の項目                                                       | 扱わない                                                                                                       | 実施する                                                       |
 
-- PR の検証だけでは、変えていない振る舞いと品質保証へ移した項目までは保証しない。変更前の振る舞いの実現、検査設計による仕様の網羅、品質保証項目の成立と合わせて、変更後の成果物が正しいと言える。
+- PR の検証だけでは、変えていない振る舞いと品質保証だけで実施する項目までは保証しない。変更前の振る舞いの実現、検査設計による仕様の網羅、品質保証の項目の成立と合わせて、変更後の成果物が正しいと言える。
 - 想定した操作列の実現は `UseCase.Matches` から[観測](../Observation/observation.md)の `UseCase.RealizedBy` へ進み、どちらの実装も仕様を満たすときの選び分けは[妥当性確認](../Validation/validation.md)の `Validation.Outcome.Better` から読める。
 
-## 三つの証拠と AI の実動作の条件
+## 手段は範囲と実行者の組で、どれも仕様と照らす
 
-マージ前の確かめでは、テストコードに期待値を書き写して照らす従来の自動テスト（`AutomatedEvidence`）だけでなく、AI が実装を動かして仕様と照らす実動作（`AIEvidence`）も使う。二つは性質が違うため別の証拠として定め、人による確かめ（`HumanEvidence`）とも役割を分ける（`Verification.Role`）。
+手段（`TestDesign.Method`）は、何を相手にするか（範囲）と誰が実行するか（実行者）の組である。範囲で証拠の強さが、実行者で繰り返しの費用が決まり、手段の順位は強さを先に、費用を後に比べる（[検査設計](../QualityAssurance/quality-assurance.md)の `TestDesign.Method.NoLower`）。どの手段も照らす相手は同じ仕様で、組み合わせを指定した項目が満たされるかは手段によらない（`TestDesign.Item.check_matches_iff_method`）。
 
-| 証拠                               | 照らす先（`TestDesign.Method.role`） | 証拠として使う条件                                                                                                                          |
-| ---------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| 従来の自動（`Evidence.automated`） | テストコードに書き写した期待値       | CI のように自動で観測された証拠は書き写さずに使える                                                                                         |
-| AI の実動作（`Evidence.ai`）       | 仕様                                 | 四つの記録（何を動かし、何を観測し、仕様のどこと照らしてどう判定したか）が残り、実装した者から独立している（`AIEvidence.Usable`、条件の段） |
-| 人の実動作（`Evidence.human`）     | 意図                                 | 品質保証の項目として実施する                                                                                                                |
+| 実行者 | e2e の証拠                                    | unit の証拠                       | 証拠として使う条件                                                                                                                          |
+| ------ | --------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| CI     | 実装の全体を動かす自動テスト（`Evidence.ci`） | 部品の自動テスト（`Evidence.ci`） | 自動で観測された証拠は書き写さずに使える                                                                                                    |
+| AI     | AI の実動作（`Evidence.ai`）                  | なし（unit の実行者は CI に限る） | 四つの記録（何を動かし、何を観測し、仕様のどこと照らしてどう判定したか）が残り、実装した者から独立している（`AIEvidence.Usable`、条件の段） |
+| 人     | 人の実動作（`Evidence.human`）                | なし（unit の実行者は CI に限る） | 条件はない。人が払う費用の量は[開発者](../Developer/developer.md)の `Developer.check` で測る                                                |
 
-- AI の実動作の項目は、従来の自動の証拠に頼らず、条件を満たした AI の実動作の証拠だけで確かめる（`Coverage.CheckedFor`）。記録が一つでも欠けたり、実装した者と同じ主体が確かめたりした結果は、理由を書いても証拠として使えない。
+- AI の実動作の項目は、CI の証拠に頼らず、条件を満たした AI の実動作の証拠だけで確かめる（`Coverage.CheckedFor`）。記録が一つでも欠けたり、実装した者と同じ主体が確かめたりした結果は、理由を書いても証拠として使えない。
+- unit の証拠から振る舞いまでのつなぎは、[検査設計](../QualityAssurance/quality-assurance.md)の `TestDesign.Ranked` を読む。
+
+## 意図や目的と照らすのは妥当性確認
+
+作ったものが意図や目的に合うかは、仕様と照らす検証では問わない。その問いは[妥当性確認](../Validation/validation.md)の側にあり、[品質保証](../QualityAssurance/quality-assurance.md)では、ペルソナに目的だけを伝えて試させる項目（`TestDesign.Item.trial`）として実施する。人が実行する項目でも、組み合わせを指定していれば仕様と照らす検証の手段であり、試行とは別である。試行も、ペルソナ（人）が実装の全体を使うので、範囲と実行者は人の e2e に数える（`TestDesign.Item.method`）。
 
 ## 確かめた項目から要件と PR をたどる
 
@@ -57,5 +63,5 @@ PR が扱うのは振る舞い一つか二つであり、プロダクト全体�
 
 ## Lean で読むもの
 
-- `Model.lean`：`Agent`・`AutomatedEvidence`・`AIEvidence.Record`・`AIEvidence.Record.Complete`・`AIEvidence`・`AIEvidence.Usable`・`HumanEvidence`・`Evidence`・`Verification.Role`・`TestDesign.Method.role`・`Evidence.method`・`Evidence.role`・`Evidence.Usable`・`Evidence.Observed`・`Evidence.Exercises`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`・`Coverage.CheckedFor`・`CoverageFor`・`Factor.cases`・`Behavior.cases`・`Requirement.ArguedFrom`・`Argued`・`Argued.justifications`・`Behavior.Matches`・`UseCase.Matches`・`Artifact.Diff.ChangedBehavior`・`TestDesign.Item.method`・`TestDesign.Item.Matches`・`TestDesign.Item.ForPullRequest`・`TestDesign.Item.QualityAssuranceOnly`・`Verification`・`Verification.itemJustifications`・`Verification.uncovered`
-- [検査設計](../QualityAssurance/quality-assurance.md)の `Model.lean`：`TestDesign.Method`・`TestDesign.Item`・`TestDesign`
+- `Model.lean`：`Agent`・`AutomatedEvidence`・`AIEvidence.Record`・`AIEvidence.Record.Complete`・`AIEvidence`・`AIEvidence.Usable`・`HumanEvidence`・`Evidence`・`Evidence.method`・`Evidence.Usable`・`Evidence.Observed`・`Evidence.Exercises`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`・`Coverage.CheckedFor`・`CoverageFor`・`Factor.cases`・`Behavior.cases`・`Requirement.Basis.HoldsIn`・`Requirement.ArguedFrom`・`Argued`・`Argued.justifications`・`Behavior.Matches`・`UseCase.Matches`・`Artifact.Diff.ChangedBehavior`・`TestDesign.Item.method`・`TestDesign.Item.Matches`・`TestDesign.Item.ForPullRequest`・`TestDesign.Item.QualityAssuranceOnly`・`Verification`・`Verification.itemJustifications`・`Verification.uncovered`
+- [検査設計](../QualityAssurance/quality-assurance.md)の `Model.lean`：`TestDesign.Scope`・`TestDesign.Runner`・`TestDesign.Runner.cost`・`TestDesign.Method`・`TestDesign.Method.NoLower`・`TestDesign.Item`・`TestDesign`
