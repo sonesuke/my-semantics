@@ -1,7 +1,7 @@
 ---
 type: concept
 title: 検査設計
-description: 仕様を変えたときに、どの検査を見直せばよいかを対の文書からたどる。
+description: 仕様を変えたときに、どの検査を見直せばよいかを対の文書からたどる。組み合わせごとに、範囲と実行者の順位で一番上の手段を選び、一度だけ確かめる。
 tags:
   - development
   - quality-assurance
@@ -13,24 +13,28 @@ sources:
   - resource: ../Issue/Genre.lean
 generated:
   by: anthropic/claude-opus-5-5
-  at: "2026-12-20T08:01:55Z"
+  at: "2026-12-20T08:26:03Z"
 ---
 
 # 検査設計
 
 ## validate に出力形式を足すとき
 
-[振る舞い](../Behavior/behavior.md)の期待値の表に、出力形式の水準として `json` を足したとする。対の検査設計で「機械向け」と言い直すと、どの行を受け持つかを読むたびに対応を推測することになる。`json` のまま、次のように分担する。
+[振る舞い](../Behavior/behavior.md)の期待値の表に、出力形式の水準として `json` を足したとする。対の検査設計で「機械向け」と言い直すと、どの行を受け持つかを読むたびに対応を推測することになる。`json` のまま、組み合わせごとに手段を選ぶ。
 
-- 文書の中身だけで決まる診断は、core の自動テストで確かめる。
-- `--format json` を渡したときの終了コードは、CLI を起動する自動テストで確かめる。
-- パイプの先から JSON がどう見えるかは、人が実際に出力を受け取って確かめる。
+手段は範囲（e2e・unit）と実行者（CI・AI・人）の組で、その並びは `TestDesign.Method.ranking` にある。
 
-一つの行を複数の項目から読めることもある。逆に、どの項目にも現れない行があれば「覆わない部分」で理由を探す。分担に漏れがなくても、core のテストだけで終了コードまで確かめられるかは「判断」を読んで人が決める。
+- 文書の中身で決まる診断も、`--format json` を渡したときの終了コードも、CLI を起動して出力を照らす CI の e2e が届くので、それで確かめる。一番上の手段なので、下りた理由はいらない。
+- 同じ診断を core の単体テストでも確かめると、同じ組み合わせを下の手段で重ねることになり、重複になる（`TestDesign.NoDuplicate`）。core の単体テストは開発者の道具として残してよいが、検査設計には数えない。
+- 端末に出したときの色や折り返しのように CI で観測を再現できない組み合わせは、AI の e2e に下りて、下りた理由を残す（`TestDesign.Ranked`）。AI にも動かせない操作だけを人の e2e で確かめる。
+- 読み込みの途中で文書が消えたときのように外から届かない組み合わせだけを、CI の unit で確かめる。そのときは、部品の結果からなぜ振る舞いが成り立つと言えるかの論証を理由に持つ。
+- 読み込みの途中で失敗したときに、文書の中の秘密の値を診断にそのまま書き出す組み合わせのように取り返しのつかないものは、外から届かなくても unit に下ろさない（`TestDesign.IrreversibleAtE2e`）。e2e で確かめられなければ、「覆わない部分」に理由を書く。
 
-## 人が確かめる項目は何と照らすか
+どの項目にも現れない行があれば、「覆わない部分」で理由を探す。CI の e2e より下の手段で確かめている行があれば、下りた理由が十分かを「判断」で読んで人が決める。
 
-上の例でパイプの先の見え方を人が確かめるのも、core や CLI の自動テストと同じく、振る舞いの期待値と照らしている。手段が人でも照らす相手は仕様のままで、人の項目を [PR の検証](../Verification/verification.md)から外してリリース前に実施するのは、PR ごとに繰り返すと人の費用がかさむからである。
+## 人が実行する項目は何と照らすか
+
+上の例で人が確かめる項目も、CI や AI の e2e と同じく、振る舞いの期待値と照らしている。手段が人でも照らす相手は仕様のままで、人の項目が [PR の検証](../Verification/verification.md)から外れるのは、照らす相手ではなく実行者の違いによる。
 
 意図や目的に合うかは、仕様と照らす項目では確かめない。それは[妥当性確認](../Validation/validation.md)の側の問いで、品質保証では次のペルソナの試行の項目として実施する。
 
@@ -44,9 +48,13 @@ generated:
 
 別の版で同じ項目を読み直すときは、[リポジトリ](../Repository/repository.md)の記録から、前の結果を使った理由と元の合否をたどる。理由が十分かは、出す版を判断するときの問いになる。
 
+## まだ決めていないこと
+
+- 取り返しのつかない組み合わせを、独立した手段で重ねて確かめてよいか（範囲の外）。重ねないとするか、独立の根拠（見落としの原因が共通でないこと）を置き直すかは決めていない。今のモデルでは、重ねれば重複として退ける。
+
 ## Lean で読むもの
 
-- `Model.lean`：`TestDesign.Target`・`TestDesign.Target.Case`・`TestDesign.Method`・`TestDesign.Item`・`TestDesign.Item.Covers`・`TestDesign`・`TestDesign.Covers`
+- `Model.lean`：`TestDesign.Target`・`TestDesign.Target.Case`・`TestDesign.Scope`・`TestDesign.Scope.gap`・`TestDesign.Runner`・`TestDesign.Runner.cost`・`TestDesign.Method`・`TestDesign.Method.scope`・`TestDesign.Method.runner`・`TestDesign.Method.e2e`・`TestDesign.Method.unit`・`TestDesign.Method.NoLower`・`TestDesign.Item`・`TestDesign.Item.Covers`・`TestDesign.Item.Checks`・`TestDesign`・`TestDesign.Covers`・`TestDesign.Target.Reaches`・`TestDesign.Target.PartsArgument`・`TestDesign.Target.Irreversible`・`TestDesign.Target.Highest`・`TestDesign.Ranked`・`TestDesign.Item.Overlaps`・`TestDesign.NoDuplicate`・`TestDesign.IrreversibleAtE2e`
 - `Genre.lean`：`TestDesign.Move.target`・`TestDesign.Move.items`・`TestDesign.Move.omissions`・`TestDesign.Move.judgment`・`TestDesign.genre`・`TestDesign.Target.item`・`TestDesign.RefersTo`・`TestDesign.StatedIn`・`Artifact.DesignPair`・`TestDesign.Subject`・`Artifact.DesignsPaired`
 - [成果物](../Artifact/artifact.md)の `Spec.lean`：`Artifact.Spec.targets`・`Artifact.Spec.Covered`
 - [リポジトリ](../Repository/repository.md)の `Model.lean`：`Repository.Run`・`Repository.Recorded`・`Repository.Defect`
