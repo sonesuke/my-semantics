@@ -60,12 +60,16 @@ theorem Requirement.Assured.holds {r : Requirement} {a : Artifact} (h : r.Assure
 def Artifact.ObservableAssured : Artifact → Prop :=
   Accepts fun a => ∀ r ∈ a.spec.requirements, r.Observable → r.Assured a
 
-/-- 観測できない要件は、品質保証で確かめられるか、観測できない理由を持つ（逸脱＋理由の段）。理由は、出どころを対象にする検査設計に添える。
+/-- 検査設計が断面にある出どころを対象にする。理由を認めるときと、承認者に示すときに同じ出どころを拾う。 -/
+def TestDesign.TargetsBasis (d : TestDesign) (r : Requirement) (s : Artifact.Spec) : Prop :=
+  ∃ β ∈ r.basis, β.Within s.behaviors s.constraints ∧ d.target = β.target
+
+/-- 観測できない要件は、品質保証で確かめられるか、観測できない理由を持つ（逸脱＋理由の段）。理由は、断面にある出どころを対象にする検査設計に添える。
 有限の観測では確かめきれないので、理由には観測以外の根拠を書く。理由が妥当かは、デプロイの承認者が出す断面を判断するときに認める。 -/
 def Artifact.UnobservableJustified (a : Artifact) : Prop :=
   ∀ r ∈ a.spec.requirements, ¬r.Observable →
     Admits (r.Assured a) fun j =>
-      ∃ d ∈ a.spec.testDesigns, (∃ β ∈ r.basis, d.target = β.target) ∧ d.unobservable r = some j
+      ∃ d ∈ a.spec.testDesigns, d.TargetsBasis r a.spec ∧ d.unobservable r = some j
 
 /-- 観測できる要件の、断面にある出どころの組は、検査設計で省けない。省略の理由（`TestDesign.omission`）があっても、どれかの検査項目が覆う。 -/
 theorem Artifact.ObservableAssured.grounds_covered {a : Artifact} (h : a.ObservableAssured)
@@ -74,10 +78,10 @@ theorem Artifact.ObservableAssured.grounds_covered {a : Artifact} (h : a.Observa
     ∃ d ∈ a.spec.testDesigns, d.target = β.target ∧ ∀ x, ∃ i ∈ d.items, i.Covers x :=
   (h r hr ho).2 β hβ hw
 
-/-- 品質保証で確かめられないまま残る要件は、観測できず、出どころを対象にする検査設計に理由を添えた要件だけである。 -/
+/-- 品質保証で確かめられないまま残る要件は、観測できず、断面にある出どころを対象にする検査設計に理由を添えた要件だけである。 -/
 theorem Artifact.unassured_unobservable {a : Artifact} (ho : a.ObservableAssured) (hu : a.UnobservableJustified)
     {r : Requirement} (hr : r ∈ a.spec.requirements) (hn : ¬r.Assured a) :
-    ¬r.Observable ∧ ∃ d ∈ a.spec.testDesigns, (∃ β ∈ r.basis, d.target = β.target) ∧ ∃ j, d.unobservable r = some j := by
+    ¬r.Observable ∧ ∃ d ∈ a.spec.testDesigns, d.TargetsBasis r a.spec ∧ ∃ j, d.unobservable r = some j := by
   have hno : ¬r.Observable := fun hob => hn (ho r hr hob)
   rcases hu r hr hno with ha | ⟨j, d, hd, hb, hj⟩
   · exact absurd ha hn
@@ -111,15 +115,26 @@ example (a : Artifact) (r : Requirement) (b : Behavior) (x : b.guard.Case) (j j'
   obtain ⟨_, hi, _⟩ := hc x
   exact List.not_mem_nil hi
 
-/-- 検算。観測できない要件は、出どころの振る舞いの検査設計に観測できない理由を添えれば、覆う項目がなくても通る。 -/
+/-- 検算。観測できない要件は、断面にある出どころの振る舞いの検査設計に観測できない理由を添えれば、覆う項目がなくても通る。 -/
 example (a : Artifact) (r : Requirement) (b : Behavior) (j j' : Justification)
-    (hreq : a.spec.requirements = [r]) (hbasis : r.basis = [.behavior b])
+    (hreq : a.spec.requirements = [r]) (hbasis : r.basis = [.behavior b]) (hb : b ∈ a.spec.behaviors)
     (htd : a.spec.testDesigns = [TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => none) (fun _ => some j')]) :
     a.UnobservableJustified := by
   intro r' hr' _
   rw [hreq, List.mem_singleton] at hr'
   subst hr'
   exact .inr ⟨j', TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => none) (fun _ => some j'),
-    by simp [htd], ⟨.behavior b, by simp [hbasis], rfl⟩, rfl⟩
+    by simp [htd], ⟨.behavior b, by simp [hbasis], hb, rfl⟩, rfl⟩
+
+/-- 検算。観測できず確かめられない要件で、出どころの振る舞いが断面から消えたら、その設計に理由が残っていても通らない。 -/
+example (a : Artifact) (r : Requirement) (b : Behavior) (hr : r ∈ a.spec.requirements)
+    (ho : ¬r.Observable) (hn : ¬r.Assured a) (hbasis : r.basis = [.behavior b]) (hb : b ∉ a.spec.behaviors) :
+    ¬a.UnobservableJustified := by
+  intro h
+  rcases h r hr ho with ha | ⟨_, _, _, ⟨β, hβ, hw, _⟩, _⟩
+  · exact hn ha
+  · rw [hbasis, List.mem_singleton] at hβ
+    subst β
+    exact hb hw
 
 end Knowledge.Development

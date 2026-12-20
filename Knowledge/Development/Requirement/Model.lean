@@ -49,8 +49,23 @@ def Requirement.Basis.Within (bs : List Behavior) (cs : List Constraint) : Requi
   | .behavior b => b ∈ bs
   | .constraint c => c ∈ cs
 
-/-- 要件の出どころがある。出どころのどれかが、振る舞いの並び `bs` か制約の並び `cs` にある。 -/
+/-- 要件には出どころがあり、そのすべてが断面にある。一部が消えたとき、残りだけからの論証で済ませない。 -/
 def Requirement.Grounded (r : Requirement) (bs : List Behavior) (cs : List Constraint) : Prop :=
-  ∃ b ∈ r.basis, b.Within bs cs
+  r.basis ≠ [] ∧ ∀ b ∈ r.basis, b.Within bs cs
+
+/-- 検算。出どころの振る舞いと制約が両方あれば根を持つ。 -/
+example (p : Requirement.Body) (b : Behavior) (c : Constraint) :
+    (Requirement.mk p [.behavior b, .constraint c]).Grounded [b] [c] := by
+  simp [Requirement.Grounded, Requirement.Basis.Within]
+
+/-- 検算。振る舞いが残っていても、もう一つの出どころの制約が消えた要件は根を持たない。 -/
+example (p : Requirement.Body) (b : Behavior) (c : Constraint) :
+    ¬(Requirement.mk p [.behavior b, .constraint c]).Grounded [b] [] :=
+  fun h => List.not_mem_nil (h.2 (.constraint c) (by simp))
+
+/-- 検算。出どころをすべて消しても根を持たない。 -/
+example (p : Requirement.Body) (bs : List Behavior) (cs : List Constraint) :
+    ¬(Requirement.mk p []).Grounded bs cs :=
+  fun h => h.1 rfl
 
 end Knowledge.Development

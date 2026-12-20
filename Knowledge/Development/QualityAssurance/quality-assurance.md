@@ -68,7 +68,7 @@ generated:
 
 - `Model.lean`：`Requirement.Observable`・`TestDesign.Target`・`TestDesign.Target.Case`・`TestDesign.Scope`・`TestDesign.Scope.gap`・`TestDesign.Runner`・`TestDesign.Runner.cost`・`TestDesign.Method`・`TestDesign.Method.scope`・`TestDesign.Method.runner`・`TestDesign.Method.e2e`・`TestDesign.Method.unit`・`TestDesign.Method.NoLower`・`TestDesign.Item`・`TestDesign.Item.Covers`・`TestDesign.Item.Checks`・`TestDesign`・`TestDesign.Covers`・`TestDesign.Target.Reaches`・`TestDesign.Target.PartsArgument`・`TestDesign.Target.Irreversible`・`TestDesign.Target.IrreversibleArgument`・`TestDesign.Target.Highest`・`TestDesign.Ranked`・`TestDesign.Item.Overlaps`・`TestDesign.CheckedOnce`・`TestDesign.IrreversibleAtE2e`
 - `Genre.lean`：`TestDesign.Move.target`・`TestDesign.Move.items`・`TestDesign.Move.omissions`・`TestDesign.Move.judgment`・`TestDesign.genre`・`TestDesign.Target.item`・`TestDesign.RefersTo`・`TestDesign.StatedIn`・`TestDesign.Mentions`・`Artifact.DesignPair`・`TestDesign.Subject`・`Artifact.DesignsPaired`
-- `Requirement.lean`：`Requirement.Basis.target`・`Requirement.GroundsCovered`・`Requirement.Assured`・`Artifact.ObservableAssured`・`Artifact.UnobservableJustified`
+- `Requirement.lean`：`Requirement.Basis.target`・`Requirement.GroundsCovered`・`Requirement.Assured`・`Artifact.ObservableAssured`・`TestDesign.TargetsBasis`・`Artifact.UnobservableJustified`
 - [検証](../Verification/verification.md)の `Model.lean`：`Requirement.Basis.HoldsIn`・`Requirement.ArguedFrom`
 - [成果物](../Artifact/artifact.md)の `Spec.lean`：`Artifact.Spec.targets`・`Artifact.Spec.Covered`
 - [リポジトリ](../Repository/repository.md)の `Model.lean`：`Repository.Run`・`Repository.Recorded`・`Repository.Defect`

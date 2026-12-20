@@ -48,7 +48,7 @@ theorem Artifact.Spec.Covered.behavior {s : Artifact.Spec} (h : s.Covered)
 
 項目どうしの関係は、それぞれの項目の側に置く。ここでは、断面のどの項目もそれを満たすことを、条件として問う。 -/
 
-/-- 要件の出どころがある。どの要件も、断面にある振る舞いか制約を一つ以上指す（条件の段）。
+/-- 要件の出どころがある。どの要件も一つ以上の出どころを指し、そのすべてが断面にある（条件の段）。
 要件の理由が、過去の Issue を読まずに断面で分かる。振る舞いから来る要件は、その振る舞いを使うユースケースまでたどれる。 -/
 def Artifact.Spec.Derived : Artifact.Spec → Prop :=
   Accepts fun s => ∀ r ∈ s.requirements, r.Grounded s.behaviors s.constraints
