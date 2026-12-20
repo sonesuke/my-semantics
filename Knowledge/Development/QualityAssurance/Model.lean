@@ -19,13 +19,15 @@ def TestDesign.Target.Case : TestDesign.Target → Type
   | .behavior b => b.guard.Case
   | .useCase _ | .constraint _ => Unit
 
-/-- 組み合わせを指定して検査する手段。試行では操作をペルソナが選ぶので、別に扱う。 -/
+/-- 組み合わせを指定して検査する手段。どの手段も実装を動かして仕様と照らし、手段で照らす相手は変わらない。
+試行では操作をペルソナが選ぶので、別に扱う。 -/
 inductive TestDesign.Method where
-  | automated
-  | ai
-  | human
+  | automated  -- 従来の自動（仕様の期待値をテストコードに書き写して照らす）
+  | ai         -- AI の実動作
+  | human      -- 人の実動作
 
-/-- 検査項目。手段を選んだ判断を項目に残す。試行は対のユースケースの主体と目的で行う。 -/
+/-- 検査項目。手段を選んだ判断を項目に残す。試行は対のユースケースの主体と目的で行う。
+意図や目的と照らすことは仕様と照らす検証ではなく妥当性確認の側にあり、品質保証ではこの試行として実施する。 -/
 inductive TestDesign.Item : Target → Type where
   | check {t : Target} (cases : List t.Case) (method : Method) (judgment : String) : Item t
   | trial {u : UseCase} (persona : Persona) (goal : Goal) (subject : persona = u.subject)

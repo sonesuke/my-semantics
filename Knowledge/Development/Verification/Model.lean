@@ -8,15 +8,16 @@ namespace Knowledge.Development
 
 open Knowledge.Discipline (Accepts Justification Admits)
 
-/-! ## 証拠と役割
+/-! ## 証拠
 
-従来の自動テスト（テストコードに書き写した期待値との照合）、AI の実動作（実装を動かして仕様と照らす）、
-人による確かめ（意図と照らす）を区別する。 -/
+従来の自動テスト、AI の実動作、人の実動作を区別する。どの手段も、実装を動かして仕様と照らす。
+従来の自動テストが照らすのはテストコードに書き写した期待値だが、写しが仕様と合うかは手段そのものの正しさの問題で、
+照らす相手は仕様のままである。意図や目的と照らすことは妥当性確認の側にあり、検証の手段には含めない。 -/
 
 /-- 実施主体。実装した者と、AI の実動作を確かめる者を区別する。 -/
 opaque Agent : Type
 
-/-- 従来の自動の証拠。テストコードに書き写した期待値と照らす自動テストの実行結果など。 -/
+/-- 従来の自動の証拠。仕様の期待値をテストコードに書き写して照らす自動テストの実行結果など。 -/
 opaque AutomatedEvidence : Type
 
 /-- AI の実動作の記録。何を動かし、何を観測し、仕様のどこと照らしてどう判定したかの四つを残す。 -/
@@ -42,37 +43,21 @@ structure AIEvidence where
 def AIEvidence.Usable : AIEvidence → Prop :=
   Accepts fun e => e.record.Complete ∧ e.executor ≠ e.implementer
 
-/-- 人の実動作。仕様の期待値だけでなく、意図と照らして確かめる役割を持つ。 -/
+/-- 人の実動作。人が実装を動かして仕様と照らした証拠。従来の自動や AI の実動作と同じく仕様と照らす手段の一つで、
+照らす相手は変わらない。 -/
 opaque HumanEvidence : Type
 
 /-- 証拠。従来の自動の証拠、AI の実動作、人の実動作を区別する。 -/
 inductive Evidence where
-  | automated (e : AutomatedEvidence)  -- 従来の自動の証拠（テストコードに書き写した期待値との照合）
-  | ai (e : AIEvidence)                -- AI の実動作（実装を動かして仕様と照らす）
-  | human (e : HumanEvidence)          -- 人の実動作（意図と照らす）
-
-/-- 検査手段が照らす役割。従来の自動はテストコードに書き写した期待値、AI の実動作は仕様、人は意図と照らす。 -/
-inductive Verification.Role where
-  | transcribedExpected  -- テストコードに書き写した期待値と照らす（従来の自動）
-  | specification        -- 実装を動かして仕様と照らす（AI の実動作）
-  | intent               -- 意図と照らす（人による確かめ）
-  deriving DecidableEq
-
-/-- 検査手段の役割。人は、意図と照らす役割を持つ。 -/
-def TestDesign.Method.role : TestDesign.Method → Verification.Role
-  | .automated => .transcribedExpected
-  | .ai => .specification
-  | .human => .intent
+  | automated (e : AutomatedEvidence)  -- 従来の自動の証拠（仕様の期待値をテストコードに書き写して照らす）
+  | ai (e : AIEvidence)                -- AI の実動作（AI が実装を動かして仕様と照らす）
+  | human (e : HumanEvidence)          -- 人の実動作（人が実装を動かして仕様と照らす）
 
 /-- 証拠に対応する検査手段。 -/
 def Evidence.method : Evidence → TestDesign.Method
   | .automated _ => .automated
   | .ai _ => .ai
   | .human _ => .human
-
-/-- 証拠が照らす役割。 -/
-def Evidence.role (e : Evidence) : Verification.Role :=
-  e.method.role
 
 /-- 証拠として使える。AI の実動作には、記録が残ることと実装した者からの独立（`AIEvidence.Usable`）を条件とする。 -/
 def Evidence.Usable : Evidence → Prop
@@ -92,18 +77,6 @@ theorem Evidence.ai_ne_automated (a : AIEvidence) (t : AutomatedEvidence) :
     Evidence.ai a ≠ Evidence.automated t := by
   intro h
   cases h
-
-/-- 人は、意図と照らす役割を持つ。 -/
-theorem TestDesign.Method.human_role : TestDesign.Method.human.role = .intent :=
-  rfl
-
-/-- 人以外の手段（従来の自動と AI の実動作）は、意図と照らす役割を持たない。 -/
-theorem TestDesign.Method.role_ne_intent_of_ne_human {m : TestDesign.Method} (h : m ≠ .human) :
-    m.role ≠ .intent := by
-  cases m with
-  | automated => decide
-  | ai => decide
-  | human => exact (h rfl).elim
 
 /-- 記録がそろい、実装した者から独立していれば、AI の実動作を証拠として使える。 -/
 theorem AIEvidence.usable_of_complete_independent {e : AIEvidence}
@@ -259,14 +232,15 @@ def Artifact.Diff.ChangedBehavior (d : Artifact.Diff) (b : Behavior) : Prop :=
         Implementation.observe d.before.code b.name b.factors b.params x.1.1 x.1.2 ≠
           Implementation.observe d.after.code b.name b.factors b.params x.1.1 x.1.2)
 
-/-- 検査項目の手段。ペルソナの試行は人による確かめと同じく品質保証で実施する。 -/
+/-- 検査項目の手段。ペルソナの試行は人が行うので、人の手段に数える。試行が目的と照らすのは妥当性確認の側の確かめで、
+検証の手段が仕様と照らすのとは別である。 -/
 def TestDesign.Item.method {t : TestDesign.Target} : TestDesign.Item t → TestDesign.Method
   | .check _ m _ => m
   | .trial .. => .human
 
 /-- 検査設計の項目が成果物 `a` で満たされる。振る舞いは指定した組み合わせごとの照合、
 ユースケースの検査項目は畳み込みの照合（品質保証の項目）、制約は充足を問う。
-ペルソナの試行は目的を達成できるかを確かめる別の活動なので、ここでの照合には含めない。 -/
+ペルソナの試行は目的を達成できるかを確かめる妥当性確認の側の活動なので、仕様との照合には含めない。 -/
 def TestDesign.Item.Matches {t : TestDesign.Target} (item : TestDesign.Item t) (a : Artifact) : Prop :=
   match t, item with
   | .behavior b, .check cases _ _ => ∀ x ∈ cases, b.Matches a.code x
@@ -274,9 +248,17 @@ def TestDesign.Item.Matches {t : TestDesign.Target} (item : TestDesign.Item t) (
   | .useCase _, .trial .. => True
   | .constraint c, .check cases _ _ => ∀ _ ∈ cases, c.FulfilledIn a
 
+/-- 組み合わせを指定した検査項目が満たされることは、手段によらない。従来の自動・AI の実動作・人のどの手段でも、
+同じ組み合わせを同じ仕様（振る舞いの期待値・ユースケースの期待値・制約）と照らすため。手段で変わるのは照らす相手ではない。 -/
+theorem TestDesign.Item.check_matches_iff_method {t : TestDesign.Target} (cases : List t.Case)
+    (m m' : TestDesign.Method) (j j' : String) (a : Artifact) :
+    (TestDesign.Item.check cases m j).Matches a ↔ (TestDesign.Item.check cases m' j').Matches a := by
+  cases t <;> exact Iff.rfl
+
 /-- PR の検証が確かめる検査項目。変えた振る舞いに対応する検査設計の項目のうち、人による確かめ以外（従来の自動と AI の実動作）。
 ユースケースの畳み込みの照合・ペルソナの試行・人による確かめ（加えた外から見える振る舞いを含む）・制約は、
-PR の検証から外し、品質保証で実施する。 -/
+PR の検証から外し、品質保証で実施する。人による確かめも仕様と照らす手段だが、PR ごとに繰り返すと人の費用がかさむので、
+リリース前の品質保証で一度まとめて実施する。 -/
 def TestDesign.Item.ForPullRequest (d : Artifact.Diff) {t : TestDesign.Target} (item : TestDesign.Item t) : Prop :=
   match t, item with
   | .behavior b, .check _ .automated _ => d.ChangedBehavior b
@@ -286,7 +268,7 @@ def TestDesign.Item.ForPullRequest (d : Artifact.Diff) {t : TestDesign.Target} (
   | .constraint _, _ => False
 
 /-- PR の検証では扱わず、品質保証で実施する検査項目。ユースケースの畳み込みの照合、ペルソナの試行、
-人による確かめ（意図と照らす役割）、制約の項目。 -/
+人による確かめ（PR ごとに繰り返すと費用がかさむもの）、制約の項目。 -/
 def TestDesign.Item.QualityAssuranceOnly {t : TestDesign.Target} (item : TestDesign.Item t) : Prop :=
   match t, item with
   | .behavior _, .check _ .human _ => True
@@ -357,6 +339,7 @@ theorem TestDesign.Item.forPullRequest_or_qaOnly_of_changed {d : Artifact.Diff} 
 /-- PR の検証。差分 `d` が変えた振る舞いに対応する検査設計の項目（従来の自動と AI の実動作）ごとに、
 成果物で満たされることを確かめたか、確かめない理由を持つ（逸脱の段）。
 ユースケースの畳み込みの照合と、加えた外から見える振る舞いの人による確かめは、PR の検証から外し、品質保証へ移す。
+人による確かめを移すのは、照らす相手が違うからではなく、PR ごとに繰り返す人の費用を避けるためである。
 要件は、検証が直接確かめる対象ではなく、確かめた振る舞いから論証したか、示さない理由を持つ。
 設計ルールへの適合は、期待と観測の照合ではないので、検証とは別の検査（`ConformanceCheck`）が確かめる。
 `automated` は CI のように自動で確かめられた従来の自動の証拠で、従来の自動の項目では書き写さずに使える。
@@ -560,7 +543,7 @@ example (d : Artifact.Diff) (automated : List Evidence) (b : Behavior)
     (hauto : (∀ e ∈ automated, e.Observed) → ∀ x ∈ xs, b.Matches d.after.code x)
     (htd : d.after.spec.testDesigns =
       [TestDesign.mk (.behavior b)
-        [.check xs .automated "自動テストで水準を網羅", .check ys .human "人が意図と照らす"]
+        [.check xs .automated "自動テストで水準を網羅", .check ys .human "人が出力を受け取って仕様と照らす"]
         (fun _ => none)])
     (hreq : ∀ r ∈ d.after.spec.requirements, r.ArguedFrom d.after) :
     ∃ v : Verification d automated, v.uncovered = [] := by
