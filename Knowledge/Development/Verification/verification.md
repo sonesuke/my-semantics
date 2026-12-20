@@ -12,12 +12,12 @@ sources:
   - resource: ../QualityAssurance/Model.lean
 generated:
   by: anthropic/claude-opus-5-5
-  at: "2026-12-20T08:26:03Z"
+  at: "2026-12-20T08:37:53Z"
 ---
 
 # 検証
 
-PR ごとの確かめは、その PR が変えた振る舞い（`Artifact.Diff.ChangedBehavior`）に対応する[検査設計](../QualityAssurance/quality-assurance.md)の項目に絞る。操作を試した結果を期待値と照らすときは `Behavior.Matches`、その結果から[要件](../Requirement/requirement.md)が成り立つと言えるかを調べるときは `Requirement.ArguedFrom` を読む。変更したソースが設計ルールを守るかは[適合の検査](../Conformance/conformance.md)に進む。
+PR ごとの確かめは、その PR が変えた振る舞い（`Artifact.Diff.ChangedBehavior`）に対応する[検査設計](../QualityAssurance/quality-assurance.md)の項目に絞る。操作を試した結果を期待値と照らすときは `Behavior.Matches`、その結果から[要件](../Requirement/requirement.md)が成り立つと言えるかを調べるときは `Requirement.ArguedFrom` を読む。要件の論証は、要件の出どころの振る舞いと制約に拠る。制約の項目は品質保証で実施するので、制約から来る要件の論証は品質保証の結果を待つ。品質保証で要件が確かめられるかは、[検査設計](../QualityAssurance/quality-assurance.md)の「要件ごとの表を持たない」に進む。変更したソースが設計ルールを守るかは[適合の検査](../Conformance/conformance.md)に進む。
 
 ## PR の検証と品質保証の分担
 
@@ -63,5 +63,5 @@ PR が扱うのは振る舞い一つか二つであり、プロダクト全体�
 
 ## Lean で読むもの
 
-- `Model.lean`：`Agent`・`AutomatedEvidence`・`AIEvidence.Record`・`AIEvidence.Record.Complete`・`AIEvidence`・`AIEvidence.Usable`・`HumanEvidence`・`Evidence`・`Evidence.method`・`Evidence.Usable`・`Evidence.Observed`・`Evidence.Exercises`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`・`Coverage.CheckedFor`・`CoverageFor`・`Factor.cases`・`Behavior.cases`・`Requirement.ArguedFrom`・`Argued`・`Argued.justifications`・`Behavior.Matches`・`UseCase.Matches`・`Artifact.Diff.ChangedBehavior`・`TestDesign.Item.method`・`TestDesign.Item.Matches`・`TestDesign.Item.ForPullRequest`・`TestDesign.Item.QualityAssuranceOnly`・`Verification`・`Verification.itemJustifications`・`Verification.uncovered`
+- `Model.lean`：`Agent`・`AutomatedEvidence`・`AIEvidence.Record`・`AIEvidence.Record.Complete`・`AIEvidence`・`AIEvidence.Usable`・`HumanEvidence`・`Evidence`・`Evidence.method`・`Evidence.Usable`・`Evidence.Observed`・`Evidence.Exercises`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`・`Coverage.CheckedFor`・`CoverageFor`・`Factor.cases`・`Behavior.cases`・`Requirement.Basis.HoldsIn`・`Requirement.ArguedFrom`・`Argued`・`Argued.justifications`・`Behavior.Matches`・`UseCase.Matches`・`Artifact.Diff.ChangedBehavior`・`TestDesign.Item.method`・`TestDesign.Item.Matches`・`TestDesign.Item.ForPullRequest`・`TestDesign.Item.QualityAssuranceOnly`・`Verification`・`Verification.itemJustifications`・`Verification.uncovered`
 - [検査設計](../QualityAssurance/quality-assurance.md)の `Model.lean`：`TestDesign.Scope`・`TestDesign.Runner`・`TestDesign.Runner.cost`・`TestDesign.Method`・`TestDesign.Method.NoLower`・`TestDesign.Item`・`TestDesign`

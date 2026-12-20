@@ -1,5 +1,6 @@
 import Knowledge.Development.Behavior.Model
 import Knowledge.Development.Constraint.Model
+import Knowledge.Development.Requirement.Model
 import Knowledge.Discipline.Model
 
 /-! # 検査設計 -/
@@ -160,12 +161,18 @@ def TestDesign.Item.Checks {t : TestDesign.Target} (i : TestDesign.Item t) (x : 
   | .check cases m' _ => x ∈ cases ∧ m' = m
   | .trial .. => False
 
-/-- 対象一つの検査設計。省略の理由と、一番上の手段から下りた理由を、対象の組ごとに残す。 -/
+/-- 観測できる。要件 `r` が成り立つかを、有限の観測から論証で導ける。すべての入力についての主張、ある行為をしないこと、
+範囲の開いた条件などは、有限の観測では確かめきれないので、観測できない。どの要件が観測できるかは、人が判定する。 -/
+opaque Requirement.Observable : Requirement → Prop
+
+/-- 対象一つの検査設計。省略の理由と、一番上の手段から下りた理由を、対象の組ごとに残す。
+観測できない要件の理由も、その要件の出どころを対象にする設計に残す。要件は検査の対象ではないので、設計に要件が現れるのはこの理由だけである。 -/
 structure TestDesign where
   target : TestDesign.Target                  -- 対の仕様の項目
   items : List (TestDesign.Item target)        -- 検査項目
   omission : target.Case → Option Justification -- 覆わない部分の理由
   descent : target.Case → Option Justification  -- 一番上の手段から下りた理由
+  unobservable : Requirement → Option Justification -- 観測できない要件の、観測できない理由
 
 /-- 項目を合わせて覆う。覆わない組にはその組の理由を要する（逸脱＋理由の段）。 -/
 def TestDesign.Covers (d : TestDesign) : Prop :=
@@ -264,12 +271,12 @@ theorem TestDesign.IrreversibleAtE2e.not_unit {d : TestDesign} (h : d.Irreversib
 
 /-- 検算。検査項目がなくても、すべての組を省く理由があれば通る。 -/
 example (t : TestDesign.Target) (j : Justification) :
-    (TestDesign.mk t [] (fun _ => some j) (fun _ => none)).Covers :=
+    (TestDesign.mk t [] (fun _ => some j) (fun _ => none) (fun _ => none)).Covers :=
   fun _ => .inr ⟨j, rfl⟩
 
 /-- 検算。組が一つでもあれば、項目も理由もない設計は通らない。 -/
 example (b : Behavior) (x : b.guard.Case) :
-    ¬(TestDesign.mk (.behavior b) [] (fun _ => none) (fun _ => none)).Covers := by
+    ¬(TestDesign.mk (.behavior b) [] (fun _ => none) (fun _ => none) (fun _ => none)).Covers := by
   intro h
   obtain ⟨i, hi, _⟩ := h.checked x rfl
   exact List.not_mem_nil hi
@@ -278,7 +285,7 @@ example (b : Behavior) (x : b.guard.Case) :
 example (b : Behavior) (xs ys : List b.guard.Case) (h : ∀ x, x ∈ xs ∨ x ∈ ys) :
     (TestDesign.mk (.behavior b)
       [.check xs (.e2e .ci) "CLI を起動して入力の水準を網羅する", .check ys (.e2e .ai) "端末の表示を AI が読む"]
-      (fun _ => none) (fun _ => none)).Covers := by
+      (fun _ => none) (fun _ => none) (fun _ => none)).Covers := by
   intro x
   apply Or.inl
   rcases h x with hx | hy
@@ -288,13 +295,13 @@ example (b : Behavior) (xs ys : List b.guard.Case) (h : ∀ x, x ∈ xs ∨ x �
 /-- 検算。主体に目的だけを伝えて試す項目で、対のユースケースを覆える。 -/
 example (u : UseCase) :
     (TestDesign.mk (.useCase u) [.trial u.subject u.goal rfl rfl "手順を自分で選べるかを見る"]
-      (fun _ => none) (fun _ => none)).Covers :=
+      (fun _ => none) (fun _ => none) (fun _ => none)).Covers :=
   fun _ => .inl ⟨_, .head _, trivial⟩
 
 /-- 検算。CI の e2e が届く組み合わせを CI の e2e で確かめる項目は、下りた理由がなくても一番上の手段で確かめている。 -/
 example (t : TestDesign.Target) (xs : List t.Case) (o : t.Case → Option Justification)
     (hr : ∀ x ∈ xs, t.Reaches x (.e2e .ci)) :
-    (TestDesign.mk t [.check xs (.e2e .ci) "CLI を起動して照らす"] o (fun _ => none)).Ranked := by
+    (TestDesign.mk t [.check xs (.e2e .ci) "CLI を起動して照らす"] o (fun _ => none) (fun _ => none)).Ranked := by
   intro i hi x m hc
   simp only [List.mem_singleton] at hi
   subst hi
@@ -303,7 +310,7 @@ example (t : TestDesign.Target) (xs : List t.Case) (o : t.Case → Option Justif
 
 /-- 検算。CI の e2e が届かない組み合わせは、CI の e2e の項目に書いても、下りた理由がなければ通らない。 -/
 example (t : TestDesign.Target) (x : t.Case) (hx : ¬t.Reaches x (.e2e .ci)) (o : t.Case → Option Justification) :
-    ¬(TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす"] o (fun _ => none)).Ranked := by
+    ¬(TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす"] o (fun _ => none) (fun _ => none)).Ranked := by
   intro h
   rcases h _ (.head _) x (.e2e .ci) ⟨.head _, rfl⟩ with ⟨_, hr, _⟩ | ⟨_, reason, _⟩
   · exact hx hr
@@ -311,7 +318,7 @@ example (t : TestDesign.Target) (x : t.Case) (hx : ¬t.Reaches x (.e2e .ci)) (o 
 
 /-- 検算。unit の項目は、下りた理由がなければ通らない。 -/
 example (t : TestDesign.Target) (x : t.Case) (o : t.Case → Option Justification) :
-    ¬(TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => none)).Ranked := by
+    ¬(TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => none) (fun _ => none)).Ranked := by
   intro h
   rcases h _ (.head _) x .unit ⟨.head _, rfl⟩ with ⟨he, _⟩ | ⟨_, reason, _⟩
   · cases he
@@ -319,14 +326,14 @@ example (t : TestDesign.Target) (x : t.Case) (o : t.Case → Option Justificatio
 
 /-- 検算。同じ組み合わせを CI の e2e と CI の unit で重ねて照らすと、重複になる。 -/
 example (t : TestDesign.Target) (x : t.Case) (o d : t.Case → Option Justification) :
-    ¬(TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす", .check [x] .unit "部品を確かめる"] o d).NoDuplicate := by
+    ¬(TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす", .check [x] .unit "部品を確かめる"] o d (fun _ => none)).NoDuplicate := by
   intro h
   have hp := List.pairwise_cons.mp h
   exact (hp.1 _ (.head _)).1 ⟨x, _, _, ⟨.head _, rfl⟩, ⟨.head _, rfl⟩, (TestDesign.Method.e2e_above_unit .ci).1⟩
 
 /-- 検算。取り返しのつかない組み合わせは、部品からの論証を理由に添えても、unit には下ろせない。 -/
 example (t : TestDesign.Target) (x : t.Case) (hx : t.Irreversible x) (o : t.Case → Option Justification) (j : Justification) :
-    ¬(TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => some j)).IrreversibleAtE2e := by
+    ¬(TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => some j) (fun _ => none)).IrreversibleAtE2e := by
   intro h
   exact h.not_unit (.head _) ⟨.head _, rfl⟩ hx
 

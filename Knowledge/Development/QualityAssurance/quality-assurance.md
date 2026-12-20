@@ -1,19 +1,21 @@
 ---
 type: concept
 title: 検査設計
-description: 仕様を変えたときに、どの検査を見直せばよいかを対の文書からたどる。組み合わせごとに、範囲と実行者の順位で一番上の手段を選び、一度だけ確かめる。
+description: 仕様を変えたときに、どの検査を見直せばよいかを対の文書からたどる。組み合わせごとに、範囲と実行者の順位で一番上の手段を選び、一度だけ確かめる。要件は検査の対象にせず、出どころの組と制約を覆って論証で確かめ、確かめられないまま残るのは理由を添えた観測できない要件だけにする。
 tags:
   - development
   - quality-assurance
 sources:
   - resource: ./Model.lean
   - resource: ./Genre.lean
+  - resource: ./Requirement.lean
+  - resource: ../Verification/Model.lean
   - resource: ../Artifact/Spec.lean
   - resource: ../Repository/Model.lean
   - resource: ../Issue/Genre.lean
 generated:
   by: anthropic/claude-opus-5-5
-  at: "2026-12-20T08:26:03Z"
+  at: "2026-12-20T08:37:53Z"
 ---
 
 # 検査設計
@@ -42,6 +44,15 @@ generated:
 
 初めて使う人が診断を頼りに文書を直せるかを知りたいなら、[ユースケース](../UseCase/use-case.md)の対を開く。[ペルソナ](../Persona/persona.md)に正解の操作列まで教えると、目的から操作を選べるかが分からなくなる。一方、診断に機密情報を含めてはならないという外からの条件をたどる入口は、[制約](../Constraint/constraint.md)の対にある。
 
+## 要件ごとの表を持たない
+
+[要件](../Requirement/requirement.md)は検査の対象ではない。要件が品質保証で確かめられるかは、出どころの振る舞いの組と制約を検査項目が覆い、そこから論証が立つかで決まる（`Requirement.Assured`）。そのため、検査設計の文書に要件ごとの表を置かない。文書に要件が出てくるのは、観測できない理由を添えた要件だけである（`Artifact.DesignPair`）。
+
+確かめられない要件が見つかったら、まず観測できるかを考える。
+
+- 「`--format json` の出力は JSON として読める」は観測できる。確かめられないなら、出力形式 `json` の行の期待値が出力を書ききっていないか、その行を検査設計が覆っていないかのどちらかで、品質保証の不備になる（`Artifact.ObservableAssured`）。直すのは振る舞いの期待値か検査設計で、要件を直接確かめるテストを足すことではない。根拠の行を「覆わない部分」に理由つきで省いても通らない。
+- 「診断に文書の中の秘密の値を書き出さない」は、ある行為をしないことなので、どれだけ観測しても確かめきれない。出どころの振る舞いの検査設計に、観測以外の根拠（秘密の値を診断に渡す経路がコードにないことなど）を理由として添える（`Artifact.UnobservableJustified`）。その理由で出してよいかは、[デプロイの承認者](../DeployApprover/deploy-approver.md)が出す断面を判断するときに認める。
+
 ## 失敗した項目から修正を依頼するまで
 
 たとえば、上限ちょうどの入力が拒まれたとする。仕様どおりの入力を実装が拒めば振る舞いを、上限の読み違いで期待値を決めていれば検査設計を、テストが一つ大きい値を送っていればテストを直す。修正を子に依頼しても、どの版で何を見つけたかは元の [Issue](../Issue/issue.md) に残る。
@@ -51,11 +62,15 @@ generated:
 ## まだ決めていないこと
 
 - 取り返しのつかない組み合わせを、独立した手段で重ねて確かめてよいか（範囲の外）。重ねないとするか、独立の根拠（見落としの原因が共通でないこと）を置き直すかは決めていない。今のモデルでは、重ねれば重複として退ける。
+- どの要件が観測できるかを機械的に決めること（範囲の外）。人が判定し、観測できない理由の妥当さはデプロイの承認者が判断する。
+- 観測できない要件を制約に移すか、範囲を閉じて観測できる要件に言い直すかの選び方（範囲の外）。
 
 ## Lean で読むもの
 
-- `Model.lean`：`TestDesign.Target`・`TestDesign.Target.Case`・`TestDesign.Scope`・`TestDesign.Scope.gap`・`TestDesign.Runner`・`TestDesign.Runner.cost`・`TestDesign.Method`・`TestDesign.Method.scope`・`TestDesign.Method.runner`・`TestDesign.Method.e2e`・`TestDesign.Method.unit`・`TestDesign.Method.NoLower`・`TestDesign.Item`・`TestDesign.Item.Covers`・`TestDesign.Item.Checks`・`TestDesign`・`TestDesign.Covers`・`TestDesign.Target.Reaches`・`TestDesign.Target.PartsArgument`・`TestDesign.Target.Irreversible`・`TestDesign.Target.Highest`・`TestDesign.Ranked`・`TestDesign.Item.Overlaps`・`TestDesign.NoDuplicate`・`TestDesign.IrreversibleAtE2e`
-- `Genre.lean`：`TestDesign.Move.target`・`TestDesign.Move.items`・`TestDesign.Move.omissions`・`TestDesign.Move.judgment`・`TestDesign.genre`・`TestDesign.Target.item`・`TestDesign.RefersTo`・`TestDesign.StatedIn`・`Artifact.DesignPair`・`TestDesign.Subject`・`Artifact.DesignsPaired`
+- `Model.lean`：`Requirement.Observable`・`TestDesign.Target`・`TestDesign.Target.Case`・`TestDesign.Scope`・`TestDesign.Scope.gap`・`TestDesign.Runner`・`TestDesign.Runner.cost`・`TestDesign.Method`・`TestDesign.Method.scope`・`TestDesign.Method.runner`・`TestDesign.Method.e2e`・`TestDesign.Method.unit`・`TestDesign.Method.NoLower`・`TestDesign.Item`・`TestDesign.Item.Covers`・`TestDesign.Item.Checks`・`TestDesign`・`TestDesign.Covers`・`TestDesign.Target.Reaches`・`TestDesign.Target.PartsArgument`・`TestDesign.Target.Irreversible`・`TestDesign.Target.Highest`・`TestDesign.Ranked`・`TestDesign.Item.Overlaps`・`TestDesign.NoDuplicate`・`TestDesign.IrreversibleAtE2e`
+- `Genre.lean`：`TestDesign.Move.target`・`TestDesign.Move.items`・`TestDesign.Move.omissions`・`TestDesign.Move.judgment`・`TestDesign.genre`・`TestDesign.Target.item`・`TestDesign.RefersTo`・`TestDesign.StatedIn`・`TestDesign.Mentions`・`Artifact.DesignPair`・`TestDesign.Subject`・`Artifact.DesignsPaired`
+- `Requirement.lean`：`Requirement.Basis.target`・`Requirement.GroundsCovered`・`Requirement.Assured`・`Artifact.ObservableAssured`・`Artifact.UnobservableJustified`
+- [検証](../Verification/verification.md)の `Model.lean`：`Requirement.Basis.HoldsIn`・`Requirement.ArguedFrom`
 - [成果物](../Artifact/artifact.md)の `Spec.lean`：`Artifact.Spec.targets`・`Artifact.Spec.Covered`
 - [リポジトリ](../Repository/repository.md)の `Model.lean`：`Repository.Run`・`Repository.Recorded`・`Repository.Defect`
 - [Issue](../Issue/issue.md)の `Genre.lean`：`Issue.qaGenre`
