@@ -244,22 +244,22 @@ theorem Repository.Deployment.qaReusedExposed_record_same {s : Repository} {r : 
 /-! ## 観測できない要件の読み -/
 
 open Classical in
-/-- 出す断面の、観測できない理由を添えた要件とその理由。断面の要件ごとに、その出どころを対象にする断面の検査設計が添えた理由を並べる。
-理由の拾い方は `Artifact.UnobservableJustified` と同じで、出どころを対象にしない設計が添えた理由は並べない。
+/-- 出す断面の、観測できない理由を添えた要件とその理由。断面の要件ごとに、断面にある出どころを対象にする断面の検査設計が添えた理由を並べる。
+理由の拾い方は `Artifact.UnobservableJustified` と同じで、断面から消えた出どころの設計が添えた理由は並べない。
 観測できるかはモデルが決めないので、理由を添えた要件はどれも並べ、本当に観測できないかは承認者が判断する。 -/
 noncomputable def Repository.Deployment.unobservable (d : Repository.Deployment) :
     List (Requirement × Knowledge.Discipline.Justification) :=
   d.artifact.spec.requirements.flatMap fun r =>
     d.artifact.spec.testDesigns.filterMap fun td =>
-      if ∃ β ∈ r.basis, td.target = β.target then (td.unobservable r).map (r, ·) else none
+      if td.TargetsBasis r d.artifact.spec then (td.unobservable r).map (r, ·) else none
 
-/-- 観測できない理由を添えた要件の並びにあることは、出す断面の要件で、その出どころを対象にする断面のどれかの検査設計が
+/-- 観測できない理由を添えた要件の並びにあることは、出す断面の要件で、断面にある出どころを対象にする断面のどれかの検査設計が
 その理由を添えたことである。 -/
 theorem Repository.Deployment.mem_unobservable_iff (d : Repository.Deployment) (r : Requirement)
     (j : Knowledge.Discipline.Justification) :
     (r, j) ∈ d.unobservable ↔
       r ∈ d.artifact.spec.requirements ∧ ∃ td ∈ d.artifact.spec.testDesigns,
-        (∃ β ∈ r.basis, td.target = β.target) ∧ td.unobservable r = some j := by
+        td.TargetsBasis r d.artifact.spec ∧ td.unobservable r = some j := by
   simp only [Repository.Deployment.unobservable, List.mem_flatMap, List.mem_filterMap]
   constructor
   · rintro ⟨r', hr', td, htd, h⟩
@@ -271,6 +271,16 @@ theorem Repository.Deployment.mem_unobservable_iff (d : Repository.Deployment) (
     · cases h
   · rintro ⟨hr, td, htd, hb, hj⟩
     exact ⟨r, hr, td, htd, by simp [hb, hj]⟩
+
+/-- 検算。出どころの制約が断面から消えたら、その制約だけを指す要件の理由は承認者の一覧に残らない。 -/
+example (d : Repository.Deployment) (r : Requirement) (j : Knowledge.Discipline.Justification)
+    (c : Constraint) (hr : r.basis = [.constraint c]) (hc : c ∉ d.artifact.spec.constraints) :
+    (r, j) ∉ d.unobservable := by
+  intro h
+  obtain ⟨_, _, _, ⟨β, hβ, hw, _⟩, _⟩ := (d.mem_unobservable_iff r j).mp h
+  rw [hr, List.mem_singleton] at hβ
+  subst β
+  exact hc hw
 
 /-! ## 承認者の問い
 
@@ -490,11 +500,11 @@ theorem Repository.Deployment.Approver.purpose_needs_qa (s : Repository) (d : Re
     ⟨.reused (Repository.Deployment.qaReused s d), by simp [Repository.Deployment.Approver.parts], rfl⟩,
     ⟨.reusedExposed (Repository.Deployment.qaReusedExposed s d), by simp [Repository.Deployment.Approver.parts], rfl⟩⟩
 
-/-- 出す断面の、要件の出どころを対象にする検査設計が、その要件に観測できない理由を添えていれば、その要件と理由は、承認者が読む部分に入る。
+/-- 出す断面にある要件の、同じ断面にある出どころを対象にする検査設計が、その要件に観測できない理由を添えていれば、その要件と理由は、承認者が読む部分に入る。
 品質保証で確かめられないまま残る要件は、どれも出る前に承認者が読み、理由を認めるかを判断する。 -/
 theorem Repository.Deployment.Approver.reads_unobservable (s : Repository) (d : Repository.Deployment)
     {r : Requirement} (hr : r ∈ d.artifact.spec.requirements) {td : TestDesign} (htd : td ∈ d.artifact.spec.testDesigns)
-    (hb : ∃ β ∈ r.basis, td.target = β.target)
+    (hb : td.TargetsBasis r d.artifact.spec)
     {j : Knowledge.Discipline.Justification} (hj : td.unobservable r = some j) :
     ∃ rs, .unobservable rs ∈ Repository.Deployment.Approver.parts s d ∧ (r, j) ∈ rs :=
   ⟨d.unobservable, by simp [Repository.Deployment.Approver.parts],

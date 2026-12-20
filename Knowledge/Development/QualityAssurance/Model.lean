@@ -217,13 +217,20 @@ theorem TestDesign.Target.highest_e2e_ci {t : TestDesign.Target} {x : t.Case} (h
     t.Highest x (.e2e .ci) :=
   ⟨h, fun m' _ => TestDesign.Method.top m'⟩
 
-/-- 一番上の手段で確かめる（逸脱＋理由の段）。項目が照らす組み合わせごとに、使う手段が e2e で、かつ届く一番上の手段（`TestDesign.Target.Highest`）であるか、下りた理由を持つ。
+/-- 一番上の手段で確かめる（逸脱＋理由の段）。項目が照らす組み合わせごとに、使う手段が e2e で、かつ届く一番上の手段（`TestDesign.Target.Highest`）であるか、組み合わせに届く手段に下りた理由を持つ。
 unit は振る舞いを観測しないので、unit の項目はいつも理由を持ち、その理由は部品から振る舞いへの論証である。
 項目ごとに判定するので、一番上の手段で確かめたうえで下の手段で重ねる項目も、重ねた理由（`TestDesign.overlap`）とは別に、下りた理由を持つ。 -/
 def TestDesign.Ranked (d : TestDesign) : Prop :=
   ∀ i ∈ d.items, ∀ x m, i.Checks x m →
     Admits (m.scope = .e2e ∧ d.target.Highest x m)
-      (fun j => d.descent x = some j ∧ (m.scope = .unit → d.target.PartsArgument x j))
+      (fun j => d.descent x = some j ∧ d.target.Reaches x m ∧ (m.scope = .unit → d.target.PartsArgument x j))
+
+/-- 下りた理由の有無によらず、使う手段は組み合わせに届く。 -/
+theorem TestDesign.Ranked.reaches {d : TestDesign} (h : d.Ranked) {i : TestDesign.Item d.target} (hi : i ∈ d.items)
+    {x : d.target.Case} {m : TestDesign.Method} (hc : i.Checks x m) : d.target.Reaches x m := by
+  rcases h i hi x m hc with ⟨_, ht⟩ | ⟨_, _, hr, _⟩
+  · exact ht.1
+  · exact hr
 
 /-- 下りた理由のない組み合わせは、届く一番上の手段の e2e で確かめている。 -/
 theorem TestDesign.Ranked.highest {d : TestDesign} (h : d.Ranked) {i : TestDesign.Item d.target} (hi : i ∈ d.items)
@@ -237,7 +244,7 @@ theorem TestDesign.Ranked.highest {d : TestDesign} (h : d.Ranked) {i : TestDesig
 theorem TestDesign.Ranked.unit_argued {d : TestDesign} (h : d.Ranked) {i : TestDesign.Item d.target} (hi : i ∈ d.items)
     {x : d.target.Case} (hc : i.Checks x .unit) :
     ∃ j, d.descent x = some j ∧ d.target.PartsArgument x j := by
-  rcases h i hi x _ hc with ⟨he, _⟩ | ⟨j, reason, hp⟩
+  rcases h i hi x _ hc with ⟨he, _⟩ | ⟨j, reason, _, hp⟩
   · cases he
   · exact ⟨j, reason, hp rfl⟩
 
@@ -358,13 +365,10 @@ example (t : TestDesign.Target) (xs : List t.Case) (o : t.Case → Option Justif
   obtain ⟨hx, rfl⟩ := hc
   exact .inl ⟨rfl, TestDesign.Target.highest_e2e_ci (hr x hx)⟩
 
-/-- 検算。CI の e2e が届かない組み合わせは、CI の e2e の項目に書いても、下りた理由がなければ通らない。 -/
-example (t : TestDesign.Target) (x : t.Case) (hx : ¬t.Reaches x (.e2e .ci)) (o : t.Case → Option Justification) :
-    ¬(TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす"] o (fun _ => none) (fun _ => none) (fun _ => none)).Ranked := by
-  intro h
-  rcases h _ (.head _) x (.e2e .ci) ⟨.head _, rfl⟩ with ⟨_, hr, _⟩ | ⟨_, reason, _⟩
-  · exact hx hr
-  · cases reason
+/-- 検算。CI の e2e が届かない組み合わせは、下りた理由を添えても CI の e2e では通らない。 -/
+example (t : TestDesign.Target) (x : t.Case) (hx : ¬t.Reaches x (.e2e .ci)) (o desc : t.Case → Option Justification) :
+    ¬(TestDesign.mk t [.check [x] (.e2e .ci) "CLI を起動して照らす"] o desc (fun _ => none) (fun _ => none)).Ranked :=
+  fun h => hx (h.reaches (.head _) ⟨.head _, rfl⟩)
 
 /-- 検算。unit の項目は、下りた理由がなければ通らない。 -/
 example (t : TestDesign.Target) (x : t.Case) (o : t.Case → Option Justification) :
@@ -410,7 +414,7 @@ example (t : TestDesign.Target) (x : t.Case) (hx : t.Irreversible x) (o : t.Case
 一番上の手段で確かめる規則は通っても、unit に下ろせない。 -/
 example (t : TestDesign.Target) (x : t.Case) (hx : t.Irreversible x)
     (o : t.Case → Option Justification) (j : Justification)
-    (hp : t.PartsArgument x j) (hn : ¬t.IrreversibleArgument x j) :
+    (hr : t.Reaches x .unit) (hp : t.PartsArgument x j) (hn : ¬t.IrreversibleArgument x j) :
     let td := TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => some j) (fun _ => none) (fun _ => none)
     td.Ranked ∧ ¬td.IrreversibleAtE2e := by
   refine ⟨fun i hi x' m hc => ?_, fun h => ?_⟩
@@ -418,15 +422,15 @@ example (t : TestDesign.Target) (x : t.Case) (hx : t.Irreversible x)
     subst hi
     obtain ⟨hx', rfl⟩ := hc
     rw [List.mem_singleton.mp hx']
-    exact .inr ⟨j, rfl, fun _ => hp⟩
+    exact .inr ⟨j, rfl, hr, fun _ => hp⟩
   · obtain ⟨_, hj, hi⟩ := h.unit_argued (.head _) ⟨.head _, rfl⟩ hx
     cases hj
     exact hn hi
 
 /-- 検算。取り返しのつかない組み合わせも、下りた理由が部品からの論証と、観測せずに出してよいことの論証の両方を論じれば、
-unit に下ろしてよい。 -/
+unit が届くなら unit に下ろしてよい。 -/
 example (t : TestDesign.Target) (x : t.Case) (o : t.Case → Option Justification) (j : Justification)
-    (hp : t.PartsArgument x j) (hi : t.IrreversibleArgument x j) :
+    (hr : t.Reaches x .unit) (hp : t.PartsArgument x j) (hi : t.IrreversibleArgument x j) :
     let td := TestDesign.mk t [.check [x] .unit "部品を確かめる"] o (fun _ => some j) (fun _ => none) (fun _ => none)
     td.Ranked ∧ td.IrreversibleAtE2e := by
   refine ⟨fun i hi' x' m hc => ?_, fun i hi' x' m hc _ => ?_⟩
@@ -434,7 +438,7 @@ example (t : TestDesign.Target) (x : t.Case) (o : t.Case → Option Justificatio
     subst hi'
     obtain ⟨hx', rfl⟩ := hc
     rw [List.mem_singleton.mp hx']
-    exact .inr ⟨j, rfl, fun _ => hp⟩
+    exact .inr ⟨j, rfl, hr, fun _ => hp⟩
   · simp only [List.mem_singleton] at hi'
     subst hi'
     obtain ⟨hx', rfl⟩ := hc
