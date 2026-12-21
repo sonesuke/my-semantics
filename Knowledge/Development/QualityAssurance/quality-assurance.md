@@ -10,12 +10,13 @@ sources:
   - resource: ./Genre.lean
   - resource: ./Requirement.lean
   - resource: ../Verification/Model.lean
+  - resource: ../Behavior/Model.lean
   - resource: ../Artifact/Spec.lean
   - resource: ../Repository/Model.lean
   - resource: ../Issue/Genre.lean
 generated:
-  by: anthropic/claude-opus-5-5
-  at: "2026-12-20T09:11:18Z"
+  by: openai/gpt-6.3-astra
+  at: "2026-12-21T12:44:22Z"
 ---
 
 # 検査設計
@@ -33,6 +34,13 @@ generated:
 - 読み込みの途中で失敗したときに、文書の中の秘密の値を診断にそのまま書き出す組み合わせのように取り返しのつかないものは、外から届かなくても、まず e2e で確かめる手を探す（`TestDesign.IrreversibleAtE2e`）。unit に下ろすなら、同じ下りた理由に、部品からの論証に加えて、振る舞いを観測しないまま出してよい根拠を書く。論証を誤ったまま出せば戻せないので、部品からの論証だけでは下ろせない。e2e で確かめられず、その根拠も書けなければ、「覆わない部分」に理由を書く。CI の e2e で確かめたうえで、出したあとでは戻せないことを理由に人の e2e でも重ねて確かめてよい。人の e2e は CI の e2e より下の手段なので、重ねた理由とは別に下りた理由も要る（`TestDesign.Ranked`）。
 
 どの項目にも現れない行があれば、「覆わない部分」で理由を探す。CI の e2e より下の手段で確かめている行や、いくつもの項目で重ねて確かめている行があれば、下りた理由や重ねた理由が十分かを「判断」で読んで人が決める。取り返しのつかない行を unit で確かめていれば、下りた理由が、観測せずに出してよい根拠まで論じているかも読む。
+
+## 無権限の削除をどこで確かめるか
+
+[削除](../Behavior/behavior.md)の検査を、権限があれば削除する項目と、権限がなければ拒否し、記事が残り、表示だけが変わることを確かめる項目に分ける。受理の項目だけを何度実施しても、試せる拒否の組は覆えない。
+
+- 試せる組を検査設計から省くなら、組ごとに `TestDesign.omission` に理由を残す。その組を要件の根拠として覆ったことにはならない。
+- 変えた振る舞いの CI・AI の項目を PR で確かめないなら、項目の理由が[検証](../Verification/verification.md)の `Verification.uncovered` に入る。人の項目は品質保証で実施する。
 
 ## 人が実行する項目は何と照らすか
 
@@ -69,7 +77,8 @@ generated:
 - `Model.lean`：`Requirement.Observable`・`TestDesign.Target`・`TestDesign.Target.Case`・`TestDesign.Scope`・`TestDesign.Scope.gap`・`TestDesign.Runner`・`TestDesign.Runner.cost`・`TestDesign.Method`・`TestDesign.Method.scope`・`TestDesign.Method.runner`・`TestDesign.Method.e2e`・`TestDesign.Method.unit`・`TestDesign.Method.NoLower`・`TestDesign.Item`・`TestDesign.Item.Covers`・`TestDesign.Item.Checks`・`TestDesign`・`TestDesign.Covers`・`TestDesign.Target.Reaches`・`TestDesign.Target.PartsArgument`・`TestDesign.Target.Irreversible`・`TestDesign.Target.IrreversibleArgument`・`TestDesign.Target.Highest`・`TestDesign.Ranked`・`TestDesign.Item.Overlaps`・`TestDesign.CheckedOnce`・`TestDesign.IrreversibleAtE2e`
 - `Genre.lean`：`TestDesign.Move.target`・`TestDesign.Move.items`・`TestDesign.Move.omissions`・`TestDesign.Move.judgment`・`TestDesign.genre`・`TestDesign.Target.item`・`TestDesign.RefersTo`・`TestDesign.StatedIn`・`TestDesign.Mentions`・`Artifact.DesignPair`・`TestDesign.Subject`・`Artifact.DesignsPaired`
 - `Requirement.lean`：`Requirement.Basis.target`・`Requirement.GroundsCovered`・`Requirement.Assured`・`Artifact.ObservableAssured`・`TestDesign.TargetsBasis`・`Artifact.UnobservableJustified`
-- [検証](../Verification/verification.md)の `Model.lean`：`Requirement.Basis.HoldsIn`・`Requirement.ArguedFrom`
+- [検証](../Verification/verification.md)の `Model.lean`：`Behavior.attempts`・`TestDesign.Item.Matches`・`Verification.uncovered`・`Requirement.Basis.HoldsIn`・`Requirement.ArguedFrom`
 - [成果物](../Artifact/artifact.md)の `Spec.lean`：`Artifact.Spec.targets`・`Artifact.Spec.Covered`
 - [リポジトリ](../Repository/repository.md)の `Model.lean`：`Repository.Run`・`Repository.Recorded`・`Repository.Defect`
 - [Issue](../Issue/issue.md)の `Genre.lean`：`Issue.qaGenre`
+- [振る舞い](../Behavior/behavior.md)の `Model.lean`：`Behavior.Attempt`

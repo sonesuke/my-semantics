@@ -8,11 +8,14 @@ tags:
 sources:
   - resource: ./Model.lean
   - resource: ../Behavior/Model.lean
+  - resource: ../Observation/Model.lean
+  - resource: ../Artifact/Diff.lean
+  - resource: ../DeployApprover/Model.lean
   - resource: ../UseCase/Model.lean
   - resource: ../QualityAssurance/Model.lean
 generated:
-  by: anthropic/claude-opus-5-5
-  at: "2026-12-20T08:37:53Z"
+  by: openai/gpt-6.3-astra
+  at: "2026-12-21T12:44:22Z"
 ---
 
 # 検証
@@ -33,6 +36,17 @@ PR が扱うのは振る舞い一つか二つであり、プロダクト全体�
 
 - PR の検証だけでは、変えていない振る舞いと品質保証だけで実施する項目までは保証しない。変更前の振る舞いの実現、検査設計による仕様の網羅、品質保証の項目の成立と合わせて、変更後の成果物が正しいと言える。
 - 想定した操作列の実現は `UseCase.Matches` から[観測](../Observation/observation.md)の `UseCase.RealizedBy` へ進み、どちらの実装も仕様を満たすときの選び分けは[妥当性確認](../Validation/validation.md)の `Validation.Outcome.Better` から読める。
+
+## ガードが偽のときも照合する
+
+[振る舞い](../Behavior/behavior.md)の削除の例で、権限のある組だけを並べる `Behavior.cases` は作業の費用見積もりに残る。検査では `Behavior.attempts` を使う。無権限でも試せる要求を一つ通すだけで、記事が残っていても実現は成り立たない。拒否を返しながら記事を消す実装は、拒否後の状態で見つかる。
+
+[ユースケース](../UseCase/use-case.md)の終状態だけを比べると、途中の不正な受理を後の操作が隠し得る。そこで各段でも観測した状態と引数で照合する。仕様と噛み合う列は従来どおりガードが真の段だけを進む。拒否を試すためにその列へ無権限の削除を足す必要はない。
+
+## 拒否の変更を誰が読むか
+
+- 拒否後の表示だけを仕様で変えても、同じ名前の別の振る舞いになる。[成果物](../Artifact/artifact.md)の差分では変更に数える。[デプロイの承認者](../DeployApprover/deploy-approver.md)には、対象範囲で外から見える旧版が本番から消え、新版が初めて出るなら、旧版が「出なくなる」、新版が「加わる」に現れる。
+- 仕様を据え置いて実装だけを変えたときも、同じ状態で拒否から受理に変われば、PR でその振る舞いを確かめ直す。
 
 ## 手段は範囲と実行者の組で、どれも仕様と照らす
 
@@ -59,9 +73,11 @@ PR が扱うのは振る舞い一つか二つであり、プロダクト全体�
 ## まだ決めていないこと
 
 - AI の実動作の判定の正しさを確かめる方法（範囲の外）。ここでは記録が残ることと実装した者からの独立だけを条件とし、判定そのものの正しさは問わない。
-- ガードの外で実装が何をするか（その操作ができないことを確かめるか）。このモデルでは確かめない。
 
 ## Lean で読むもの
 
-- `Model.lean`：`Agent`・`AutomatedEvidence`・`AIEvidence.Record`・`AIEvidence.Record.Complete`・`AIEvidence`・`AIEvidence.Usable`・`HumanEvidence`・`Evidence`・`Evidence.method`・`Evidence.Usable`・`Evidence.Observed`・`Evidence.Exercises`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`・`Coverage.CheckedFor`・`CoverageFor`・`Factor.cases`・`Behavior.cases`・`Requirement.Basis.HoldsIn`・`Requirement.ArguedFrom`・`Argued`・`Argued.justifications`・`Behavior.Matches`・`UseCase.Matches`・`Artifact.Diff.ChangedBehavior`・`TestDesign.Item.method`・`TestDesign.Item.Matches`・`TestDesign.Item.ForPullRequest`・`TestDesign.Item.QualityAssuranceOnly`・`Verification`・`Verification.itemJustifications`・`Verification.uncovered`
+- `Model.lean`：`Agent`・`AutomatedEvidence`・`AIEvidence.Record`・`AIEvidence.Record.Complete`・`AIEvidence`・`AIEvidence.Usable`・`HumanEvidence`・`Evidence`・`Evidence.method`・`Evidence.Usable`・`Evidence.Observed`・`Evidence.Exercises`・`Coverage.Checked`・`Coverage`・`Coverage.justifications`・`Coverage.CheckedFor`・`CoverageFor`・`Factor.cases`・`Factor.pairs`・`Behavior.cases`・`Behavior.attempts`・`Requirement.Basis.HoldsIn`・`Requirement.ArguedFrom`・`Argued`・`Argued.justifications`・`Behavior.Matches`・`Behavior.Step.Matches`・`Behavior.StepsMatch`・`UseCase.Matches`・`Artifact.Diff.ChangedBehavior`・`TestDesign.Item.method`・`TestDesign.Item.Matches`・`TestDesign.Item.ForPullRequest`・`TestDesign.Item.QualityAssuranceOnly`・`Verification`・`Verification.itemJustifications`・`Verification.uncovered`
 - [検査設計](../QualityAssurance/quality-assurance.md)の `Model.lean`：`TestDesign.Scope`・`TestDesign.Runner`・`TestDesign.Runner.cost`・`TestDesign.Method`・`TestDesign.Method.NoLower`・`TestDesign.Item`・`TestDesign`
+- [観測](../Observation/observation.md)の `Model.lean`：`Implementation.outcome`・`Behavior.prediction`・`Behavior.RealizedBy`
+- [成果物](../Artifact/artifact.md)の `Diff.lean`：`Behavior.changes`
+- [デプロイの承認者](../DeployApprover/deploy-approver.md)の `Model.lean`：`Repository.Deployment.added`・`Repository.Deployment.removed`

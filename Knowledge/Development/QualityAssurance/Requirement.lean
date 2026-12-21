@@ -102,7 +102,7 @@ theorem Artifact.holds_of_no_reason {a : Artifact} (ho : a.ObservableAssured) (h
 
 /-- 検算。観測できる要件の、断面にある出どころの振る舞いを、検査設計が理由を添えてすべて省くと、設計は仕様を覆っても（`TestDesign.Covers`）、
 観測できない理由を添えても、観測できる要件は確かめられず、通らない。 -/
-example (a : Artifact) (r : Requirement) (b : Behavior) (x : b.guard.Case) (j j' : Justification)
+example (a : Artifact) (r : Requirement) (b : Behavior) (x : b.Attempt) (j j' : Justification)
     (hreq : a.spec.requirements = [r]) (hbasis : r.basis = [.behavior b]) (hb : b ∈ a.spec.behaviors)
     (ho : r.Observable)
     (htd : a.spec.testDesigns = [TestDesign.mk (.behavior b) [] (fun _ => some j) (fun _ => none) (fun _ => none) (fun _ => some j')]) :

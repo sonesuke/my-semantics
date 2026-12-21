@@ -170,16 +170,34 @@ theorem Factor.mem_cases : ∀ (fs : List Factor) (c : Factor.Case fs), c ∈ Fa
       exact ⟨⟨l, hl⟩, List.mem_attach _ _, List.mem_map.mpr ⟨⟨ls, hs⟩, Factor.mem_cases fs ⟨ls, hs⟩, rfl⟩⟩
 
 open Classical in
-/-- 振る舞いの組み合わせの一覧。状態の組み合わせの一覧と、引数の組み合わせの一覧を掛け合わせ、ガードを満たす組を残す。 -/
-noncomputable def Behavior.cases (b : Behavior) : List b.guard.Case :=
-  ((Factor.cases b.factors).flatMap fun c => (Factor.cases b.params).map fun x => (c, x)).filterMap
-    fun p => if h : b.guard p.1 p.2 then some ⟨p, h⟩ else none
+/-- 状態と引数を掛け合わせ、指定した条件に合う組を並べる。 -/
+noncomputable def Factor.pairs {fs ps : List Factor} (P : Factor.Case fs → Factor.Case ps → Prop) :
+    List {p : Factor.Case fs × Factor.Case ps // P p.1 p.2} :=
+  ((Factor.cases fs).flatMap fun c => (Factor.cases ps).map fun x => (c, x)).filterMap
+    fun p => if h : P p.1 p.2 then some ⟨p, h⟩ else none
 
-/-- どの組も、振る舞いの組み合わせの一覧にある。一覧の組をすべて確かめれば、ガードを満たすどの状態と引数の組も確かめたことになる。 -/
-theorem Behavior.mem_cases (b : Behavior) (x : b.guard.Case) : x ∈ b.cases := by
+/-- 条件に合う組は一覧から漏れない。 -/
+theorem Factor.mem_pairs {fs ps : List Factor} (P : Factor.Case fs → Factor.Case ps → Prop)
+    (x : {p : Factor.Case fs × Factor.Case ps // P p.1 p.2}) : x ∈ Factor.pairs P := by
   refine List.mem_filterMap.mpr ⟨x.1, List.mem_flatMap.mpr ⟨x.1.1, Factor.mem_cases _ _,
     List.mem_map.mpr ⟨x.1.2, Factor.mem_cases _ _, rfl⟩⟩, ?_⟩
   simp [x.2]
+
+/-- 費用の見積もりで使う、受理する組の一覧。 -/
+noncomputable def Behavior.cases (b : Behavior) : List b.guard.Case :=
+  Factor.pairs b.guard
+
+/-- ガードを満たす組は、どれも受理の一覧にある。 -/
+theorem Behavior.mem_cases (b : Behavior) (x : b.guard.Case) : x ∈ b.cases :=
+  Factor.mem_pairs b.guard x
+
+/-- 検査設計で覆う一覧。試せる拒否も含む。 -/
+noncomputable def Behavior.attempts (b : Behavior) : List b.Attempt :=
+  Factor.pairs b.Checkable
+
+/-- 受理も、外から試せる拒否も、一覧から漏れない。 -/
+theorem Behavior.mem_attempts (b : Behavior) (x : b.Attempt) : x ∈ b.attempts :=
+  Factor.mem_pairs b.Checkable x
 
 /-! ## 要件の論証
 
@@ -222,24 +240,91 @@ theorem Argued.justification_none_of_justifications_nil {α : Type} {P : α → 
 
 /-! ## 検証と品質保証の分担 -/
 
-/-- 照合した。実装全体 `impl` で、振る舞い `b` の操作に、組 `x` の状態と引数を渡して動かし、観測した新たな状態が、期待値と同じ。
-検証が確かめるのは、ガードを満たす状態と引数の組一つずつの、この一致である。 -/
-def Behavior.Matches (b : Behavior) (impl : List Implementation) (x : b.guard.Case) : Prop :=
-  Implementation.observe impl b.name b.factors b.params x.1.1 x.1.2 = b.expected x
+/-- 一組の照合。受理・拒否とその後の状態をともに比べる。 -/
+def Behavior.Matches (b : Behavior) (impl : List Implementation) (x : b.Attempt) : Prop :=
+  Implementation.outcome impl b.name b.factors b.params x.val.1 x.val.2 = b.prediction x
 
-/-- ユースケースを照合した。成果物 `a` で、始まりの状態に合う状態から、具体化した列の操作を順に動かして着いた状態が、
-ユースケース `u` の期待値に合う。PR の検証の条件からは外し、品質保証の項目として確かめる。 -/
+/-- 一覧の全件一致と実現は同じ。 -/
+theorem Behavior.realizedBy_iff (b : Behavior) (impl : List Implementation) :
+    b.RealizedBy impl ↔ ∀ x ∈ b.attempts, b.Matches impl x :=
+  ⟨fun h x _ => h x, fun h x => h x (b.mem_attempts x)⟩
+
+/-- ガードが偽なら、たとえ状態に違いがなくても受理は一致しない。 -/
+theorem Behavior.not_matches_of_accepted {b : Behavior} {impl : List Implementation} (x : b.Attempt)
+    (h : ¬b.guard x.val.1 x.val.2) {s : Factor.Case b.factors}
+    (ha : Implementation.outcome impl b.name b.factors b.params x.val.1 x.val.2 = .accepted s) :
+    ¬b.Matches impl x := by
+  unfold Behavior.Matches
+  rw [ha, Behavior.prediction, dite_eq_right h]
+  simp
+
+/-- 拒否が一致すれば、許した位置以外の水準は操作の前のままである。 -/
+theorem Behavior.Matches.preserves {b : Behavior} {impl : List Implementation} {x : b.Attempt}
+    (hm : b.Matches impl x) (h : ¬b.guard x.val.1 x.val.2) {r : Behavior.Refusal x.val.1}
+    (hr : b.refusal x.val.1 x.val.2 h = .ok r) (i : Nat) (hi : i ∉ r.mayChange) :
+    (Implementation.observe impl b.name b.factors b.params x.val.1 x.val.2).val[i]? = x.val.1.val[i]? := by
+  unfold Behavior.Matches at hm
+  rw [Implementation.observe, hm, Behavior.prediction_refused x h hr]
+  exact r.preserves i hi
+
+/-- 一歩の照合。システムの状態で実際に渡した組を、振る舞いの照合に戻す。 -/
+def Behavior.Step.Matches : {fs : List Factor} → Behavior.Step fs → List Implementation → Factor.Case fs → Prop
+  | _, ⟨⟨b, rfl⟩, arg⟩, impl, c => ∃ h, b.Matches impl ⟨(c, arg), h⟩
+
+/-- 観測した状態を次へ渡し、途中の不正な受理や拒否も一歩ごとに検出する。 -/
+def Behavior.StepsMatch {fs : List Factor} (impl : List Implementation) :
+    List (Behavior.Step fs) → Factor.Case fs → Prop
+  | [], _ => True
+  | st :: rest, c => st.Matches impl c ∧ Behavior.StepsMatch impl rest (st.observe impl c)
+
+/-- ユースケースの照合。終状態の照合に加え、具体化した列の各段を照合する。品質保証で確かめる。 -/
 def UseCase.Matches (u : UseCase) (a : Artifact) : Prop :=
-  u.RealizedIn a
+  u.RealizedIn a ∧ ∀ fs, a.spec.StateOn fs → ∀ c : Factor.Case fs, c.Agrees u.start →
+    ∀ run, u.Run a.spec.behaviors run → Behavior.StepsMatch a.code run c
+
+/-- ガードを満たす列は、実現された振る舞いだけで各段の照合ができる。 -/
+theorem Behavior.Leads.stepsMatch {impl : List Implementation} {fs : List Factor} {run : List (Behavior.Step fs)}
+    {c c' : Factor.Case fs} (h : Behavior.Leads run c c') (hr : ∀ st ∈ run, st.behavior.behavior.RealizedBy impl) :
+    Behavior.StepsMatch impl run c := by
+  induction h with
+  | nil => trivial
+  | @cons st l c c' g _ ih =>
+    have hb := hr st List.mem_cons_self
+    constructor
+    · rcases st with ⟨⟨b, rfl⟩, arg⟩
+      exact ⟨_, hb (b.accepted ⟨(c, arg), g⟩)⟩
+    · rw [Behavior.Step.observe, Behavior.On.observe_eq _ hb _ _ g]
+      exact ih fun st' hst => hr st' (List.mem_cons_of_mem _ hst)
+
+/-- 既存の噛み合うユースケースは、従来と同じ前提で照合できる。 -/
+theorem UseCase.matches_of_behaviors {u : UseCase} {a : Artifact}
+    (hc : ∀ fs, a.spec.StateOn fs → u.Coherent fs a.spec.behaviors)
+    (hb : ∀ b ∈ a.spec.behaviors, b.RealizedBy a.code) : u.Matches a := by
+  refine ⟨fun fs hs => UseCase.realizedBy_of_behaviors (hc fs hs) hb, ?_⟩
+  intro fs hs c hcs run hr
+  obtain ⟨_, hl, _⟩ := hc fs hs c hcs run hr
+  exact hl.stepsMatch fun st hst => hb _ (UseCase.Step.RunBy.behavior_mem hr st hst)
 
 /-- PR が変えた振る舞い。変更後の仕様にある振る舞いのうち、変更前の仕様にない（追加・変更された）もの、
 または実装の変更で観測される結果が変わったもの。 -/
 def Artifact.Diff.ChangedBehavior (d : Artifact.Diff) (b : Behavior) : Prop :=
   b ∈ d.after.spec.behaviors ∧
     (b ∉ d.before.spec.behaviors ∨
-      ∃ x : b.guard.Case,
-        Implementation.observe d.before.code b.name b.factors b.params x.1.1 x.1.2 ≠
-          Implementation.observe d.after.code b.name b.factors b.params x.1.1 x.1.2)
+      ∃ x : b.Attempt,
+        Implementation.outcome d.before.code b.name b.factors b.params x.1.1 x.1.2 ≠
+          Implementation.outcome d.after.code b.name b.factors b.params x.1.1 x.1.2)
+
+/-- 拒否の期待だけを替えても、同じ操作の別の仕様になる。 -/
+theorem Behavior.ne_of_refusal {b : Behavior} {r : ∀ c x, ¬b.guard c x → Except String (Behavior.Refusal c)}
+    (h : r ≠ b.refusal) : {b with refusal := r} ≠ b := by
+  cases b
+  simp_all
+
+/-- 検算。拒否の期待だけを替えた操作を PR の検証に含める。 -/
+example (d : Artifact.Diff) (b : Behavior) (r : ∀ c x, ¬b.guard c x → Except String (Behavior.Refusal c))
+    (h : r ≠ b.refusal) (hb : d.before.spec.behaviors = [b])
+    (ha : {b with refusal := r} ∈ d.after.spec.behaviors) : d.ChangedBehavior {b with refusal := r} :=
+  ⟨ha, .inl (by rw [hb, List.mem_singleton]; exact Behavior.ne_of_refusal h)⟩
 
 /-- 検査項目の手段。ペルソナの試行は、ペルソナ（人）が実装の全体を使って目的を達成できるかを見るので、範囲を e2e、実行者を人に数える。
 試行が照らす相手は仕様ではなく目的（妥当性確認の側）だが、証拠の強さと繰り返しの費用は、検証の手段と同じ二つの軸で測れる。 -/
@@ -304,12 +389,12 @@ theorem TestDesign.Item.useCase_check_matches_iff (u : UseCase) (m : TestDesign.
 
 /-- 人が実行する項目は、加えた外から見える振る舞いであっても、PR の検証の条件に入らない。 -/
 theorem TestDesign.Item.not_forPullRequest_human (d : Artifact.Diff) (b : Behavior)
-    (cases : List b.guard.Case) {m : TestDesign.Method} (hm : m.runner = .human) (j : String) :
+    (cases : List b.Attempt) {m : TestDesign.Method} (hm : m.runner = .human) (j : String) :
     ¬(TestDesign.Item.check (t := .behavior b) cases m j).ForPullRequest d := by
   simp [TestDesign.Item.ForPullRequest, hm]
 
 /-- 人が実行する項目は、品質保証の項目である。 -/
-theorem TestDesign.Item.qaOnly_human (b : Behavior) (cases : List b.guard.Case) {m : TestDesign.Method}
+theorem TestDesign.Item.qaOnly_human (b : Behavior) (cases : List b.Attempt) {m : TestDesign.Method}
     (hm : m.runner = .human) (j : String) :
     (TestDesign.Item.check (t := .behavior b) cases m j).QualityAssuranceOnly := by
   simp [TestDesign.Item.QualityAssuranceOnly, hm]
@@ -437,6 +522,16 @@ theorem Verification.item_justification_none {d : Artifact.Diff} {automated : Li
   have := h ⟨td, htd⟩ (List.mem_attach _ _) ⟨item, hi⟩ (List.mem_attach _ _)
   simpa [hf] using this
 
+/-- 拒否の検査も含め、PR が受け持つ項目を確かめない理由は PR の逸脱に現れる。 -/
+theorem Verification.mem_uncovered {d : Artifact.Diff} {automated : List Evidence}
+    (v : Verification d automated) {td : TestDesign} (htd : td ∈ d.after.spec.testDesigns)
+    {item : TestDesign.Item td.target} (hi : item ∈ td.items) (hf : item.ForPullRequest d)
+    {j : Justification} (hj : (v.items td htd item hi hf).justification = some j) : j ∈ v.uncovered := by
+  apply List.mem_append_right
+  refine List.mem_flatMap.mpr ⟨⟨td, htd⟩, List.mem_attach _ _, ?_⟩
+  refine List.mem_filterMap.mpr ⟨⟨item, hi⟩, List.mem_attach _ _, ?_⟩
+  simpa [hf] using hj
+
 /-- 自動で確かめられた証拠が観測され、確かめない検査項目がなければ、
 変えた振る舞いに対応する PR 検証の検査項目はどれも成果物で満たされる。 -/
 theorem Verification.items_match {d : Artifact.Diff} {automated : List Evidence}
@@ -493,8 +588,8 @@ theorem Verification.behaviors_realized {d : Artifact.Diff} {automated : List Ev
   · intro x
     have hmem : b ∈ d.before.spec.behaviors :=
       Classical.byContradiction fun hnot => hch ⟨hb, .inl hnot⟩
-    have hobs : Implementation.observe d.before.code b.name b.factors b.params x.1.1 x.1.2 =
-        Implementation.observe d.after.code b.name b.factors b.params x.1.1 x.1.2 :=
+    have hobs : Implementation.outcome d.before.code b.name b.factors b.params x.1.1 x.1.2 =
+        Implementation.outcome d.after.code b.name b.factors b.params x.1.1 x.1.2 :=
       Classical.byContradiction fun hne => hch ⟨hb, .inr ⟨x, hne⟩⟩
     rw [← hobs]
     exact hbase b hmem x
@@ -551,6 +646,84 @@ theorem Verification.realizes_of_uncovered_nil {d : Artifact.Diff} {automated : 
 
 /-! ## 検算 -/
 
+/-- 検算。拒否の期待だけを替えたときも、外から見える変更に数える。 -/
+example (b : Behavior) (r : ∀ c x, ¬b.guard c x → Except String (Behavior.Refusal c))
+    (h : r ≠ b.refusal) (he : b.Exposed) :
+    Behavior.changes [b] [{b with refusal := r}] = [.modify b {b with refusal := r}] ∧
+      (Behavior.Change.modify b {b with refusal := r}).Exposed :=
+  ⟨Behavior.changes_replace (l₁ := []) (l₂ := []) (by simp) rfl (Behavior.ne_of_refusal h), Or.inl he⟩
+
+/-- 検算。仕様と操作後の状態が同じでも、拒否から受理に変われば検証対象に戻る。 -/
+example (d : Artifact.Diff) (b : Behavior) (hb : b ∈ d.after.spec.behaviors) (x : b.Attempt)
+    (s : Factor.Case b.factors)
+    (h₁ : Implementation.outcome d.before.code b.name b.factors b.params x.val.1 x.val.2 = .refused s)
+    (h₂ : Implementation.outcome d.after.code b.name b.factors b.params x.val.1 x.val.2 = .accepted s) :
+    d.ChangedBehavior b :=
+  ⟨hb, .inr ⟨x, by rw [h₁, h₂]; simp⟩⟩
+
+/-- 検算。受理後の失敗と同じ状態を返しても、受理すべき組を拒否してはいけない。 -/
+example (b : Behavior) (impl : List Implementation) (x : b.guard.Case)
+    (hr : Implementation.outcome impl b.name b.factors b.params x.val.1 x.val.2 = .refused (b.expected x)) :
+    ¬b.Matches impl (b.accepted x) := by
+  rw [Behavior.Matches, Behavior.prediction_accepted _ x.property]
+  simp [Behavior.accepted, hr]
+
+/-- 検算。具体化した列が試せる偽の組から始まり、実装が受理したら、終状態にかかわらず一致しない。 -/
+example (u : UseCase) (a : Artifact) (b : Behavior) (x : b.Attempt)
+    (hs : a.spec.StateOn b.factors) (hc : x.val.1.Agrees u.start)
+    (rest : List (Behavior.Step b.factors))
+    (hr : u.Run a.spec.behaviors (⟨⟨b, rfl⟩, x.val.2⟩ :: rest))
+    (hg : ¬b.guard x.val.1 x.val.2) (s : Factor.Case b.factors)
+    (ha : Implementation.outcome a.code b.name b.factors b.params x.val.1 x.val.2 = .accepted s) :
+    ¬u.Matches a := by
+  intro hm
+  obtain ⟨⟨_, h⟩, _⟩ := hm.2 _ hs _ hc _ hr
+  exact Behavior.not_matches_of_accepted x hg ha h
+
+/-- 検算。無権限の削除を受理したら、観測・一組の照合・その組を含む検査項目のどれも通らない。
+拒否を返しても記事を消していれば通らない。記事を残し、表示だけを変えるのが正しい。 -/
+example (a : Artifact) (present deleted blank denied admin guest : Level)
+    (hd : deleted ≠ present) (hg : guest ≠ admin) :
+    let fs : List Factor := [⟨"記事", [present, deleted]⟩, ⟨"表示", [blank, denied]⟩]
+    let ps : List Factor := [⟨"権限", [admin, guest]⟩]
+    let before : Factor.Case fs := ⟨[present, blank], by simp [fs, Factor.Fits]⟩
+    let gone : Factor.Case fs := ⟨[deleted, blank], by simp [fs, Factor.Fits]⟩
+    let kept : Factor.Case fs := ⟨[present, denied], by simp [fs, Factor.Fits]⟩
+    let arg : Factor.Case ps := ⟨[guest], by simp [ps, Factor.Fits]⟩
+    let b : Behavior := {
+      name := "削除", factors := fs, params := ps
+      guard := fun _ x => x.val = [admin]
+      expected := fun _ => gone
+      refusal := fun c _ _ => by
+        classical
+        exact if h : c = before then .ok ⟨kept, [1], by
+          subst c
+          intro i hi
+          match i with
+          | 0 => rfl
+          | 1 => simp at hi
+          | _ + 2 => rfl⟩ else .ok ⟨c, [], fun _ _ => rfl⟩ }
+    let result := Implementation.outcome a.code b.name fs ps before arg
+    ∃ x : b.Attempt, x.val = (before, arg) ∧
+      (b.Matches a.code x ↔ result = .refused kept) ∧
+      (result = .refused gone → ¬b.Matches a.code x) ∧
+      (result = .accepted gone → ¬b.RealizedBy a.code ∧ ¬b.Matches a.code x ∧
+        ¬(TestDesign.Item.check (t := .behavior b) [x] (.e2e .ci) "拒否・記事・表示").Matches a) := by
+  intro fs ps before gone kept arg b result
+  have hg' : ¬b.guard before arg := by simp [b, arg, hg]
+  have hr : ∃ r, b.refusal before arg hg' = .ok r ∧ r.after = kept := by simp [b]
+  obtain ⟨r, hr, hk⟩ := hr
+  let x : b.Attempt := ⟨(before, arg), fun _ => ⟨r, hr⟩⟩
+  have he : b.Matches a.code x ↔ result = .refused kept := by
+    rw [Behavior.Matches, Behavior.prediction_refused x hg' hr, hk]
+  refine ⟨x, rfl, he, ?_, ?_⟩
+  · intro h hm
+    have eq := Behavior.Outcome.refused.inj (h.symm.trans (he.mp hm))
+    exact hd (List.cons.inj (congrArg Subtype.val eq)).1
+  · intro ha
+    have hn := Behavior.not_matches_of_accepted (impl := a.code) x hg' ha
+    exact ⟨fun h => hn (h x), hn, fun h => hn (h x List.mem_cons_self)⟩
+
 /-- 検算。ユースケースの畳み込みの照合が成り立たない断面でも、変えた振る舞いの項目がなく要件の論証があれば PR の検証は通る。
 ユースケースの畳み込みの照合は PR の検証の条件から外れ、品質保証の項目になるため。 -/
 example (d : Artifact.Diff) (automated : List Evidence) (u : UseCase)
@@ -580,7 +753,7 @@ example (d : Artifact.Diff) (automated : List Evidence) (u : UseCase)
 人の項目は品質保証へ移る。 -/
 example (d : Artifact.Diff) (automated : List Evidence) (b : Behavior)
     (_hch : d.ChangedBehavior b) (_hexp : b.Exposed)
-    (xs ys : List b.guard.Case)
+    (xs ys : List b.Attempt)
     (hauto : (∀ e ∈ automated, e.Observed) → ∀ x ∈ xs, b.Matches d.after.code x)
     (htd : d.after.spec.testDesigns =
       [TestDesign.mk (.behavior b)
