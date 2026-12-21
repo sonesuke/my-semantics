@@ -9,31 +9,58 @@ namespace Knowledge.Development
 
 /-! ## 観測される振る舞い
 
-期待される振る舞い（`Behavior`）は、ガードを満たす状態と引数の組ごとに期待値（操作のあとの状態）を持ち、仕様の側にある。
-観測される振る舞いは、実装全体が決め、操作を動かしたときに返る新たな状態として現れる。二つをガードを満たす状態と引数の組ごとに照合して、
-同じなら、実装全体が振る舞いを実現している。 -/
+受理か拒否かを、操作後の状態と一緒に観測する。同じ状態でも、拒否すべき操作を受理したら一致しない。 -/
 
-/-- 観測される振る舞い。実装全体 `impl` で、名前 `op` の操作を、因子 `fs` の状態 `c` と、引数の因子 `ps` の引数 `x` を渡して
-動かしたときに返る新たな状態。一つの振る舞いは複数の実装の協調で実現されるので、実装全体が、操作と、状態と引数の組ごとに決める。中身は開かない（状態をそのまま返す値は、
-型が空でないことを示すためだけに置く）。 -/
-noncomputable opaque Implementation.observe : (impl : List Implementation) → (op : String) → (fs ps : List Factor) →
-    Factor.Case fs → Factor.Case ps → Factor.Case fs :=
-  fun _ _ _ _ c _ => c
+/-- 操作の結果。受理後の失敗でも受理の側に状態を持つ。 -/
+inductive Behavior.Outcome (fs : List Factor) where
+  | accepted (after : Factor.Case fs)
+  | refused (after : Factor.Case fs)
 
-/-- 実装全体が振る舞いを実現する。ガードを満たすどの状態と引数の組を渡しても、実装全体が返す新たな状態が、期待値と同じ。
-ガードの外の組では、操作ができないので、照合しない。 -/
+/-- 実装全体を動かした結果。仕様のガードに依存させず、不正な受理も観測できるようにする。 -/
+noncomputable opaque Implementation.outcome : List Implementation → String → (fs ps : List Factor) →
+    Factor.Case fs → Factor.Case ps → Behavior.Outcome fs :=
+  fun _ _ _ _ c _ => .accepted c
+
+/-- 操作列で次の一歩に渡す状態。 -/
+noncomputable def Implementation.observe (impl : List Implementation) (op : String) (fs ps : List Factor)
+    (c : Factor.Case fs) (x : Factor.Case ps) : Factor.Case fs :=
+  match Implementation.outcome impl op fs ps c x with
+  | .accepted s | .refused s => s
+
+open Classical in
+/-- 組ごとの期待。拒否のときは、試せることから拒否後の期待値を取り出す。 -/
+noncomputable def Behavior.prediction (b : Behavior) (x : b.Attempt) : Behavior.Outcome b.factors :=
+  if h : b.guard x.val.1 x.val.2 then .accepted (b.expected ⟨x.val, h⟩)
+  else .refused (x.property h).choose.after
+
+/-- 真の組では、従来の受理後の状態を期待する。 -/
+theorem Behavior.prediction_accepted {b : Behavior} (x : b.Attempt) (h : b.guard x.val.1 x.val.2) :
+    b.prediction x = .accepted (b.expected ⟨x.val, h⟩) := by
+  rw [Behavior.prediction, dite_eq_left h]
+
+/-- 偽の組では、仕様で指定した拒否後の状態まで決まる。 -/
+theorem Behavior.prediction_refused {b : Behavior} (x : b.Attempt) (h : ¬b.guard x.val.1 x.val.2)
+    {r : Behavior.Refusal x.val.1} (hr : b.refusal x.val.1 x.val.2 h = .ok r) :
+    b.prediction x = .refused r.after := by
+  rw [Behavior.prediction, dite_eq_right h, Except.ok.inj ((x.property h).choose_spec.symm.trans hr)]
+
+/-- 実装全体が振る舞いを実現する。照合するどの組でも、受理・拒否とその後の状態が一致する。 -/
 def Behavior.RealizedBy (b : Behavior) (impl : List Implementation) : Prop :=
-  ∀ x : b.guard.Case, Implementation.observe impl b.name b.factors b.params x.1.1 x.1.2 = b.expected x
+  ∀ x : b.Attempt, Implementation.outcome impl b.name b.factors b.params x.val.1 x.val.2 = b.prediction x
 
 /-- 実現しているなら、ガードを満たすどの状態と引数の組を渡しても、観測は期待値と同じ。 -/
 theorem Behavior.RealizedBy.observe_eq {b : Behavior} {impl : List Implementation} (h : b.RealizedBy impl)
-    (x : b.guard.Case) : Implementation.observe impl b.name b.factors b.params x.1.1 x.1.2 = b.expected x :=
-  h x
+    (x : b.guard.Case) : Implementation.observe impl b.name b.factors b.params x.1.1 x.1.2 = b.expected x := by
+  have he := h (b.accepted x)
+  rw [Behavior.prediction_accepted _ x.property] at he
+  simp only [Behavior.accepted] at he
+  unfold Implementation.observe
+  rw [he]
 
 /-- 観測が期待値と違う、ガードを満たす状態と引数の組が一つでもあれば、実装全体は振る舞いを実現していない。 -/
 theorem Behavior.not_realizedBy_of_case {b : Behavior} {impl : List Implementation} (x : b.guard.Case)
     (hc : Implementation.observe impl b.name b.factors b.params x.1.1 x.1.2 ≠ b.expected x) : ¬b.RealizedBy impl :=
-  fun h => hc (h x)
+  fun h => hc (h.observe_eq x)
 
 /-! ## 観測される畳み込み
 
@@ -54,7 +81,7 @@ def UseCase.RealizedBy (u : UseCase) (fs : List Factor) (bs : List Behavior) (im
 theorem Behavior.On.observe_eq : ∀ {fs : List Factor} (b : Behavior.On fs) {impl : List Implementation},
     b.behavior.RealizedBy impl → ∀ (c : Factor.Case fs) (x : Factor.Case b.behavior.params) (g : b.guard c x),
       Implementation.observe impl b.behavior.name fs b.behavior.params c x = b.expected ⟨(c, x), g⟩
-  | _, ⟨_, rfl⟩, _, h, c, x, g => h ⟨(c, x), g⟩
+  | _, ⟨_, rfl⟩, _, h, c, x, g => h.observe_eq ⟨(c, x), g⟩
 
 /-- 列のどの振る舞いも実現されていれば、ガードを満たして着く道筋では、観測される畳み込みは、着いた状態と同じ。 -/
 theorem Behavior.Leads.observe {impl : List Implementation} {fs : List Factor} {run : List (Behavior.Step fs)}
@@ -71,7 +98,7 @@ theorem Behavior.Leads.observe {impl : List Implementation} {fs : List Factor} {
 
 /-- 振る舞いと噛み合うユースケースは、振る舞いの並びのどの振る舞いも実現されていれば、実現されている。
 振る舞いを単体で確かめた結果から、ユースケースの実現を論証で導ける。噛み合うユースケースは、ガードを満たす道筋だけを通るので、
-ガードの外の組を照合していなくても導ける。 -/
+拒否後の状態を次の一歩に渡す必要はない。 -/
 theorem UseCase.realizedBy_of_behaviors {u : UseCase} {fs : List Factor} {bs : List Behavior} {impl : List Implementation}
     (hc : u.Coherent fs bs) (hb : ∀ b ∈ bs, b.RealizedBy impl) : u.RealizedBy fs bs impl := by
   intro c hcs run hr

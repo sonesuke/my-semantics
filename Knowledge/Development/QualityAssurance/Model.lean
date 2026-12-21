@@ -15,9 +15,9 @@ inductive TestDesign.Target where
   | useCase (u : UseCase)
   | constraint (c : Constraint)
 
-/-- 覆う単位。操作できる状態と引数の組を漏れなく見る。操作列の照合と制約への適合は、それぞれ全体で一つ。 -/
+/-- 覆う単位。受理する組と試せる拒否を含む状態と引数の組を漏れなく見る。操作列の照合と制約への適合は、それぞれ全体で一つ。 -/
 def TestDesign.Target.Case : TestDesign.Target → Type
-  | .behavior b => b.guard.Case
+  | .behavior b => b.Attempt
   | .useCase _ | .constraint _ => Unit
 
 /-! ## 検査の手段
@@ -332,14 +332,26 @@ example (t : TestDesign.Target) (j : Justification) :
   fun _ => .inr ⟨j, rfl⟩
 
 /-- 検算。組が一つでもあれば、項目も理由もない設計は通らない。 -/
-example (b : Behavior) (x : b.guard.Case) :
+example (b : Behavior) (x : b.Attempt) :
     ¬(TestDesign.mk (.behavior b) [] (fun _ => none) (fun _ => none) (fun _ => none) (fun _ => none)).Covers := by
   intro h
   obtain ⟨i, hi, _⟩ := h.checked x rfl
   exact List.not_mem_nil hi
 
+/-- 検算。受理する組をいくつ確かめても、試せる拒否を理由なく省いた設計は通らない。 -/
+example (b : Behavior) (x : b.Attempt) (hx : ¬b.guard x.val.1 x.val.2)
+    (xs : List b.guard.Case) :
+    ¬(TestDesign.mk (.behavior b) [.check (xs.map b.accepted) (.e2e .ci) "受理だけ"]
+      (fun _ => none) (fun _ => none) (fun _ => none) (fun _ => none)).Covers := by
+  intro h
+  obtain ⟨i, hi, hc⟩ := h.checked x rfl
+  obtain rfl := List.mem_singleton.mp hi
+  obtain ⟨y, _, he⟩ := List.mem_map.mp (show x ∈ xs.map b.accepted from hc)
+  subst x
+  exact hx y.property
+
 /-- 検算。別の手段で分担して全体を覆えば、省く理由はいらない。 -/
-example (b : Behavior) (xs ys : List b.guard.Case) (h : ∀ x, x ∈ xs ∨ x ∈ ys) :
+example (b : Behavior) (xs ys : List b.Attempt) (h : ∀ x, x ∈ xs ∨ x ∈ ys) :
     (TestDesign.mk (.behavior b)
       [.check xs (.e2e .ci) "CLI を起動して入力の水準を網羅する", .check ys (.e2e .ai) "端末の表示を AI が読む"]
       (fun _ => none) (fun _ => none) (fun _ => none) (fun _ => none)).Covers := by
