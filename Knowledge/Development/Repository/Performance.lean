@@ -133,57 +133,81 @@ theorem Performance.Flow.resolutionLeadTime_eq_sum {f : Performance.Flow} (h : f
 /-! ## 記録との突き合わせ -/
 
 /-- ID が、番号 `n` の Issue を指す。 -/
-def Activity.Ref.isIssue (n : Nat) : Activity.Ref → Bool
+def Performance.refersIssue (n : Nat) : Activity.Ref → Bool
   | .issue m => m == n
   | _ => false
 
-/-- 本人からの返事の出来事。 -/
-def Activity.Event.Kind.isReplied : Activity.Event.Kind → Bool
-  | .replied => true
-  | _ => false
-
 /-- PR `n` が差し戻された出来事。 -/
-def Activity.Event.Kind.isReturned (n : Nat) : Activity.Event.Kind → Bool
+def Performance.isReturn (n : Nat) : Activity.Event.Kind → Bool
   | .reviewed m .returned => m == n
   | _ => false
 
-/-- 出来事の並び（古い順）から読む、本人への問いと返事の時刻の組。問いは、その後の最初の返事と組にする。 -/
-def Activity.Event.replyWaits : List Activity.Event → List (Activity.Time × Activity.Time)
-  | [] => []
-  | e :: es =>
+/-- 返事を待っている問いの時刻 `p` から、出来事の並び（古い順）を読む。返事の前に問いが重なれば、最初の問いから一つの返事までを一つの待ちとし、
+同じ返事を二度数えない。 -/
+def Performance.replyWaitsFrom : Option Activity.Time → List Activity.Event → List (Activity.Time × Activity.Time)
+  | _, [] => []
+  | p, e :: es =>
     match e.kind with
-    | .asked =>
-      match es.find? (·.kind.isReplied) with
-      | some r => (e.time, r.time) :: Activity.Event.replyWaits es
-      | none => Activity.Event.replyWaits es
-    | _ => Activity.Event.replyWaits es
+    | .asked => Performance.replyWaitsFrom (some (p.getD e.time)) es
+    | .replied =>
+      match p with
+      | some a => (a, e.time) :: Performance.replyWaitsFrom none es
+      | none => Performance.replyWaitsFrom none es
+    | _ => Performance.replyWaitsFrom p es
+
+/-- 出来事の並び（古い順）から読む、本人への問いと返事の時刻の組。 -/
+def Performance.replyWaits (es : List Activity.Event) : List (Activity.Time × Activity.Time) :=
+  Performance.replyWaitsFrom none es
 
 /-- 記録のすべての出来事。 -/
-def Activity.Log.events (l : Activity.Log) : List Activity.Event :=
+def Performance.events (l : Activity.Log) : List Activity.Event :=
   l.works.flatMap (·.events)
 
 /-- 番号 `n` の Issue に向き合った仕事の一片。 -/
-def Activity.Log.worksOn (l : Activity.Log) (n : Nat) : List Activity.Work :=
-  l.works.filter fun w => w.subjects.any (Activity.Ref.isIssue n)
+def Performance.worksOn (l : Activity.Log) (n : Nat) : List Activity.Work :=
+  l.works.filter fun w => w.subjects.any (Performance.refersIssue n)
 
 /-- PR ごとの差し戻しの回数。記録にある、PR `n` が差し戻された出来事の数。 -/
-def Activity.Log.returnCount (l : Activity.Log) (n : Nat) : Nat :=
-  l.events.countP (·.kind.isReturned n)
+def Performance.returnCount (l : Activity.Log) (n : Nat) : Nat :=
+  (Performance.events l).countP (Performance.isReturn n ·.kind)
 
-/-- 流れが、作業の記録と合う。記録が時刻を持つ区切りの出来事は、記録から読む。
+/-- 流れが、観測の記録と合う。記録が時刻を持つ区切りの出来事は、記録から読む。
 出し直しは、同じ PR を出した出来事が再び記録されたものと読む。
-Issue が開いた時刻、取り込まれた時刻、main に届いた時刻は、記録が出来事として持たないので、ここでは問わない。 -/
+Issue が開いた時刻、取り込まれた時刻、main に届いた時刻は、記録が出来事として持たないので、ここでは問わない。
+取り込まれた時刻と main に届いた時刻は、リポジトリの状態と結ぶ（`Performance.Flow.Ends`）。 -/
 structure Performance.Flow.Agrees (f : Performance.Flow) (l : Activity.Log) : Prop where
-  started : ∃ w ∈ l.worksOn f.issue, (⟨f.started, .started⟩ : Activity.Event) ∈ w.events -- 着手
+  started : ∃ w ∈ Performance.worksOn l f.issue, (⟨f.started, .started⟩ : Activity.Event) ∈ w.events -- 着手
   submitted : ∀ t ∈ f.rounds.map (·.submitted) ++ [f.submitted],
-    (⟨t, .pullRequestOpened f.pullRequest⟩ : Activity.Event) ∈ l.events -- PR を出した（出し直した）
-  returned : ∀ r ∈ f.rounds, (⟨r.returned, .reviewed f.pullRequest .returned⟩ : Activity.Event) ∈ l.events -- 差し戻された
-  returnCount : l.returnCount f.pullRequest = f.rounds.length -- 差し戻しの回数
-  approved : (⟨f.approved, .reviewed f.pullRequest .approved⟩ : Activity.Event) ∈ l.events -- 承認された
+    (⟨t, .pullRequestOpened f.pullRequest⟩ : Activity.Event) ∈ Performance.events l -- PR を出した（出し直した）
+  returned : ∀ r ∈ f.rounds,
+    (⟨r.returned, .reviewed f.pullRequest .returned⟩ : Activity.Event) ∈ Performance.events l -- 差し戻された
+  returnCount : Performance.returnCount l f.pullRequest = f.rounds.length -- 差し戻しの回数
+  approved : (⟨f.approved, .reviewed f.pullRequest .approved⟩ : Activity.Event) ∈ Performance.events l -- 承認された
   parent : match f.parentPullRequest with
-    | some m => (⟨f.parentSubmitted, .pullRequestOpened m⟩ : Activity.Event) ∈ l.events
+    | some m => (⟨f.parentSubmitted, .pullRequestOpened m⟩ : Activity.Event) ∈ Performance.events l
     | none => f.parentSubmitted = f.merged ∧ f.reachedMain = f.merged -- 親 PR が出た
-  questions : f.questions = (l.worksOn f.issue).flatMap fun w => Activity.Event.replyWaits w.events -- 問いと返事
+  questions : f.questions = (Performance.worksOn l f.issue).flatMap fun w => Performance.replyWaits w.events -- 問いと返事
+
+/-- リポジトリの状態 `s` で、Issue `i` がブランチ `n` の成果物で済んでいる（`Issue.DoneAt`）。 -/
+def Performance.DoneOn (s : Repository) (i : Issue) (n : String) : Prop :=
+  ∃ b, s.branch? n = some b ∧ i.DoneAt b.artifact s.RefactoringMerged
+
+/-- 二つのリードタイムの終わりの時刻が、リポジトリの状態の移り変わり `states` と合う。
+取り込まれた時刻は、Issue があるブランチで済んだ（`Issue.DoneAt`）最初の時刻で、main に届いた時刻は、
+Issue が済んだブランチが main に届いた（`Repository.Reaches`）最初の時刻である。
+リポジトリは時刻を持たないので、`Performance.Tracks` と同じく、測るときの前提として置く。 -/
+structure Performance.Flow.Ends (f : Performance.Flow) (states : Activity.Time → Repository) (ids : Activity.Ids) : Prop where
+  merged : ∀ t i, ids.issue f.issue = some i → ((∃ n, Performance.DoneOn (states t) i n) ↔ f.merged ≤ t)
+  reachedMain : ∀ t i, ids.issue f.issue = some i →
+    ((∃ n, Performance.DoneOn (states t) i n ∧ (states t).Reaches n) ↔ f.reachedMain ≤ t)
+
+/-- 終わりの時刻が状態と合えば、取り込まれた時刻は main に届いた時刻より後にならない。
+main に届いたときには、届いたブランチで済んでいるためである。 -/
+theorem Performance.Flow.Ends.merged_le {f : Performance.Flow} {states : Activity.Time → Repository}
+    {ids : Activity.Ids} (h : f.Ends states ids) {i : Issue} (hi : ids.issue f.issue = some i) :
+    f.merged ≤ f.reachedMain := by
+  obtain ⟨n, hd, -⟩ := (h.reachedMain f.reachedMain i hi).mpr (Nat.le_refl _)
+  exact (h.merged f.reachedMain i hi).mp ⟨n, hd⟩
 
 /-! ## ボトルネック -/
 
@@ -322,20 +346,20 @@ abbrev Performance.Calendar := Activity.Time → Performance.Band
 abbrev Performance.Group := Activity.Role × Activity.Model × Performance.Band
 
 /-- 仕事の一片のくくり。時間帯は、始めた時刻で決める。 -/
-def Activity.Work.group (cal : Performance.Calendar) (w : Activity.Work) : Performance.Group :=
+def Performance.group (cal : Performance.Calendar) (w : Activity.Work) : Performance.Group :=
   (w.role, w.model, cal w.start)
 
 /-- くくり `g` に入る仕事の一片。 -/
-def Activity.Log.inGroup (l : Activity.Log) (cal : Performance.Calendar) (g : Performance.Group) : List Activity.Work :=
-  l.works.filter fun w => decide (w.group cal = g)
+def Performance.inGroup (l : Activity.Log) (cal : Performance.Calendar) (g : Performance.Group) : List Activity.Work :=
+  l.works.filter fun w => decide (Performance.group cal w = g)
 
 /-- 仕事の一片の経過時間。終わっていない仕事は、測る時刻 `now` までを数える。 -/
-def Activity.Work.elapsed (now : Activity.Time) (w : Activity.Work) : Nat :=
+def Performance.elapsed (now : Activity.Time) (w : Activity.Work) : Nat :=
   w.finish.getD now - w.start
 
 /-- 仕事の一片が、本人の返事を待った時間。 -/
-def Activity.Work.replyWait (w : Activity.Work) : Nat :=
-  ((Activity.Event.replyWaits w.events).map fun q => q.2 - q.1).sum
+def Performance.replyWait (w : Activity.Work) : Nat :=
+  ((Performance.replyWaits w.events).map fun q => q.2 - q.1).sum
 
 /-- 三つの時間。 -/
 structure Performance.Times where
@@ -346,13 +370,13 @@ structure Performance.Times where
 /-- 仕事の一片の並びの三つの時間。どのモデルが人かは、外から与える（`human`）。
 agent が動いた時間は、agent の仕事の経過時間から、本人の返事を待った時間を除いたもの。人が向き合った時間は、人の仕事の経過時間。 -/
 def Performance.times (human : Activity.Model → Bool) (now : Activity.Time) (ws : List Activity.Work) : Performance.Times where
-  elapsed := (ws.map (·.elapsed now)).sum
-  agent := ((ws.filter fun w => !human w.model).map fun w => w.elapsed now - w.replyWait).sum
-  human := ((ws.filter fun w => human w.model).map (·.elapsed now)).sum
+  elapsed := (ws.map (Performance.elapsed now)).sum
+  agent := ((ws.filter fun w => !human w.model).map fun w => Performance.elapsed now w - Performance.replyWait w).sum
+  human := ((ws.filter fun w => human w.model).map (Performance.elapsed now)).sum
 
 /-- 本人への問いから返事までの時間を、問いの時間帯ごとに並べる。人がいたかは、線を引かずにこの並びから読む。 -/
-def Activity.Log.replyWaitsByBand (l : Activity.Log) (cal : Performance.Calendar) : List (Performance.Band × Nat) :=
-  l.works.flatMap fun w => (Activity.Event.replyWaits w.events).map fun q => (cal q.1, q.2 - q.1)
+def Performance.replyWaitsByBand (l : Activity.Log) (cal : Performance.Calendar) : List (Performance.Band × Nat) :=
+  l.works.flatMap fun w => (Performance.replyWaits w.events).map fun q => (cal q.1, q.2 - q.1)
 
 /-! ## 検算 -/
 
@@ -364,8 +388,12 @@ example : let f : Performance.Flow := ⟨453, 460, some 461, 0, 2, [⟨10, 15⟩
   decide
 
 /-- 差し戻しの回数は、PR ごとに数える。 -/
-example : Activity.Log.returnCount ⟨[⟨.developer, ⟨"anthropic", "claude-opus"⟩, 0, some 30, .passed, [.issue 453],
+example : Performance.returnCount ⟨[⟨.developer, ⟨"anthropic", "claude-opus"⟩, 0, some 30, .passed, [.issue 453],
     [⟨10, .pullRequestOpened 460⟩, ⟨15, .reviewed 460 .returned⟩, ⟨16, .reviewed 461 .returned⟩,
       ⟨20, .pullRequestOpened 460⟩, ⟨25, .reviewed 460 .approved⟩]⟩], []⟩ 460 = 1 := by decide
+
+/-- 返事の前に問いが重なっても、最初の問いから返事までを一つの待ちとして数える。 -/
+example : Performance.replyWaits [⟨1, .asked⟩, ⟨3, .asked⟩, ⟨5, .replied⟩, ⟨7, .asked⟩, ⟨8, .replied⟩] = [(1, 5), (7, 8)] := by
+  decide
 
 end Knowledge.Development
