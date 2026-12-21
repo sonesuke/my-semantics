@@ -12,6 +12,7 @@ sources:
   - resource: ./Model.lean
   - resource: ../Repository/Performance.lean
   - resource: ../Activity/Model.lean
+  - resource: ../Task/SplitCost.lean
 generated:
   by: claude/claude-opus-5-5
   at: "2026-12-21T00:00:00Z"
@@ -40,15 +41,30 @@ generated:
 
 報告の数字が記録から導けるのは、流れが記録に結べている（`RepositoryReporter.Grounded`）ときである。たとえば、同じ Issue の流れが二つあっても、取り込まれた時刻と main に届いた時刻はリポジトリの状態から一つに決まり、報告者が選ぶ余地はない。
 
+## 速さと並べて添えるもの
+
+速さ（三つの時間）だけでは、モデルも役割も選べない。表のセル（`RepositoryReporter.Cell`）は、次のものを三つの時間と並べて持つ。セルの型が持つので、添えない表は報告の数字として作れない。
+
+| 添えるもの     | 添えないと                               | 読み方                                                                                                                                      |
+| -------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 試行の数       | 試行が一つのモデルがたまたま速く見える   | どのセルも一つ以上（`RepositoryReporter.trials_pos`）                                                                                       |
+| 重さ           | 軽い仕事ばかり当たったモデルが速く見える | [割り方](../Task/task.md)の子の費用の見込み（`RepositoryReporter.Weighed`）。違えばそのまま比べない（`RepositoryReporter.Cell.Comparable`） |
+| 任免の区切り   | 任免を変える前と後が一つのセルに混ざる   | 同じセルの仕事の間に、その役割の任免を変えた時点はない（`RepositoryReporter.inCell_no_appointment`）                                        |
+| 差し戻しの回数 | 速いが差し戻されるモデルを選ぶ           | 速さと並べて、いつも読む                                                                                                                    |
+
+任免を変えた時点そのものも、報告の節として作業の記録から写す。差し戻しの回数を速さと並べるのは、[リポジトリ](../Repository/repository.md)のとおり取り返しのつかなさが人が払う費用より優先し、速さを理由に確かめを削らないためである。
+
+人がいたかは、線を引かずに、問いから返事までの時間をそのまま並べる（`RepositoryReporter.replies_raw`）。「何分以内ならいた」という線は、報告の数字の入力にない。
+
 ## まだ決めていないこと
 
-- 報告に添える注意（試行の数、仕事の重さ、任免を変えた時点）は、ここでは扱わない。
 - Issue が開いた時刻は、作業の記録が出来事として持たず、開いていた期間と開いている Issue の対応（`Performance.Tracks`）を通してしか記録に結ばれない。同じ番号の期間が二つあるときに一つに決まるかは、まだ示していない。
 - 終わりの時刻の結び（`Performance.Flow.Ends`）は、済んだ状態が以後ずっと続くことを求め、済んだブランチはどれでもよい。報告者はこれをそのまま前提にしている。
 - 報告をどう集計して出すかの仕組みは持たない。
 
 ## Lean で読むもの
 
-- `Model.lean`：`RepositoryReporter.Question.*`・`RepositoryReporter.questions`・`RepositoryReporter.Part`・`RepositoryReporter.parts`・`RepositoryReporter.Part.answers`・`RepositoryReporter.purpose`・`RepositoryReporter.owner`・`RepositoryReporter.ReadsAsOwner`・`RepositoryReporter.Part.name`・`RepositoryReporter.Part.move`・`RepositoryReporter.genre`・`RepositoryReporter.document`・`RepositoryReporter.Figures`・`RepositoryReporter.figures`・`RepositoryReporter.Grounded`・`RepositoryReporter.States`・`RepositoryReporter.Describes`・`RepositoryReporter.writer`
+- `Model.lean`：`RepositoryReporter.Question.*`・`RepositoryReporter.questions`・`RepositoryReporter.Part`・`RepositoryReporter.parts`・`RepositoryReporter.Part.answers`・`RepositoryReporter.purpose`・`RepositoryReporter.owner`・`RepositoryReporter.ReadsAsOwner`・`RepositoryReporter.Part.name`・`RepositoryReporter.Part.move`・`RepositoryReporter.genre`・`RepositoryReporter.document`・`RepositoryReporter.era`・`RepositoryReporter.Key`・`RepositoryReporter.key`・`RepositoryReporter.inCell`・`RepositoryReporter.workWeight`・`RepositoryReporter.Cell`・`RepositoryReporter.cell`・`RepositoryReporter.Cell.Comparable`・`RepositoryReporter.Weighed`・`RepositoryReporter.Figures`・`RepositoryReporter.figures`・`RepositoryReporter.Grounded`・`RepositoryReporter.States`・`RepositoryReporter.Describes`・`RepositoryReporter.writer`
 - [リポジトリ](../Repository/repository.md)の `Performance.lean`：`Performance.Flow.Agrees`・`Performance.Flow.Ends`・`Performance.Tracks`
-- [作業の記録](../Activity/activity.md)の `Model.lean`：`Activity.Log`
+- [作業の記録](../Activity/activity.md)の `Model.lean`：`Activity.Log`・`Activity.Appointment`
+- [割り方](../Task/task.md)の `SplitCost.lean`：`Task.Plan.childCost`・`Task.Plan.splitCost`
