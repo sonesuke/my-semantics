@@ -174,33 +174,35 @@ def RepositoryReporter.Cell.Comparable (x y : RepositoryReporter.Cell) : Prop :=
 instance (x y : RepositoryReporter.Cell) : Decidable (x.Comparable y) :=
   inferInstanceAs (Decidable (_ = _))
 
-/-- 重さが、分割の費用から読める。番号 `n` の Issue が、割る時点の断面とともに計画の子 `plans n` なら、重さはその断面で見込んだ子の費用
-（`Task.Plan.childCost`）で、計画の子でない Issue の重さは 0 である。重さは割る時点の見込みで、測ったものではない。 -/
-def RepositoryReporter.Weighed (weight : Nat → Nat) (plans : Nat → Option (Task.Plan × Artifact)) (c : Developer)
+/-- 重さが、分割の費用から読める。番号 `n` の Issue は、番号の引き先 `ids` が引く Issue で、重さは、その Issue が表す計画の子の費用
+（`Task.Plan.childCost`）を、割る時点の断面 `split n` で見込んだものである。引けない番号の重さは 0 である。
+どの計画を当てるかは、作業の記録とリポジトリの記録を結ぶ番号の引き先（`RepositoryReporter.Grounded`）で決まる。
+割る時点の断面は、どちらの記録も持たないので、前提として与える。重さは見込みで、測ったものではない。 -/
+def RepositoryReporter.Weighed (weight : Nat → Nat) (ids : Activity.Ids) (split : Nat → Artifact) (c : Developer)
     (automated : List Evidence) (upper : DomainModeling.Context) : Prop :=
-  ∀ n, weight n = ((plans n).map fun pa => pa.1.childCost c automated upper pa.2).getD 0
+  ∀ n, weight n = ((ids.issue n).map fun i => i.taskPlan.childCost c automated upper (split n)).getD 0
 
-/-- 親の計画の子の Issue の重さを足しても、割り方の費用（`Task.Plan.splitCost`）を超えない。重さは、割り方の費用を子に分けたものである。 -/
-theorem RepositoryReporter.Weighed.sum_le {weight : Nat → Nat} {plans : Nat → Option (Task.Plan × Artifact)}
+/-- 親 Issue の子の番号の重さを足しても、親の計画の割り方の費用（`Task.Plan.splitCost`）を超えない。
+子をどれも同じ断面で割ったなら、重さは、割り方の費用を子に分けたものである。 -/
+theorem RepositoryReporter.Weighed.sum_le {weight : Nat → Nat} {ids : Activity.Ids} {split : Nat → Artifact}
     {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
-    (h : RepositoryReporter.Weighed weight plans c automated upper) (i : Task.Plan) (a : Artifact) (ns : List Nat)
-    (hns : ns.map plans = i.children.map fun p => some (p, a)) :
-    (ns.map weight).sum ≤ i.splitCost c automated upper a := by
+    (h : RepositoryReporter.Weighed weight ids split c automated upper) (i : Issue) (a : Artifact) (ns : List Nat)
+    (hns : ns.map ids.issue = i.children.map some) (ha : ∀ n ∈ ns, split n = a) :
+    (ns.map weight).sum ≤ i.taskPlan.splitCost c automated upper a := by
   have hw : ns.map weight =
-      (ns.map plans).map fun o => (o.map fun pa => pa.1.childCost c automated upper pa.2).getD 0 := by
-    rw [List.map_map]; exact List.map_congr_left fun n _ => h n
-  rw [hw, hns, List.map_map]
+      (ns.map ids.issue).map fun o => (o.map fun j => j.taskPlan.childCost c automated upper a).getD 0 := by
+    rw [List.map_map]; exact List.map_congr_left fun n hn => by rw [h n, ha n hn]; rfl
+  rw [hw, hns, List.map_map, Issue.children, List.map_map]
   exact Nat.le_add_right _ _
 
-/-- 重さが分割の費用から読めるなら、セルの重さは、セルの仕事の一片が向き合った Issue の子の費用の見込みを足したものである。
-重さを報告者が選ぶ余地はない。 -/
-theorem RepositoryReporter.Weighed.cell_weight {weight : Nat → Nat} {plans : Nat → Option (Task.Plan × Artifact)}
+/-- 重さが分割の費用から読めるなら、セルの重さは、セルの仕事の一片が向き合った Issue の子の費用の見込みを足したものである。 -/
+theorem RepositoryReporter.Weighed.cell_weight {weight : Nat → Nat} {ids : Activity.Ids} {split : Nat → Artifact}
     {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
-    (h : RepositoryReporter.Weighed weight plans c automated upper) (l : Activity.Log) (cal : Performance.Calendar)
+    (h : RepositoryReporter.Weighed weight ids split c automated upper) (l : Activity.Log) (cal : Performance.Calendar)
     (human : Activity.Model → Bool) (now : Activity.Time) (k : RepositoryReporter.Key) :
     (RepositoryReporter.cell l cal weight human now k).weight =
       ((RepositoryReporter.inCell l cal k).map fun w => ((w.subjects.filterMap RepositoryReporter.issueOf).map fun n =>
-        ((plans n).map fun pa => pa.1.childCost c automated upper pa.2).getD 0).sum).sum := by
+        ((ids.issue n).map fun i => i.taskPlan.childCost c automated upper (split n)).getD 0).sum).sum := by
   show ((RepositoryReporter.inCell l cal k).map (RepositoryReporter.workWeight weight)).sum = _
   congr 1; refine List.map_congr_left fun w _ => ?_
   exact congrArg List.sum (List.map_congr_left fun n _ => h n)
@@ -217,8 +219,8 @@ structure RepositoryReporter.Figures where
   replies : List (Performance.Band × Nat)              -- 問いの時間帯ごとの、返事までの時間
 
 /-- 記録から報告の数字を導く。入力は、作業の記録 `l`、片付いた流れ `fs`、暦 `cal`、Issue の重さ `weight`、どのモデルが人か `human`、
-測る時刻 `now` だけで、報告者の判断は入らない。重さは、分割の費用から読める（`RepositoryReporter.Weighed`）ものを与え、
-そのときセルの重さは子の費用の見込みの和に決まる（`RepositoryReporter.Weighed.cell_weight`）。セルは、記録にある仕事の一片の鍵を重ねずに並べる。
+測る時刻 `now` だけである。重さは、分割の費用から読める（`RepositoryReporter.Weighed`）ものを与える。そのとき、当てる計画は番号の引き先で決まり、
+セルの重さは子の費用の見込みの和になる（`RepositoryReporter.Weighed.cell_weight`）。割る時点の断面だけは、前提として与える。セルは、記録にある仕事の一片の鍵を重ねずに並べる。
 人がいたかの線（返事が何分以内ならいた）は入力にないので、報告者は持たない。 -/
 def RepositoryReporter.figures (l : Activity.Log) (fs : List Performance.Flow) (cal : Performance.Calendar)
     (weight : Nat → Nat) (human : Activity.Model → Bool) (now : Activity.Time) : RepositoryReporter.Figures where
@@ -295,6 +297,19 @@ structure RepositoryReporter.Grounded (l : Activity.Log) (states : Activity.Time
   ends : ∀ f ∈ fs, f.Ends states ids             -- 終わりの時刻がリポジトリの状態と合う
   tracks : Performance.Tracks states ids spans   -- 開いていた期間が開いている Issue と合う
   spans : ∀ f ∈ fs, f.span ∈ spans               -- 流れの期間は、開いていた期間に入る
+
+/-- 流れが記録に結べていれば、記録にある仕事の一片が向き合った Issue の番号は、どれも Issue を引き、重さはその Issue の子の費用の見込みである。
+向き合った Issue の重さを、計画がないとして 0 にすることはできない。 -/
+theorem RepositoryReporter.Grounded.weight {l : Activity.Log} {states : Activity.Time → Repository}
+    {ids : Activity.Ids} {now : Activity.Time} {spans : List Performance.Span} {fs : List Performance.Flow}
+    (h : RepositoryReporter.Grounded l states ids now spans fs) {weight : Nat → Nat} {split : Nat → Artifact}
+    {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    (hw : RepositoryReporter.Weighed weight ids split c automated upper) {w : Activity.Work} (hwl : w ∈ l.works)
+    {n : Nat} (hn : Activity.Ref.issue n ∈ w.subjects) :
+    ∃ i, ids.issue n = some i ∧ weight n = i.taskPlan.childCost c automated upper (split n) := by
+  have hr : (ids.issue n).isSome := h.linked w hwl (.issue n) (List.mem_append_left _ hn)
+  obtain ⟨i, hi⟩ := Option.isSome_iff_exists.mp hr
+  exact ⟨i, hi, by rw [hw n, hi]; rfl⟩
 
 /-- 差し戻しの回数は、流れが持つ差し戻された審査の数と一致する。報告の回数は作業の記録から数え、流れと食い違わない。 -/
 theorem RepositoryReporter.Grounded.returns {l : Activity.Log} {states : Activity.Time → Repository}
