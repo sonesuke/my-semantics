@@ -69,14 +69,15 @@ theorem reader_using {r : Recipient w} (h : n.channel.Reaches n.reach r) :
     refine ⟨by simp [Recipient.destination, hi, hr], Nat.le_of_not_lt fun lt => ?_⟩
     cases hi.symm.trans (r.beforeUse.mpr lt)
 
-/-- 主張の根拠の振る舞いは、読む人の輪にも出ている。主張の型は直前のデプロイに出ていることを求め、
+/-- 主張で照らし合わせた各操作に対応する振る舞いは、読む人の輪にも出ている。主張の型は直前のデプロイに出ていることを求め、
 届ける輪はそのデプロイの範囲の中にあるため。 -/
-theorem claim_liveAt (c : Backed s) : ∃ b, s.LiveAt n.ring b := by
-  obtain ⟨b, hb⟩ := c.claim.exists_live
-  obtain ⟨d, hd, hm⟩ := hb
+theorem claim_liveAt (c : Backed s) : ∀ a ∈ Claim.actions c.outcome, ∃ b : Behavior, s.LiveAt n.ring b ∧
+    b.factors = c.factors ∧ b.name = a.name ∧ b.params = a.params := by
+  intro a ha
+  obtain ⟨b, ⟨d, hd, hm⟩, hf, hn, hp⟩ := c.claim.live a ha
   rw [n.last, List.getLast?_concat] at hd
   cases hd
-  exact ⟨b, n.liveAt_iff.mpr hm⟩
+  exact ⟨b, n.liveAt_iff.mpr hm, hf, hn, hp⟩
 
 /-- 検算。狭い輪で先に出していた振る舞いは、その輪の利用者には加わるものにならない。 -/
 example {b : Behavior} (before : Repository.Deployment.LiveAt n.pre n.ring b) : b ∉ n.added :=
