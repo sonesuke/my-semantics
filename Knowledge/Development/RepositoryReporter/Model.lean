@@ -167,13 +167,12 @@ def RepositoryReporter.cell (l : Activity.Log) (cal : Performance.Calendar) (wei
   ⟨k.1, k.2, ws.length, (ws.map (RepositoryReporter.workWeight weight)).sum, Performance.times human now ws,
     (ws.flatMap (·.events)).countP (RepositoryReporter.returned ·.kind)⟩
 
-/-- そのまま比べられる。二つのセルの重さが同じで、同じ役割なら任免の区切りも同じ。重さが違えば、三つの時間の差は仕事の重さの差でもありうる。
-同じ役割で区切りが違えば、任免を変える前と後である。 -/
+/-- そのまま比べられる。二つのセルの重さが同じ。重さが違えば、三つの時間の差は仕事の重さの差でもありうる。 -/
 def RepositoryReporter.Cell.Comparable (x y : RepositoryReporter.Cell) : Prop :=
-  x.weight = y.weight ∧ (x.group.1 = y.group.1 → x.era = y.era)
+  x.weight = y.weight
 
 instance (x y : RepositoryReporter.Cell) : Decidable (x.Comparable y) :=
-  inferInstanceAs (Decidable (_ ∧ (_ → _)))
+  inferInstanceAs (Decidable (_ = _))
 
 /-- 重さが、分割の費用から読める。番号 `n` の Issue が、割る時点の断面とともに計画の子 `plans n` なら、重さはその断面で見込んだ子の費用
 （`Task.Plan.childCost`）で、計画の子でない Issue の重さは 0 である。重さは割る時点の見込みで、測ったものではない。 -/
@@ -193,6 +192,19 @@ theorem RepositoryReporter.Weighed.sum_le {weight : Nat → Nat} {plans : Nat �
   rw [hw, hns, List.map_map]
   exact Nat.le_add_right _ _
 
+/-- 重さが分割の費用から読めるなら、セルの重さは、セルの仕事の一片が向き合った Issue の子の費用の見込みを足したものである。
+重さを報告者が選ぶ余地はない。 -/
+theorem RepositoryReporter.Weighed.cell_weight {weight : Nat → Nat} {plans : Nat → Option (Task.Plan × Artifact)}
+    {c : Developer} {automated : List Evidence} {upper : DomainModeling.Context}
+    (h : RepositoryReporter.Weighed weight plans c automated upper) (l : Activity.Log) (cal : Performance.Calendar)
+    (human : Activity.Model → Bool) (now : Activity.Time) (k : RepositoryReporter.Key) :
+    (RepositoryReporter.cell l cal weight human now k).weight =
+      ((RepositoryReporter.inCell l cal k).map fun w => ((w.subjects.filterMap RepositoryReporter.issueOf).map fun n =>
+        ((plans n).map fun pa => pa.1.childCost c automated upper pa.2).getD 0).sum).sum := by
+  show ((RepositoryReporter.inCell l cal k).map (RepositoryReporter.workWeight weight)).sum = _
+  congr 1; refine List.map_congr_left fun w _ => ?_
+  exact congrArg List.sum (List.map_congr_left fun n _ => h n)
+
 /-! ## 記録から導く数字 -/
 
 /-- 報告の数字。どの部分の数字も、記録から導く（`RepositoryReporter.figures`）。 -/
@@ -205,7 +217,8 @@ structure RepositoryReporter.Figures where
   replies : List (Performance.Band × Nat)              -- 問いの時間帯ごとの、返事までの時間
 
 /-- 記録から報告の数字を導く。入力は、作業の記録 `l`、片付いた流れ `fs`、暦 `cal`、Issue の重さ `weight`、どのモデルが人か `human`、
-測る時刻 `now` だけで、報告者の判断は入らない。セルは、記録にある仕事の一片の鍵を重ねずに並べる。
+測る時刻 `now` だけで、報告者の判断は入らない。重さは、分割の費用から読める（`RepositoryReporter.Weighed`）ものを与え、
+そのときセルの重さは子の費用の見込みの和に決まる（`RepositoryReporter.Weighed.cell_weight`）。セルは、記録にある仕事の一片の鍵を重ねずに並べる。
 人がいたかの線（返事が何分以内ならいた）は入力にないので、報告者は持たない。 -/
 def RepositoryReporter.figures (l : Activity.Log) (fs : List Performance.Flow) (cal : Performance.Calendar)
     (weight : Nat → Nat) (human : Activity.Model → Bool) (now : Activity.Time) : RepositoryReporter.Figures where
