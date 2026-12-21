@@ -23,6 +23,7 @@
 - [検査設計](./QualityAssurance/quality-assurance.md)
 - [リファクタリング](./Refactoring/refactoring.md)
 - [リポジトリ](./Repository/repository.md)
+- [リポジトリ報告者](./RepositoryReporter/repository-reporter.md)
 - [Requestor](./Requestor/requestor.md)
 - [要件](./Requirement/requirement.md)
 - [ルール](./Rule/rule.md)
