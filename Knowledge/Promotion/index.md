@@ -4,3 +4,4 @@
 
 - [プロモーション](./promotion.md)
 - [ジャーニー](./Journey/journey.md)
+- [リリースノート](./ReleaseNote/release-note.md)
