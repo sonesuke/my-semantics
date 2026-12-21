@@ -120,7 +120,7 @@ structure RepositoryReporter.Figures where
   returns : List (Nat × Nat)                           -- PR ごとの差し戻しの回数
   replies : List (Performance.Band × Nat)              -- 問いの時間帯ごとの、返事までの時間
 
-/-- 記録から報告の数字を導く。入力は、観測の記録 `l`、片付いた流れ `fs`、暦 `cal`、どのモデルが人か `human`、測る時刻 `now` だけで、
+/-- 記録から報告の数字を導く。入力は、作業の記録 `l`、片付いた流れ `fs`、暦 `cal`、どのモデルが人か `human`、測る時刻 `now` だけで、
 報告者の判断は入らない。くくりは、記録にある仕事の一片のくくりを重ねずに並べる。 -/
 def RepositoryReporter.figures (l : Activity.Log) (fs : List Performance.Flow) (cal : Performance.Calendar)
     (human : Activity.Model → Bool) (now : Activity.Time) : RepositoryReporter.Figures where
@@ -131,18 +131,18 @@ def RepositoryReporter.figures (l : Activity.Log) (fs : List Performance.Flow) (
   returns := fs.map fun f => (f.pullRequest, Performance.returnCount l f.pullRequest)
   replies := Performance.replyWaitsByBand l cal
 
-/-- 流れが、記録に結べている。観測の記録 `l` がリポジトリの記録と結べ、どの流れも観測の記録と合い（`Performance.Flow.Agrees`）、
+/-- 流れが、記録に結べている。作業の記録 `l` がリポジトリの記録と結べ、どの流れも作業の記録と合い（`Performance.Flow.Agrees`）、
 終わりの時刻がリポジトリの状態の移り変わりと合い（`Performance.Flow.Ends`）、開いていた期間が開いている Issue と合う
 （`Performance.Tracks`）。記録の決まりではなく、報告の数字が記録から導けるための前提である。 -/
 structure RepositoryReporter.Grounded (l : Activity.Log) (states : Activity.Time → Repository) (ids : Activity.Ids)
     (now : Activity.Time) (spans : List Performance.Span) (fs : List Performance.Flow) : Prop where
-  linked : l.Linked (states now) ids             -- 観測の記録がリポジトリの記録と結べる
-  agrees : ∀ f ∈ fs, f.Agrees l                  -- 流れが観測の記録と合う
+  linked : l.Linked (states now) ids             -- 作業の記録がリポジトリの記録と結べる
+  agrees : ∀ f ∈ fs, f.Agrees l                  -- 流れが作業の記録と合う
   ends : ∀ f ∈ fs, f.Ends states ids             -- 終わりの時刻がリポジトリの状態と合う
   tracks : Performance.Tracks states ids spans   -- 開いていた期間が開いている Issue と合う
   spans : ∀ f ∈ fs, f.span ∈ spans               -- 流れの期間は、開いていた期間に入る
 
-/-- 差し戻しの回数は、流れが持つ差し戻された審査の数と一致する。報告の回数は観測の記録から数え、流れと食い違わない。 -/
+/-- 差し戻しの回数は、流れが持つ差し戻された審査の数と一致する。報告の回数は作業の記録から数え、流れと食い違わない。 -/
 theorem RepositoryReporter.Grounded.returns {l : Activity.Log} {states : Activity.Time → Repository}
     {ids : Activity.Ids} {now : Activity.Time} {spans : List Performance.Span} {fs : List Performance.Flow}
     (h : RepositoryReporter.Grounded l states ids now spans fs) (cal : Performance.Calendar)
