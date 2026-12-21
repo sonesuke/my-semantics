@@ -13,3 +13,4 @@ okf_version: "0.3"
 - [Documentation](./Documentation/index.md)
 - [DomainModeling](./DomainModeling/index.md)
 - [InformationArchitecture](./InformationArchitecture/index.md)
+- [Promotion](./Promotion/index.md)
