@@ -4,6 +4,7 @@
 
 ## 構成
 
+- [作業の記録](./Activity/activity.md)
 - [アクター](./Actor/actor.md)
 - [成果物](./Artifact/artifact.md)
 - [振る舞い](./Behavior/behavior.md)
