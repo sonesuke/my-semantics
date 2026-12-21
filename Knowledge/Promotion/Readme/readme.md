@@ -11,7 +11,7 @@ sources:
   - resource: ../Journey/Model.lean
 generated:
   by: claude/claude-opus-5-5
-  at: "2026-12-21T12:00:00Z"
+  at: "2026-12-21T11:08:00Z"
 ---
 
 # README

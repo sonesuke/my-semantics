@@ -51,7 +51,7 @@ example {d : Document} (hg : d.genre = Readme.genre) (hc : d.Conforms) :
   simp [Readme.purpose, Readme.Question.achievable, Readme.Question.cost, he] at this
 
 /-- README で出会う場所。検討している人が読み、使い始める段階へ進む。
-読者の役割と文書の種類が合わず、主張から作った事柄だけを述べていなければ作れない。 -/
+読者の役割と文書の種類が合わず、主張が支える事柄だけを述べていなければ作れない。 -/
 noncomputable def Readme.place {s : Repository} (search : Nat) (R : Reader) (d : Document) (time : Nat → Nat)
     (ss : List (Statement s)) (_ : R.role = Readme.reader) (_ : d.genre = Readme.genre)
     (_ : (Statement.writer ss Readme.genre).Faithful d) : Place :=
