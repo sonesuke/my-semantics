@@ -1,12 +1,13 @@
 ---
 type: concept
 title: リポジトリ
-description: ブランチの集まり。main も幹というブランチで、どのブランチも役割・分かれ元・出来事の履歴を持ち、Issue に依存しない。ブランチへ入れるのも閉じるのも、PR の承認による。今の成果物も、Issue と PR の状態も、履歴と承認から求める。デプロイは、取り込みとは別に幹の断面を外に出す、戻せない出来事で、承認されたものだけが外に出る。外から見える振る舞いの変更は、狭い範囲で出してから広げる。
+description: ブランチの集まり。main も幹というブランチで、どのブランチも役割・分かれ元・出来事の履歴を持ち、Issue に依存しない。ブランチへ入れるのも閉じるのも、PR の承認による。今の成果物も、Issue と PR の状態も、履歴と承認から求める。デプロイは、取り込みとは別に幹の断面を外に出す、戻せない出来事で、承認されたものだけが外に出る。外から見える振る舞いの変更は、狭い範囲で出してから広げる。リポジトリの性能は、作業の記録から、リードタイムと七つの待ちで測る。
 tags:
   - development
   - repository
   - branch
   - deploy
+  - performance
 sources:
   - resource: ./Branch.lean
   - resource: ./Model.lean
@@ -14,9 +15,11 @@ sources:
   - resource: ../DeployApprover/Model.lean
   - resource: ../Deviation/Model.lean
   - resource: ../PullRequest/Model.lean
+  - resource: ./Performance.lean
+  - resource: ../Activity/Model.lean
 generated:
   by: claude/claude-opus-5-5
-  at: "2026-12-20T08:17:23Z"
+  at: "2026-12-21T00:00:00Z"
 ---
 
 # リポジトリ
@@ -124,6 +127,29 @@ P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ
 
 デプロイは、リポジトリが変わる一歩（`Repository.Step`）で、[プロジェクトマネージャー](../ProjectManager/project-manager.md)がこの決まりを見張る。デプロイは取り返しのつかなさが起きる地点そのもので、この決まりはデプロイでだけ破れるためである。
 
+## リポジトリの性能を測る
+
+測るものは、[作業の記録](../Activity/activity.md)から読む。リポジトリの決まりも承認も、測ったものを読まない。速さを理由に、取り返しのつかなさの確かめを削らないためである。
+
+二つのリードタイムの終わりは、「親のブランチに入った子が閉じ、解決されるまで」の表の二つの行に当たる。作業のリードタイムは子が閉じる行で、解決のリードタイムは子が解決される行で終わる。二つの差の w5 と w6 は、親の PR を待つ時間で、子をいくつ束ねるかで変わる。
+
+| 時刻 | 出来事                       | 始まる待ち |
+| ---- | ---------------------------- | ---------- |
+| 0    | Issue が開く                 | w1         |
+| 2    | 着手                         | w2         |
+| 10   | PR を出す                    | w3         |
+| 15   | 差し戻される                 | w2         |
+| 20   | 出し直す                     | w3         |
+| 25   | 承認される                   | w4         |
+| 30   | 親のブランチに入る（閉じる） | w5         |
+| 40   | 親 PR が出る                 | w6         |
+| 50   | main に届く（解決される）    | なし       |
+
+この例では、作業のリードタイムが 30、解決のリードタイムが 50 で、差の 20 が w5 と w6 である。12 に本人へ問い、14 に返事が来たなら、その 2 は w7 で、w2 の途中に重なる。
+
+- ボトルネックは w7 も含めて比べる。w7 は本人の判断待ちで、ほかの待ちと重なるが、本人に何を問うかで減らせる待ちだからである。
+- Little の法則は、開いていた期間の並びについて示した。開いている Issue（`Repository.OpenIssue`）の数で直接示さないのは、リポジトリが時刻を持たないためである。時刻ごとの状態と開いていた期間が合うこと（`Performance.Tracks`）を、測るときの前提として置く。
+
 ## まだ決めていないこと
 
 - 範囲の最大（すべての利用者）と、環境の種類（ステージングなど）。今は範囲を入れ子の輪として持つだけで、どの輪がすべての利用者かを持たない。
@@ -132,6 +158,10 @@ P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ
 - 狭い範囲で出した結果の良し悪しを、承認者がどう判断するか。
 - 承認を実行しても、解決されたものが解決されたまま残ること。履歴は積むだけなので成り立つ見込みだが、定理にしていない。
 - 親のブランチにだけ入った段階の閉じた子を、割り直しで済んだ子として残すこと。割り直し（`Task.Plan.Resplit`）を当てる Requestor とプロジェクトマネージャーは、子が済んだか（`Issue.DoneAt`）を main の成果物（`Repository.artifact`）で決めるので、この段階の子は済んだ子に数えられるとは限らず、Lean はこれを保証しない。
+- 作業の記録が出来事として持たない時刻（Issue が開いた・取り込まれた・main に届いた）を、記録に足すか。今は流れ（`Performance.Flow`）に外から与える。出し直しを記録にどう残すかも、決まっていない。
+- 区切りの出来事の時刻の順を、記録の決まりにするか。今は測るときの前提（`Performance.Flow.Ordered`）である。
+- 人の仕事を記録にどう残すか。今は、どのモデルが人かを外から与える（`Performance.times`）。
+- 片付いていない流れの待ちを、どう測るか。
 
 ## 現在の断面と Issue・PR の記録をたどる
 
@@ -149,3 +179,5 @@ P がさらに親 Q の子なら、P の親の PR は Q の親のブランチへ
 - `Model.lean`：`Repository.Repair`・`Repository.Defect`・`Repository.Result`・`Artifact.Suite`・`Repository.Run`・`Repository.Run.Sourced`・`Repository.Recordable`・`Repository.record`・`Repository.Recorded`・`Repository.Deployment`・`Repository.Deployment.Approval`・`Repository.Deployment.Approved`・`Repository.deployed`・`Repository.Forked`・`Repository.Based`・`Repository.DeployedFromMain`・`ParentPullRequest.Fits`・`Repository.Sourced`・`Repository.ParentBranch`・`Repository.Paired`・`Repository.WellFormed`・`Repository.Carries`・`Repository.Justified`・`Repository.BranchJustified`・`Repository.incoming?`・`Repository.execute`・`Repository.OpenPullRequest`・`Repository.Integrated`・`Repository.Discarded`・`Repository.Merged`・`Repository.artifact`・`Repository.Consistent`・`Repository.Reaches`・`Repository.Resolved`・`Repository.OpenIssue`・`Repository.RefactoringMerged`
 - `Deploy.lean`：`Repository.deployRequest`・`Repository.deploy`・`Repository.Live`・`Repository.Exposed`・`Repository.Deployment.LiveAt`・`Repository.LiveAt`・`Repository.ExposedAt`・`Repository.Deployment.TriedNarrower`・`Repository.Deployment.Staged`・`Repository.Staged`
 - [デプロイの承認者](../DeployApprover/deploy-approver.md)の `Model.lean`：`Repository.Deployment.liveBehaviors`・`Repository.Deployment.added`・`Repository.Deployment.removed`・`Repository.Deployment.SameSection`・`Repository.Run.Reused`・`Repository.Run.reused`・`TestDesign.Target.CoversBehavior`・`Repository.Deployment.reusedExposed`・`Repository.Deployment.qaRun`・`Repository.Deployment.qaSameSection`・`Repository.Deployment.qaReused`・`Repository.Deployment.qaReusedExposed`・`Repository.Deployment.unobservable`・`Repository.Deployment.Approver.Question.*`・`Repository.Deployment.Approver.Part`・`Repository.Deployment.Approver.Part.topic`・`Repository.Deployment.Approver.parts`・`Repository.Deployment.Approver.purpose`・`Repository.Deployment.approver`
+- `Performance.lean`：`Performance.Wait`・`Performance.Round`・`Performance.Flow`・`Performance.Round.rework`・`Performance.Round.review`・`Performance.Round.Ordered`・`Performance.Flow.Ordered`・`Performance.Flow.wait`・`Performance.Flow.workLeadTime`・`Performance.Flow.resolutionLeadTime`・`Activity.Ref.isIssue`・`Activity.Event.Kind.isReplied`・`Activity.Event.Kind.isReturned`・`Activity.Event.replyWaits`・`Activity.Log.events`・`Activity.Log.worksOn`・`Activity.Log.returnCount`・`Performance.Flow.Agrees`・`Performance.waitTotal`・`Performance.Bottleneck`・`Performance.Span`・`Performance.Flow.span`・`Performance.Span.OpenAt`・`Performance.wip`・`Performance.Span.lengthWithin`・`Performance.Tracks`・`Performance.Day`・`Performance.Period`・`Performance.Band`・`Performance.Calendar`・`Performance.Group`・`Activity.Work.group`・`Activity.Log.inGroup`・`Activity.Work.elapsed`・`Activity.Work.replyWait`・`Performance.Times`・`Performance.times`・`Activity.Log.replyWaitsByBand`
+- [作業の記録](../Activity/activity.md)の `Model.lean`：`Activity.Log`
